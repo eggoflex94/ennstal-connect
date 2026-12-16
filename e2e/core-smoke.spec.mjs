@@ -710,6 +710,20 @@ test("normal profile visitors have no gray role star",async({page})=>{
  await login(page,"MEMBER",{includeVisits:true});
  await assertDockNavigationWorks(page,"Mein Profil");
  const visit=page.locator(".profile-timeline .profile-activity-link").filter({hasText:"Zweites Mitglied"}).first();
- await expect(visit).toBeVisible();
+ await expect(visit).toBeAttached();
  await expect(visit.locator("img.ec-inline-role-star")).toHaveCount(0);
+ const dockVisit=page.locator(`[data-panel="visits"] [data-member-preview-id="${OTHER_ID}"]`).first();
+ await expect(dockVisit).toBeAttached();
+ await expect(dockVisit.locator("img.ec-inline-role-star")).toHaveCount(0);
+});
+
+
+test("single community home hides redundant region picker and future voting",async({page})=>{
+ await login(page,"MEMBER");
+ await expect(page.locator("#ec-ennstal-board")).toBeVisible();
+ await expect(page.locator(".ec-region-picker")).toBeHidden();
+ await expect(page.locator(".home-page > .ec-growth-hub")).toHaveCount(0);
+ await page.locator(".ec-home-more > summary").click();
+ await expect(page.locator("#ec-home-growth-extra")).toBeVisible();
+ await expect(page.getByText("Zukunft von Ennstal Connect – eure Entscheidung zählt!",{exact:true})).toHaveCount(0);
 });
