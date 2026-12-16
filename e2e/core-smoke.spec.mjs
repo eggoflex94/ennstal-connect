@@ -712,7 +712,7 @@ test("normal profile visitors have no gray role star",async({page})=>{
  const visit=page.locator(".profile-timeline .profile-activity-link").filter({hasText:"Zweites Mitglied"}).first();
  await expect(visit).toBeAttached();
  await expect(visit.locator("img.ec-inline-role-star")).toHaveCount(0);
- const dockVisit=page.locator(`[data-panel="visits"] [data-member-preview-id="${OTHER_ID}"]`).first();
+ const dockVisit=page.locator(`[data-panel="visits"] [data-profile-id="${OTHER_ID}"]`).first();
  await expect(dockVisit).toBeAttached();
  await expect(dockVisit.locator("img.ec-inline-role-star")).toHaveCount(0);
 });

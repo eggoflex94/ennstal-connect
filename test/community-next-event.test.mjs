@@ -5,6 +5,6 @@ const js=readFileSync(new URL('../src/community-growth-hub.js',import.meta.url),
 test('next regional event card reuses filtered upcoming events and event navigation',()=>{
  assert.match(js,/const nextEvent=activeEvents\[0\]\|\|null/);
  assert.match(js,/if\(nextEvent\)/);
- assert.match(js,/NÄCHSTE AKTIVITÄT IM ALPENRAUM/);
+ assert.match(js,/NÄCHSTE VERANSTALTUNG/);
  assert.match(js,/wire\(nextActivity\)/);
 });
