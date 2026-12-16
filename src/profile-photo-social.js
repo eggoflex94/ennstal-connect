@@ -71,11 +71,17 @@ async function openLightbox(photo,ownerId){
 }
 
 async function decoratePublicFolder(folder){
-  if(folder.dataset.ecPhotoSocial==='1')return; folder.dataset.ecPhotoSocial='1';
-  const page=folder.closest('.member-profile-page'); const ownerId=page?.dataset?.profileId||'';
+  if(folder.dataset.ecPhotoSocial==='1')return;
+  const page=folder.closest('.member-profile-page');
+  const ownerId=String(page?.dataset?.profileId||'').trim();
   const figs=[...folder.querySelectorAll('figure')];
-  if(!figs.length)return;
-  const {data:photos}=await supabase.from('member_photos').select('id,owner_id,image_url,caption,visibility').eq('owner_id',ownerId).order('created_at',{ascending:false});
+  // React may render the album before the profile id is attached. Do not query
+  // PostgREST with owner_id=eq. and do not mark the folder as finished yet;
+  // the next DOM/navigation sync will retry once the id exists.
+  if(!ownerId||!figs.length)return;
+  folder.dataset.ecPhotoSocial='1';
+  const {data:photos,error}=await supabase.from('member_photos').select('id,owner_id,image_url,caption,visibility').eq('owner_id',ownerId).order('created_at',{ascending:false});
+  if(error){ delete folder.dataset.ecPhotoSocial; console.warn('Fotoalbum konnte nicht geladen werden:',error.message); return; }
   figs.forEach(fig=>{
     const img=fig.querySelector('img'); if(!img)return;
     const photo=(photos||[]).find(p=>p.image_url===img.src||p.image_url===img.getAttribute('src')); if(!photo)return;
