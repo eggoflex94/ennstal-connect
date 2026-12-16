@@ -261,8 +261,4 @@ article.member-card[data-role-theme] img.ec-member-name-verified{
 }
 
 
-/* Operator shares the normal admin card; only the role caption differs. */
-article.member-card[data-role-theme="admin"]>.ec-operator-label{
-  position:absolute;top:38px;left:38px;right:38px;text-align:center;
-  color:inherit;font-size:8px;font-weight:800;letter-spacing:.07em;line-height:1;
-}
+/* Betreiber: identisches Standard-Admin-Design; Rolle im normalen Beschriftungsfeld. */

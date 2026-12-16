@@ -7,5 +7,5 @@ const css=readFileSync(new URL('../src/member-card-mockup-final.css',import.meta
 test('operator has the same badge and card style as admins, with a different label',()=>{
  const operator=roleIdentity({role:'HEAD_ADMIN',is_primary_head_admin:true});const admin=roleIdentity({role:'ADMIN'});
  assert.equal(operator.key,admin.key);assert.equal(operator.icon,admin.icon);assert.equal(operator.color,admin.color);assert.equal(operator.label,'Betreiber');
- assert.match(component,/BETREIBER/);assert.doesNotMatch(css,/\.ec-operator-card\[/);
+ assert.match(component,/Betreiber/);assert.doesNotMatch(css,/\.ec-operator-card\[/);
 });
