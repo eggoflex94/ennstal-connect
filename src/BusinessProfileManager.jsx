@@ -57,7 +57,7 @@ export default function BusinessProfileManager({ profile, user }) {
     const path = `${ownerId}/${crypto.randomUUID()}.${ext}`;
     setBusy(true);
     try {
-      const { error: uploadError } = await supabase.storage.from(DOC_BUCKET).upload(path, file, { contentType:file.type, upsert:false });
+      const { error: uploadError } = await supabase.storage.from(DOC_BUCKET).upload(path, file, { contentType:file.type, cacheControl:"31536000", upsert:false });
       if (uploadError) throw uploadError;
       const { error: insertError } = await supabase.from("business_profile_documents").insert({
         owner_id: ownerId,
@@ -157,7 +157,7 @@ export default function BusinessProfileManager({ profile, user }) {
     const folderId = String(data.get("folder_id") || "") || null;
     setBusy(true);
     try {
-      const { error: uploadError } = await supabase.storage.from(PHOTO_BUCKET).upload(path, file, { contentType:file.type, upsert:false });
+      const { error: uploadError } = await supabase.storage.from(PHOTO_BUCKET).upload(path, file, { contentType:file.type, cacheControl:"31536000", upsert:false });
       if (uploadError) throw uploadError;
       const { error: insertError } = await supabase.from("member_photos").insert({
         owner_id: ownerId,
