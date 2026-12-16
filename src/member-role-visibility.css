@@ -4,3 +4,6 @@ img[src*="role-star-member.svg"]{display:none!important}
 /* One community: compatibility controls remain available to internal scripts only. */
 body .ec-regional-shell .ec-region-picker, body .ec-regional-shell .ec-top-nav .ec-region-picker, body .ec-regional-shell .ec-brand-masthead .ec-region-picker, body .ec-region-picker.ec-header-region-picker, body .ec-regional-shell [data-ec-home-region], body .ec-regional-shell .ec-dock-home, body .ec-regional-shell .ec-dock-home-region, body .ec-regional-shell .ec-compact-home-region, body [data-ec-home-action="region"] {display:none!important}
 #ec-home-growth-extra .ec-growth-more {margin:0 0 16px;padding:12px;border:1px solid #dce5ed;border-radius:14px}
+
+/* Older theme-specific masthead rules used display:flex!important. */
+html[data-ec-theme] body .ec-regional-shell .ec-brand-masthead .ec-header-region-picker[hidden], html[data-ec-theme] body .ec-regional-shell .ec-top-nav .ec-header-region-picker[hidden], html[data-ec-theme] body .ec-regional-shell [data-ec-home-region][hidden] {display:none!important}
