@@ -115,3 +115,5 @@ test('cover typography persists with the regional layout and rejects invalid sty
   assert.equal(normalizeMagazine({ heroFontSize: 4 }).heroFontSize, 24);
   assert.equal(normalizeMagazine({ heroFontSize: 900 }).heroFontSize, 88);
 });
+
+test('saved forum category becomes the useful public board', () => { const config=normalizeMagazine({categories:[{page:'forum',title:'Forum'}]}); assert.equal(config.categories[0].page,'board'); assert.equal(config.categories[0].title,'Schwarzes Brett'); assert.equal(normalizeMagazine().categories[2].page,'board'); });

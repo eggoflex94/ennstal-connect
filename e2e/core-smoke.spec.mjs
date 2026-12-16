@@ -261,7 +261,6 @@ async function assertTopNavigationWorks(page, label) {
   const pageByLabel = {
     "Startseite": "home",
     "Mitglieder": "members",
-    "Forum": "forum",
     "Gruppen": "groups",
     "Events": "events",
     "Fotos": "photos",
@@ -320,7 +319,6 @@ test("member core functions remain visible and navigable", async ({ page }) => {
   for (const label of [
     "Startseite",
     "Mitglieder",
-    "Forum",
     "Gruppen",
     "Events",
     "Community"
@@ -399,22 +397,22 @@ test("public login and registration entry points stay visible", async ({ page })
 
 const ROLE_VISIBILITY_MATRIX = {
   MEMBER: {
-    top: ["Startseite", "Mitglieder", "Forum", "Gruppen", "Events", "Community"],
+    top: ["Startseite", "Mitglieder", "Gruppen", "Events", "Community"],
     dock: ["Mein Profil", "Nachrichten", "Freunde", "Anfragen", "Blockiert"],
     adminVisible: false
   },
   ADMIN: {
-    top: ["Startseite", "Mitglieder", "Forum", "Gruppen", "Events", "Community"],
+    top: ["Startseite", "Mitglieder", "Gruppen", "Events", "Community"],
     dock: ["Mein Profil", "Nachrichten", "Freunde", "Anfragen", "Blockiert", "Admin-Zentrale"],
     adminVisible: true
   },
   REGIONAL_ADMIN: {
-    top: ["Startseite", "Mitglieder", "Forum", "Gruppen", "Events", "Community"],
+    top: ["Startseite", "Mitglieder", "Gruppen", "Events", "Community"],
     dock: ["Mein Profil", "Nachrichten", "Freunde", "Anfragen", "Blockiert", "Admin-Zentrale"],
     adminVisible: true
   },
   HEAD_ADMIN: {
-    top: ["Startseite", "Mitglieder", "Forum", "Gruppen", "Events", "Community"],
+    top: ["Startseite", "Mitglieder", "Gruppen", "Events", "Community"],
     dock: ["Mein Profil", "Nachrichten", "Freunde", "Anfragen", "Blockiert", "Admin-Zentrale"],
     adminVisible: true
   }
@@ -425,7 +423,7 @@ for (const [role, expected] of Object.entries(ROLE_VISIBILITY_MATRIX)) {
     await login(page, role);
 
     for (const label of expected.top) {
-      const pageByLabel = { "Startseite":"home", "Mitglieder":"members", "Forum":"forum", "Gruppen":"groups", "Events":"events", "Fotos":"photos", "Neuigkeiten":"news", "Community":"community" };
+      const pageByLabel = { "Startseite":"home", "Mitglieder":"members", "Gruppen":"groups", "Events":"events", "Fotos":"photos", "Neuigkeiten":"news", "Community":"community" };
       const button = page.locator(`.ec-top-nav [data-ec-page="${pageByLabel[label]}"]`).first();
       await expect(button, `${role}: ${label} must stay visible in top navigation`).toBeVisible();
       await expect(button).toBeEnabled();
@@ -703,3 +701,5 @@ for(const kind of ['operator','admin','member'])test(`profile-visitor nickname p
  if(kind==='operator')await expect(preview.locator('.ec-card-badge-role-img')).toHaveAttribute('src',/role-star-red\.svg/);
  await page.mouse.move(1,1);await expect(preview).toHaveCount(0);
 });
+
+test("public forum and weekly question are replaced with a usable Ennstal board", async ({page})=>{await login(page,"MEMBER");await expect(page.locator("#ec-ennstal-board")).toBeVisible();await expect(page.locator(".weekly-poll")).toHaveCount(0);await expect(page.locator(".ec-top-nav [data-ec-page=forum]")).toHaveCount(0);await page.locator("#ec-ennstal-board").getByRole("button",{name:"＋ Beitrag erstellen"}).click();await expect(page.locator("#ec-ennstal-board").getByLabel("Kategorie")).toBeVisible();await expect(page.locator("#ec-ennstal-board").getByLabel("Titel")).toBeVisible();});

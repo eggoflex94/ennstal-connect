@@ -89,7 +89,7 @@ function renderNewSinceLast(data) {
   title.innerHTML = `<div><span class="eyebrow">SEIT DEINEM LETZTEN BESUCH</span><h2>${data.newTotal ? `${data.newTotal} neue Inhalte` : "Du bist auf dem Laufenden"}</h2></div>`;
   const items = document.createElement("div");
   items.className = "ec-new-since-grid";
-  [["Neuigkeiten", data.newsCount, "Neuigkeiten"],["Forum", data.forumCount, "Forum"],["Veranstaltungen", data.eventCount, "Community"],["Gruppen", data.groupCount, "Gruppen"]].forEach(([label,count,nav]) => {
+  [["Neuigkeiten", data.newsCount, "Neuigkeiten"],["Veranstaltungen", data.eventCount, "Community"],["Gruppen", data.groupCount, "Gruppen"]].forEach(([label,count,nav]) => {
     const button = document.createElement("button");
     button.type = "button";
     button.innerHTML = `<strong>${count}</strong><span>${label}</span>`;
@@ -175,20 +175,19 @@ async function loadOverviewData() {
   if (!supabase || !currentUserId) return null;
   const since = lastVisit || new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
   const now = new Date().toISOString();
-  const [messages, requests, news, forum, eventsNew, groupsNew, nextEvent] = await Promise.all([
+  const [messages, requests, news, eventsNew, groupsNew, nextEvent] = await Promise.all([
     supabase.from("messages").select("id", { count: "exact", head: true }).eq("receiver_id", currentUserId).eq("is_read", false),
     supabase.from("friendships").select("id", { count: "exact", head: true }).eq("receiver_id", currentUserId).eq("status", "PENDING"),
     supabase.from("news").select("id", { count: "exact", head: true }).gt("created_at", since),
-    supabase.from("forum_posts").select("id", { count: "exact", head: true }).eq("scope", "COMMUNITY").gt("created_at", since),
     supabase.from("community_events").select("id", { count: "exact", head: true }).gt("created_at", since),
     supabase.from("community_groups").select("id", { count: "exact", head: true }).gt("created_at", since),
     supabase.from("community_events").select("id,title,event_at").gte("event_at", now).neq("status", "CANCELLED").order("event_at", { ascending: true }).limit(1).maybeSingle()
   ]);
   const safeCount = (result) => result?.error ? 0 : Number(result?.count || 0);
   const result = {
-    unreadMessages: safeCount(messages), friendRequests: safeCount(requests), newsCount: safeCount(news), forumCount: safeCount(forum), eventCount: safeCount(eventsNew), groupCount: safeCount(groupsNew), nextEvent: nextEvent?.error ? null : nextEvent?.data || null
+    unreadMessages: safeCount(messages), friendRequests: safeCount(requests), newsCount: safeCount(news), eventCount: safeCount(eventsNew), groupCount: safeCount(groupsNew), nextEvent: nextEvent?.error ? null : nextEvent?.data || null
   };
-  result.newTotal = result.newsCount + result.forumCount + result.eventCount + result.groupCount;
+  result.newTotal = result.newsCount + result.eventCount + result.groupCount;
   return result;
 }
 

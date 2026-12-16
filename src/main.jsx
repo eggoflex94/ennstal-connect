@@ -359,3 +359,4 @@ async function bootstrap() {
 }
 
 void bootstrap();
+import "./ennstal-board.css";
