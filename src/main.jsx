@@ -360,3 +360,5 @@ async function bootstrap() {
 
 void bootstrap();
 import "./ennstal-board.css";
+
+import "./member-role-visibility.css";

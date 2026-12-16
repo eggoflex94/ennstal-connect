@@ -1119,8 +1119,8 @@ test("Neon Pink About Me section keeps bio text readable", async()=>{
 test("admin member cards share responsibility presentation with previews", async()=>{
  const {directoryCardMember}=await import('../src/memberCardPresentation.js');
  const context={regions:[{id:'home',name:'Ennstal'}],activeRegion:{id:'home'},regionalAssignments:[{user_id:'regional',region_id:'home',active:true}]};
- assert.equal(directoryCardMember({id:'admin',role:'ADMIN',home_region_id:'home'},context).directory_responsibility_label,'Global Admin · Region Ennstal');
- assert.equal(directoryCardMember({id:'regional',role:'MEMBER',home_region_id:'home'},context).directory_responsibility_label,'Regional Admin · Region Ennstal');
+ assert.equal(directoryCardMember({id:'admin',role:'ADMIN',home_region_id:'home'},context).directory_responsibility_label,'Global Admin');
+ assert.equal(directoryCardMember({id:'regional',role:'MEMBER',home_region_id:'home'},context).directory_responsibility_label,'Regional Admin');
  for(const file of ['src/NativeMembersDirectory.jsx','src/MemberHoverPreview.jsx'])assert.match(await source(file),/directoryCardMember\(/);
 });
 
@@ -1159,7 +1159,7 @@ test("primary Head Admin card omits its responsibility label",async()=>{
 
 test("delegated head admin retains its responsibility label",async()=>{
  const {directoryCardMember}=await import('../src/memberCardPresentation.js');
- assert.equal(directoryCardMember({id:'delegated',role:'HEAD_ADMIN'}).directory_responsibility_label,'Hauptadmin · alle Regionen');
+ assert.equal(directoryCardMember({id:'delegated',role:'HEAD_ADMIN'}).directory_responsibility_label,'Hauptadmin');
 });
 
 

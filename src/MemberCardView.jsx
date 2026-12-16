@@ -25,20 +25,7 @@ function isRecentlyActive(member) {
 }
 
 function compactResponsibilityLabel(value) {
-  const label = String(value || "").trim();
-  if (!label) return "";
-  return label.replace(/Region\s+([^·]+)$/i, (match, regionName) => {
-    const clean = String(regionName || "").trim();
-    if (clean.length <= 18) return `Region ${clean}`;
-    const initials = clean
-      .split(/[–—-]|\s+/)
-      .map((part) => part.trim())
-      .filter((part) => part && !/^(und|der|die|das)$/i.test(part))
-      .map((part) => part[0]?.toUpperCase())
-      .join("")
-      .slice(0, 5);
-    return initials ? `Region ${initials}` : match;
-  });
+  return String(value || "").trim().replace(/\s*·\s*(?:Region\s+[^·]+|alle Regionen)$/i, "");
 }
 
 function rolePresentation(member) {
@@ -70,7 +57,7 @@ export default function MemberCardView({ member, profile, friendships, onOpen, i
   const birthDate = member.birth_date || (member.id === profile?.id ? profile?.birth_date : null);
   const age = getAge(birthDate);
   const statusLabel = online ? (String(member?.presence_device || "").toUpperCase() === "MOBILE" ? "Mobil online" : "Online") : "Offline";
-  const responsibilityLabel = isOperatorCard ? "Betreiber" : compactResponsibilityLabel(member?.directory_responsibility_label || (baseRole === "HEAD_ADMIN" ? "Hauptverantwortlicher · alle Regionen" : ""));
+  const responsibilityLabel = isOperatorCard ? "Betreiber" : compactResponsibilityLabel(member?.directory_responsibility_label || (baseRole === "HEAD_ADMIN" ? "Hauptadmin" : baseRole === "ADMIN" || baseRole === "GLOBAL_ADMIN" ? "Global Admin" : ""));
 
   const openProfile = () => {
     if (!interactive) return;
@@ -138,7 +125,7 @@ export default function MemberCardView({ member, profile, friendships, onOpen, i
       <div className="member-meta ec-member-meta">
         <div className="member-name ec-native-member-name">
           <span className="ec-member-realname">{fullName}</span>
-          {responsibilityLabel && <small className="ec-member-responsibility" title={isOperatorCard ? "Betreiber" : member?.directory_responsibility_label || responsibilityLabel}>{responsibilityLabel}</small>}
+          {responsibilityLabel && <small className="ec-member-responsibility" title={isOperatorCard ? "Betreiber" : responsibilityLabel}>{responsibilityLabel}</small>}
           {age !== null && <small className="ec-member-age">{age} Jahre</small>}
         </div>
       </div>
