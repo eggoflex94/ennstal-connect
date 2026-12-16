@@ -77,16 +77,10 @@ function uniqueRecentVisits(visits, limit = 10) {
 
 async function refreshData() {
   if (!userId || !document.querySelector('.ec-right-dock')) return;
-  const picker = document.querySelector('.ec-region-picker select');
-  const slug = picker?.value || localStorage.getItem('ec-active-region');
-  const { data: regions } = await supabase.from('regions').select('id,slug').eq('is_active',true);
-  const regionId = (regions || []).find((region) => region.slug === slug)?.id || null;
-
-  const [visitsResult, updatesResult, actionsResult, newsResult] = await Promise.all([
+  const [visitsResult, updatesResult, actionsResult] = await Promise.all([
     supabase.from('profile_visits').select('visitor_id,visited_at').eq('profile_id',userId).order('visited_at',{ascending:false}).limit(40),
     supabase.from('public_profile_updates').select('profile_id,nickname,activity_type,created_at',{count:'exact'}).order('created_at',{ascending:false}).limit(10),
-    supabase.from('profile_activity').select('actor_id,profile_id,target_user_id,activity_type,text,created_at',{count:'exact'}).order('created_at',{ascending:false}).limit(10),
-    regionId ? supabase.from('news').select('id,title,created_at',{count:'exact'}).eq('region_id',regionId).order('created_at',{ascending:false}).limit(8) : Promise.resolve({data:[],count:0,error:null})
+    supabase.from('profile_activity').select('actor_id,profile_id,target_user_id,activity_type,text,created_at',{count:'exact'}).order('created_at',{ascending:false}).limit(10)
   ]);
 
   if (!visitsResult.error) {
@@ -137,14 +131,7 @@ async function refreshData() {
     bindProfileRows(actionsPanel);
   }
 
-  const newsPanel = document.querySelector('.ec-dock-detail[data-panel="news"]');
-  if (newsPanel && !newsResult.error) {
-    const rows = newsResult.data || [];
-    newsPanel.innerHTML = rows.length ? rows.map((row) => `<button type="button" class="ec-dock-detail-row"><span><strong>${esc(row.title || 'Neuigkeit')}</strong><small>Community Neuigkeit</small></span><time>${esc(fmt(row.created_at))}</time></button>`).join('') : '<div class="ec-dock-empty">Noch keine Einträge.</div>';
-    newsPanel.querySelectorAll('.ec-dock-detail-row').forEach((button) => {
-      button.onclick = () => window.dispatchEvent(new CustomEvent('ec:navigate',{detail:{page:'news'}}));
-    });
-  }
+
 }
 
 function refresh(){
@@ -183,8 +170,7 @@ async function start() {
     const nextChannel = supabase.channel(`dashboard-community-${user.id}-${++channelSequence}`);
     nextChannel
       .on('postgres_changes', { event: '*', schema: 'public', table: 'public_profile_updates' }, () => queue())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'profile_activity' }, () => queue())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'news' }, () => queue());
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'profile_activity' }, () => queue());
 
     if (currentGeneration !== generation || userId !== user.id) {
       await supabase.removeChannel(nextChannel);

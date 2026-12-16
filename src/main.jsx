@@ -364,4 +364,6 @@ import "./ennstal-board.css";
 import "./member-role-visibility.css";
 
 /* Group directory owns its responsive layout after all legacy styles. */
+/* Final personal dock readability and admin disclosure. */
+import "./personal-dock-modern.css";
 import "./groups-modern.css";
