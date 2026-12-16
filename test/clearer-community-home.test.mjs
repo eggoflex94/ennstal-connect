@@ -13,4 +13,4 @@ test('business content remains accessible but secondary',()=>{
  assert.match(js,/section\('Gesucht & angeboten','community'/);
 });
 
-test('current home only mounts supplementary business content in its details panel',()=>{ const app=readFileSync(new URL('../src/App.jsx',import.meta.url),'utf8'); assert.match(app, /<summary>Mehr aus der Community<\/summary><div id="ec-home-growth-extra"\/>/); assert.match(js,/modernHost\.replaceChildren\(business\)/); assert.doesNotMatch(app,/<CommunityFutureHighlight\b/); assert.match(js,/Aktuelles aus dem Ennstal/); });
+test('current home only mounts supplementary business content in its details panel',()=>{ const app=readFileSync(new URL('../src/App.jsx',import.meta.url),'utf8'); assert.match(app, /<summary>Mehr aus der Community<\/summary><HomeBusinessOverview/); assert.match(app,/id="ec-home-growth-extra"/); assert.match(js,/if\(home\.dataset\.ecMagazine===\x27true\x27\)return/); assert.doesNotMatch(app,/<CommunityFutureHighlight\b/); assert.match(js,/Aktuelles aus dem Ennstal/); });

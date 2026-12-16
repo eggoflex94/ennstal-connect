@@ -7,3 +7,5 @@ body .ec-regional-shell .ec-region-picker, body .ec-regional-shell .ec-top-nav .
 
 /* Older theme-specific masthead rules used display:flex!important. */
 html[data-ec-theme] body .ec-regional-shell .ec-brand-masthead .ec-header-region-picker[hidden], html[data-ec-theme] body .ec-regional-shell .ec-top-nav .ec-header-region-picker[hidden], html[data-ec-theme] body .ec-regional-shell [data-ec-home-region][hidden] {display:none!important}
+
+.ec-business-overview {display:grid;gap:8px;padding:12px 0}.ec-business-overview h3 {margin:8px 0 0}.ec-business-overview article {padding:10px;border:1px solid #dce5ed;border-radius:10px}.ec-business-overview .text-button {text-align:left}

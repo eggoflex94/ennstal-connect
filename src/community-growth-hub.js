@@ -135,17 +135,8 @@ async function renderHome(){
   discover.className='ec-discover';
   discover.innerHTML=`<div class="ec-discover-head"><div><small>ENTDECKEN</small><h2>Mehr aus dem Ennstal</h2></div><button type="button" data-growth-nav="community">Community entdecken →</button></div><div class="ec-discover-grid"><article class="ec-discover-card"><h3>Neue Mitglieder</h3><div class="ec-discover-list">${nearbyMembers.length?nearbyMembers.map(member=>discoverMember(member,regionNames.get(member.home_region_id)||'')).join(''):'<p class="ec-discover-empty">Gerade keine neuen Mitglieder.</p>'}</div></article><article class="ec-discover-card"><h3>Gruppen entdecken</h3><div class="ec-discover-list">${nearbyGroups.length?nearbyGroups.slice(0,3).map((group)=>discoverGroup(group,groupCounts.get(group.id)||0,regionNames.get(group.region_id)||'')).join(''):'<p class="ec-discover-empty">Noch keine Gruppen gefunden. Du kannst in der Community eine neue Gruppe starten.</p>'}</div><button type="button" class="ec-group-activity-action" data-growth-nav="events">📅 Gemeinsame Aktivität planen →</button></article><article class="ec-discover-card"><h3>Deine Community</h3><div class="ec-discover-stat-grid"><div class="ec-discover-stat"><strong>${friendCount}</strong><span>Freunde</span></div><div class="ec-discover-stat"><strong>${(groups||[]).length}</strong><span>Gruppen</span></div><div class="ec-discover-stat"><strong>${(newMembers||[]).length}</strong><span>Neue Mitglieder</span></div></div></article></div>`;
 
-  // The magazine already contains events and the community board. Only mount
-  // supplementary business content inside its explicitly reserved host.
-  const modernHost=home.querySelector('#ec-home-growth-extra');
-  if(home.dataset.ecMagazine==='true'){
-    if(modernHost?.isConnected){
-      const business=hub.querySelector('.ec-growth-more');
-      modernHost.replaceChildren(business);
-      wire(modernHost);
-    }
-    return;
-  }
+  // React owns the complete current homepage, including the business overview.
+  if(home.dataset.ecMagazine==='true')return;
   const heading=home.querySelector(':scope > .page-heading');
   if(heading){heading.insertAdjacentElement('afterend',hub);hub.insertAdjacentElement('afterend',discover);}else{home.prepend(discover);home.prepend(hub);}
   hub.insertAdjacentElement('afterend',join);
