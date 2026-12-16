@@ -8,7 +8,9 @@ test('home avoids showing the featured next event twice',()=>{
 });
 test('business content remains accessible but secondary',()=>{
  assert.match(js,/<details class="ec-growth-more">/);
- assert.match(js,/<summary>Mehr aus der Region: Unternehmen, Jobs & Angebote<\/summary>/);
+ assert.match(js,/<summary>Unternehmen, Jobs & Angebote<\/summary>/);
  assert.match(js,/section\('Regionale Unternehmen'/);
  assert.match(js,/section\('Gesucht & angeboten','community'/);
 });
+
+test('current home only mounts supplementary business content in its details panel',()=>{ const app=readFileSync(new URL('../src/App.jsx',import.meta.url),'utf8'); assert.match(app, /<summary>Mehr aus der Community<\/summary><div id="ec-home-growth-extra"\/>/); assert.match(js,/modernHost\.replaceChildren\(business\)/); assert.doesNotMatch(app,/<CommunityFutureHighlight\b/); assert.match(js,/Aktuelles aus dem Ennstal/); });

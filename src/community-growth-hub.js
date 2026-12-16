@@ -18,18 +18,16 @@ async function context(){
     supabase.from('profiles').select('id,role,created_at,home_region_id,account_badge,company_name,company_description,company_website,company_opening_hours,business_jobs_enabled').eq('id',user.id).maybeSingle(),
     supabase.from('regions').select('id,slug,name').eq('is_active',true)
   ]);
-  const slug=document.documentElement.dataset.ecRegion||document.querySelector('.ec-region-picker select')?.value||localStorage.getItem('ec-active-region')||'';
-  const region=(regions||[]).find((item)=>item.slug===slug)||(regions||[]).find((item)=>item.id===profile?.home_region_id)||null;
-  const selectedSlugs=Array.isArray(user.user_metadata?.alpenraum_region_slugs)?user.user_metadata.alpenraum_region_slugs:[];
-  const additionalRegions=(regions||[]).filter(item=>selectedSlugs.includes(item.slug)&&item.id!==region?.id);
+  const region=(regions||[]).find(item=>item.slug==='ennstal')||null;
+  const additionalRegions=[];
   return {user,profile,region,additionalRegions};
 }
 
 function eventCard(event,regionName=''){
-  return `<button type="button" class="ec-growth-item ec-clickable ${event.is_featured?`is-featured featured-${event.featured_color||'gold'}`:''}" data-growth-nav="events">${event.is_ai_generated?'<span class="ai-content-badge">✦ KI-Inhalt</span>':''}${event.is_featured?'<span class="ec-growth-featured">★ Hervorgehoben</span>':''}<span class="ec-growth-tag">TERMIN</span><strong>${esc(event.title)}</strong><span>${regionName?`${esc(regionName)} · `:''}${esc(fmt(event.event_at))}${event.location?` · ${esc(event.location)}`:''}</span></button>`;
+  return `<button type="button" class="ec-growth-item ec-clickable ${event.is_featured?`is-featured featured-${event.featured_color||'gold'}`:''}" data-growth-nav="events">${event.is_ai_generated?'<span class="ai-content-badge">✦ KI-Inhalt</span>':''}${event.is_featured?'<span class="ec-growth-featured">★ Hervorgehoben</span>':''}<span class="ec-growth-tag">TERMIN</span><strong>${esc(event.title)}</strong><span>${esc(fmt(event.event_at))}${event.location?` · ${esc(event.location)}`:''}</span></button>`;
 }
 function requestCard(request,regionName=''){
-  return `<button type="button" class="ec-growth-item ec-clickable" data-growth-nav="home"><span class="ec-growth-tag">${esc(REQUEST_LABELS[request.category]||'Community')}</span><strong>${esc(request.title)}</strong><span>${regionName?`${esc(regionName)} · `:''}${esc(String(request.content||'').slice(0,120))}</span></button>`;
+  return `<button type="button" class="ec-growth-item ec-clickable" data-growth-nav="board"><span class="ec-growth-tag">${esc(REQUEST_LABELS[request.category]||'Community')}</span><strong>${esc(request.title)}</strong><span>${esc(String(request.content||'').slice(0,120))}</span></button>`;
 }
 function businessCard(member){
   const name=member.company_name||member.nickname||[member.first_name,member.last_name].filter(Boolean).join(' ')||'Unternehmen';
@@ -41,10 +39,10 @@ function listingCard(listing){
 }
 function discoverMember(member,regionName=''){
   const name=member.nickname||[member.first_name,member.last_name].filter(Boolean).join(' ')||'Mitglied';
-  return `<button type="button" class="ec-discover-item" data-growth-profile="${esc(member.id)}"><img class="ec-discover-avatar" src="${esc(member.avatar_url||'/community-default-avatar.png')}" alt=""><span class="ec-discover-copy"><strong>${esc(name)}</strong><span>${regionName?`Neu aus ${esc(regionName)}`:'Neu in deiner Region'}</span></span></button>`;
+  return `<button type="button" class="ec-discover-item" data-growth-profile="${esc(member.id)}"><img class="ec-discover-avatar" src="${esc(member.avatar_url||'/community-default-avatar.png')}" alt=""><span class="ec-discover-copy"><strong>${esc(name)}</strong><span>Neu dabei</span></span></button>`;
 }
 function discoverGroup(group,count,regionName=''){
-  return `<button type="button" class="ec-discover-item" data-growth-nav="community"><span class="ec-discover-copy"><strong>${esc(group.name)}</strong><span>${regionName?`${esc(regionName)} · `:''}${esc(group.description||'Community-Gruppe')}</span><span class="ec-discover-badge">${count} Mitglied${count===1?'':'er'}</span></span></button>`;
+  return `<button type="button" class="ec-discover-item" data-growth-nav="community"><span class="ec-discover-copy"><strong>${esc(group.name)}</strong><span>${esc(group.description||'Community-Gruppe')}</span><span class="ec-discover-badge">${count} Mitglied${count===1?'':'er'}</span></span></button>`;
 }
 function section(title,page,items,empty){
   return `<article class="ec-growth-card"><div class="ec-growth-card-head"><h3>${esc(title)}</h3>${page?`<button type="button" data-growth-nav="${esc(page)}">Alle ansehen →</button>`:''}</div><div class="ec-growth-list">${items.length?items.join(''):`<p class="ec-growth-empty">${esc(empty)}</p>`}</div></article>`;
@@ -56,6 +54,7 @@ function wire(root){
 }
 
 function enhanceRequestForm(){
+  if(document.querySelector('.home-page[data-ec-magazine="true"]'))return;
   const select=document.querySelector('.community-request-board select[name="category"]');
   if(!select)return;
   const extras=[['HILFE','🆘 Hilfe gesucht'],['SUCHE','🔎 Suche'],['BIETE','🤲 Biete'],['EMPFEHLUNG','💡 Empfehlung']];
@@ -89,7 +88,7 @@ async function renderHome(){
     supabase.from('community_group_members').select('group_id,user_id'),
     supabase.from('friendships').select('requester_id,receiver_id,status').eq('status','ACCEPTED').or(`requester_id.eq.${ctx.user.id},receiver_id.eq.${ctx.user.id}`)
   ]);
-  if(version!==requestVersion)return;
+  if(version!==requestVersion||!home.isConnected)return;
   const activeEvents=(events||[]).filter((event)=>String(event.status||'').toUpperCase()!=='CANCELLED').sort((a,b)=>Number(b.region_id===ctx.region.id)-Number(a.region_id===ctx.region.id)||Number(Boolean(b.is_featured))-Number(Boolean(a.is_featured))||new Date(a.event_at)-new Date(b.event_at)).slice(0,3);
   const activeRequests=(requests||[]).filter((request)=>!request.status||!['CLOSED','DONE','ARCHIVED'].includes(String(request.status).toUpperCase())).sort((a,b)=>Number(b.region_id===ctx.region.id)-Number(a.region_id===ctx.region.id)||new Date(b.created_at)-new Date(a.created_at)).slice(0,3);
   const regionalBusinesses=(businesses||[]).filter((member)=>!member.home_region_id||member.home_region_id===ctx.region.id).slice(0,3);
@@ -107,7 +106,7 @@ async function renderHome(){
   if(nextEvent){
     nextActivity=document.createElement('section');
     nextActivity.className='ec-next-activity';
-    nextActivity.innerHTML=`<div><small>NÄCHSTE AKTIVITÄT IM ALPENRAUM</small><h2>${esc(nextEvent.title)}</h2><p>${esc(regionNames.get(nextEvent.region_id)||ctx.region.name)} · ${esc(fmt(nextEvent.event_at))}${nextEvent.location?` · ${esc(nextEvent.location)}`:''}</p></div><button type="button" data-growth-nav="events">Aktivität ansehen →</button>`;
+    nextActivity.innerHTML=`<div><small>NÄCHSTE VERANSTALTUNG</small><h2>${esc(nextEvent.title)}</h2><p>${esc(fmt(nextEvent.event_at))}${nextEvent.location?` · ${esc(nextEvent.location)}`:''}</p></div><button type="button" data-growth-nav="events">Aktivität ansehen →</button>`;
   }
   home.querySelector(':scope > .ec-new-member-start')?.remove();
   const isNewMember=ctx.profile?.created_at && Date.now()-new Date(ctx.profile.created_at).getTime()<30*86400000;
@@ -117,25 +116,36 @@ async function renderHome(){
     newcomer=document.createElement('section');
     newcomer.className='ec-new-member-start';
     newcomer.setAttribute('aria-label','Dein Einstieg in die Community');
-    newcomer.innerHTML=`<div><small>DEIN START IM ALPENRAUM</small><h2>Schön, dass du dabei bist!</h2><p>Entdecke Menschen und Gruppen aus ${esc(ctx.region.name)} und deinen gewählten Alpenregionen.</p></div><div class="ec-new-member-steps">${!friendCount?'<button type="button" data-growth-nav="community">👋 Kontakte knüpfen →</button>':''}${!hasJoinedGroup?'<button type="button" data-growth-nav="community">🏔️ Gruppe entdecken →</button>':''}<button type="button" data-growth-nav="events">📆 Aktivität finden →</button></div>`;
+    newcomer.innerHTML=`<div><small>DEIN START IN DER COMMUNITY</small><h2>Schön, dass du dabei bist!</h2><p>Entdecke Menschen und Gruppen aus dem Ennstal – und darüber hinaus.</p></div><div class="ec-new-member-steps">${!friendCount?'<button type="button" data-growth-nav="community">👋 Kontakte knüpfen →</button>':''}${!hasJoinedGroup?'<button type="button" data-growth-nav="community">🏔️ Gruppe entdecken →</button>':''}<button type="button" data-growth-nav="events">📆 Aktivität finden →</button></div>`;
   }
   home.querySelector(':scope > .ec-join-activities')?.remove();
   const join=document.createElement('section');
   join.className='ec-join-activities';
   join.setAttribute('aria-label','Gemeinsam aktiv werden');
-  join.innerHTML=`<div class="ec-join-intro"><span>GEMEINSAM IM ALPENRAUM</span><h2>Wer macht mit?</h2><p>Finde Menschen für gemeinsame Unternehmungen oder starte selbst einen Community-Aufruf.</p></div><div class="ec-join-actions"><button type="button" data-growth-nav="community">🥾 Wanderpartner finden</button><button type="button" data-growth-nav="events">📅 Gemeinsam etwas erleben</button><button type="button" data-growth-nav="community">🤝 Hilfe suchen oder anbieten</button></div>`;
+  join.innerHTML=`<div class="ec-join-intro"><span>GEMEINSAM AKTIV</span><h2>Wer macht mit?</h2><p>Finde Menschen für gemeinsame Unternehmungen oder starte selbst einen Community-Aufruf.</p></div><div class="ec-join-actions"><button type="button" data-growth-nav="board">🥾 Wanderpartner finden</button><button type="button" data-growth-nav="events">📅 Gemeinsam etwas erleben</button><button type="button" data-growth-nav="board">🤝 Hilfe suchen oder anbieten</button></div>`;
   home.querySelector(':scope > .ec-growth-hub')?.remove();
   home.querySelector(':scope > .ec-discover')?.remove();
 
   const hub=document.createElement('section');
   hub.className='ec-growth-hub';
   const otherEvents=nextEvent?activeEvents.slice(1):activeEvents;
-  hub.innerHTML=`<div class="ec-growth-head"><div><small>DEINE COMMUNITY</small><h2>Aktuelles aus ${esc(ctx.region.name)}</h2></div><span class="ec-growth-region">${esc(ctx.region.name)}</span></div><div class="ec-growth-grid">${section('Weitere Termine','events',otherEvents.map(event=>eventCard(event,regionNames.get(event.region_id)||'')),'Weitere Termine findest du im Veranstaltungskalender.')}${section('Gesucht & angeboten','community',activeRequests.map(request=>requestCard(request,regionNames.get(request.region_id)||'')),'Noch keine offenen Community-Aufrufe.')}</div><details class="ec-growth-more"><summary>Mehr aus der Region: Unternehmen, Jobs & Angebote</summary><div class="ec-growth-grid">${section('Regionale Unternehmen','community',regionalBusinesses.map(businessCard),'Noch keine Unternehmenskonten in dieser Region.')}${section('Angebote, Jobs & Lehrstellen','community',currentListings.map(listingCard),'Noch keine Unternehmensangebote veröffentlicht.')}</div></details>`;
+  hub.innerHTML=`<div class="ec-growth-head"><div><small>DEINE COMMUNITY</small><h2>Aktuelles aus dem Ennstal</h2></div></div><div class="ec-growth-grid">${section('Weitere Termine','events',otherEvents.map(event=>eventCard(event,regionNames.get(event.region_id)||'')),'Weitere Termine findest du im Veranstaltungskalender.')}${section('Gesucht & angeboten','community',activeRequests.map(request=>requestCard(request,regionNames.get(request.region_id)||'')),'Noch keine offenen Community-Aufrufe.')}</div><details class="ec-growth-more"><summary>Unternehmen, Jobs & Angebote</summary><div class="ec-growth-grid">${section('Regionale Unternehmen','community',regionalBusinesses.map(businessCard),'Noch keine Unternehmenskonten.')}${section('Angebote, Jobs & Lehrstellen','community',currentListings.map(listingCard),'Noch keine Unternehmensangebote veröffentlicht.')}</div></details>`;
 
   const discover=document.createElement('section');
   discover.className='ec-discover';
-  discover.innerHTML=`<div class="ec-discover-head"><div><small>ENTDECKEN</small><h2>${ctx.additionalRegions.length?'Mein Alpenraum – '+esc(ctx.region.name)+' & weitere Regionen':'Mehr aus '+esc(ctx.region.name)}</h2></div><button type="button" data-growth-nav="community">Community entdecken →</button></div><div class="ec-discover-grid"><article class="ec-discover-card"><h3>Neu in deiner Region</h3><div class="ec-discover-list">${nearbyMembers.length?nearbyMembers.map(member=>discoverMember(member,regionNames.get(member.home_region_id)||'')).join(''):'<p class="ec-discover-empty">Gerade keine neuen Mitglieder.</p>'}</div></article><article class="ec-discover-card"><h3>Gruppen entdecken</h3><div class="ec-discover-list">${nearbyGroups.length?nearbyGroups.slice(0,3).map((group)=>discoverGroup(group,groupCounts.get(group.id)||0,regionNames.get(group.region_id)||'')).join(''):'<p class="ec-discover-empty">Noch keine Gruppen gefunden. Du kannst in der Community eine neue Gruppe starten.</p>'}</div><button type="button" class="ec-group-activity-action" data-growth-nav="events">📅 Gemeinsame Aktivität planen →</button></article><article class="ec-discover-card"><h3>Deine Community</h3><div class="ec-discover-stat-grid"><div class="ec-discover-stat"><strong>${friendCount}</strong><span>Freunde</span></div><div class="ec-discover-stat"><strong>${(groups||[]).length}</strong><span>Gruppen</span></div><div class="ec-discover-stat"><strong>${(newMembers||[]).length}</strong><span>Neue Mitglieder</span></div></div></article></div>`;
+  discover.innerHTML=`<div class="ec-discover-head"><div><small>ENTDECKEN</small><h2>Mehr aus dem Ennstal</h2></div><button type="button" data-growth-nav="community">Community entdecken →</button></div><div class="ec-discover-grid"><article class="ec-discover-card"><h3>Neue Mitglieder</h3><div class="ec-discover-list">${nearbyMembers.length?nearbyMembers.map(member=>discoverMember(member,regionNames.get(member.home_region_id)||'')).join(''):'<p class="ec-discover-empty">Gerade keine neuen Mitglieder.</p>'}</div></article><article class="ec-discover-card"><h3>Gruppen entdecken</h3><div class="ec-discover-list">${nearbyGroups.length?nearbyGroups.slice(0,3).map((group)=>discoverGroup(group,groupCounts.get(group.id)||0,regionNames.get(group.region_id)||'')).join(''):'<p class="ec-discover-empty">Noch keine Gruppen gefunden. Du kannst in der Community eine neue Gruppe starten.</p>'}</div><button type="button" class="ec-group-activity-action" data-growth-nav="events">📅 Gemeinsame Aktivität planen →</button></article><article class="ec-discover-card"><h3>Deine Community</h3><div class="ec-discover-stat-grid"><div class="ec-discover-stat"><strong>${friendCount}</strong><span>Freunde</span></div><div class="ec-discover-stat"><strong>${(groups||[]).length}</strong><span>Gruppen</span></div><div class="ec-discover-stat"><strong>${(newMembers||[]).length}</strong><span>Neue Mitglieder</span></div></div></article></div>`;
 
+  // The magazine already contains events and the community board. Only mount
+  // supplementary business content inside its explicitly reserved host.
+  const modernHost=home.querySelector('#ec-home-growth-extra');
+  if(home.dataset.ecMagazine==='true'){
+    if(modernHost?.isConnected){
+      const business=hub.querySelector('.ec-growth-more');
+      modernHost.replaceChildren(business);
+      wire(modernHost);
+    }
+    return;
+  }
   const heading=home.querySelector(':scope > .page-heading');
   if(heading){heading.insertAdjacentElement('afterend',hub);hub.insertAdjacentElement('afterend',discover);}else{home.prepend(discover);home.prepend(hub);}
   hub.insertAdjacentElement('afterend',join);
@@ -153,7 +163,7 @@ function businessPanelMarkup(member,listings=[]){
   const desc=member.company_description||'Regionales Unternehmen oder Verein auf Ennstal Connect.';
   const website=safeExternalUrl(member.company_website);
   const hours=String(member.company_opening_hours||'').trim();
-  const meta=[hours?`<span>Öffnungszeiten: ${esc(hours)}</span>`:'',website?`<a href="${esc(website)}" target="_blank" rel="noopener noreferrer">Webseite öffnen ↗</a>`:'','<span>Verifiziertes Unternehmenskonto</span>',member.home_region_id?'<span>Regional sichtbar</span>':''].filter(Boolean).join('');
+  const meta=[hours?`<span>Öffnungszeiten: ${esc(hours)}</span>`:'',website?`<a href="${esc(website)}" target="_blank" rel="noopener noreferrer">Webseite öffnen ↗</a>`:'','<span>Verifiziertes Unternehmenskonto</span>',''].filter(Boolean).join('');
   const items=listings.length?`<div class="ec-business-listings"><h3>Aktuelle Angebote & Stellen</h3>${listings.map((item)=>`<article>${item.is_ai_generated?'<span class="ai-content-badge">✦ KI-Inhalt</span>':''}<span>${esc(LISTING_LABELS[item.listing_type]||'Angebot')}</span><strong>${esc(item.title)}</strong><p>${esc(item.body)}</p>${safeExternalUrl(item.link_url)?`<a href="${esc(safeExternalUrl(item.link_url))}" target="_blank" rel="noopener noreferrer">Mehr erfahren ↗</a>`:''}</article>`).join('')}</div>`:'';
   return `<header><div><span class="ec-business-kicker">REGIONALER PARTNER</span><h2>${esc(title)}</h2></div><span aria-label="Unternehmenskonto">★</span></header><p>${esc(desc)}</p><div class="ec-business-meta">${meta}</div>${items}`;
 }
