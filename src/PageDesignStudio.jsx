@@ -2,7 +2,7 @@ import React,{useEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import {isOperatorProfile} from './operator-identity.js';
 import {normalizeBlock,discoverPageBlocks,moveBlock} from './operatorPageDesign.js';
-import {loadPageBlocks,savePageBlock,appendEditStamp} from './operatorContentStore.js';
+import {loadPageBlocks,savePageBlock,deletePageBlock,appendEditStamp} from './operatorContentStore.js';
 
 const fonts={system:'system-ui, sans-serif',serif:'Georgia, serif',mono:'ui-monospace, monospace'};
 function applyBlock(node,value,row) {
@@ -80,7 +80,7 @@ export default function PageDesignStudio({page,regionId,profile}) {
     if(selected&&draft)runtime.current[selected]={...draft,order:runtime.current[selected]?.order??draft.order};
     for(const [key,content]of Object.entries(runtime.current)){const row=await savePageBlock(page,region,key,normalizeBlock(content),records.current.get(key));records.current.set(key,row);delete runtime.current[key];}
    }
-   dirty.current=false;scan();setStatus('Gespeichert und veröffentlicht.');
+   dirty.current=false;scan();setCustomRows([...records.current.values()].filter(r=>r.content.custom));setStatus('Gespeichert und veröffentlicht.');
   }catch(error){setStatus(`Speichern fehlgeschlagen: ${error.message}`);}finally{setBusy(false);}
  };
  const add=()=>{
@@ -88,13 +88,21 @@ export default function PageDesignStudio({page,regionId,profile}) {
   runtime.current[key]=row.content;dirty.current=true;setCustomRows(current=>[...current,row]);setSelected(key);setDraft(row.content);setContact(null);
   requestAnimationFrame(()=>{const found=scan();setBlocks(found);const b=found.find(b=>b.key===key);if(b)choose(b);});
  };
+ const remove=async()=>{
+  if(!selected?.startsWith('custom:')||busy||!window.confirm('Diesen veröffentlichten Inhaltsrahmen endgültig löschen?'))return;
+  const row=records.current.get(selected);setBusy(true);setStatus('');
+  try{
+   if(row)await deletePageBlock(page,region,selected,row);
+   records.current.delete(selected);delete runtime.current[selected];setCustomRows(current=>current.filter(r=>r.block_key!==selected));setBlocks(current=>current.filter(b=>b.key!==selected));setSelected(null);setDraft(null);dirty.current=Object.keys(runtime.current).length>0;setStatus('Inhaltsrahmen gelöscht.');
+  }catch(error){setStatus('Löschen fehlgeschlagen: '+error.message);}finally{setBusy(false);}
+ };
  const close=()=>{
   if(dirty.current&&!window.confirm('Ungespeicherte Änderungen verwerfen?'))return;
   if(dirty.current){runtime.current={};dirty.current=false;window.location.reload();return;}
   setOpened(false);setContact(null);document.querySelectorAll('.ec-design-selected').forEach(n=>n.classList.remove('ec-design-selected'));
  };
  const toggle=()=>{setOpened(true);setContact(null);setBlocks(scan());};
- const customHost=document.querySelector('.modern-main .ec-home-magazine,.modern-main .community-hub-grid')||document.querySelector('.modern-main > .content-root > section')||document.querySelector('.modern-main > .content-root');
+ const customHost=document.querySelector('.modern-main .home-page > .ec-home-magazine')||document.querySelector('.modern-main .community-hub-grid')||document.querySelector('.modern-main > .content-root > section')||document.querySelector('.modern-main > .content-root');
  return <>
   {customRows.length>0&&customHost&&createPortal(<>{customRows.map(row=><section key={row.block_key} data-page-block={row.block_key} className="panel ec-page-custom-block"><h2>{row.content.title}</h2></section>)}</>,customHost)}
   {canEdit&&createPortal(<div className="ec-design-studio">
@@ -113,7 +121,7 @@ export default function PageDesignStudio({page,regionId,profile}) {
      <label>Rundung<input type="range" min="0" max="40" value={draft.radius} onChange={e=>change('radius',+e.target.value)}/></label></>}
      <label>{contact?'Zuständigkeiten (eine pro Zeile)':'Inhalt / Ergänzung'}<textarea aria-label={contact?'Zuständigkeiten (eine pro Zeile)':'Inhalt / Ergänzung'} rows={6} value={draft.text} onChange={e=>change('text',e.target.value)} maxLength={12000}/></label>
     </div>}
-    <footer><p role="status">{status}</p><button type="button" disabled={busy||(!draft&&!Object.keys(runtime.current).length)} onClick={()=>void save()}>{busy?'Speichert …':'Speichern & veröffentlichen'}</button></footer>
+    <footer>{selected?.startsWith('custom:')&&<button type="button" disabled={busy} onClick={()=>void remove()}>Inhaltsrahmen löschen</button>}<p role="status">{status}</p><button type="button" disabled={busy||(!draft&&!Object.keys(runtime.current).length)} onClick={()=>void save()}>{busy?'Speichert …':'Speichern & veröffentlichen'}</button></footer>
    </aside>}
   </div>,document.body)}
  </>;
