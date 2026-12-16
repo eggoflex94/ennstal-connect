@@ -18,7 +18,6 @@ export const publicDistrict = (member) => member?.show_district !== false ? dist
 
 export const COMMUNITY_REGIONS = [
   { slug: "ennstal", name: "Ennstal", shortName: "Ennstal" },
-  { slug: "leoben-bruck-muerzzuschlag", name: "Alpenraum", shortName: "Alpenraum" },
 ];
 
 export const DEFAULT_REGION_SLUG = "ennstal";
@@ -48,7 +47,7 @@ export function rolePresentation(member, activeRegionId, regionalAssignments = [
   const assignmentHere = assignments.find((item) => item.region_id === activeRegionId);
 
   if (baseRole === "HEAD_ADMIN") {
-    return { effectiveRole: "HEAD_ADMIN", cardRole: "HEAD_ADMIN", profileLabel: "Hauptadmin", regionalAdmin: false };
+    return { effectiveRole: "HEAD_ADMIN", cardRole: "HEAD_ADMIN", profileLabel: member?.is_primary_head_admin ? "Betreiber" : "Hauptadmin", regionalAdmin: false };
   }
   if (baseRole === "ADMIN") {
     return { effectiveRole: "ADMIN", cardRole: "ADMIN", profileLabel: "Global Admin", regionalAdmin: false };

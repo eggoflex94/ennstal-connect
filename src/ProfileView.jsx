@@ -71,7 +71,7 @@ function privacyVisible(member, field, mine, viewerIsAdmin) {
 
 function RoleBadge({ role, accountBadge, member }) {
   const normalized = normalizeRole(role);
-  const item = isOperatorProfile(member) ? { label: "Betreiber", cls: "head-admin", star: operatorStarSrc } : normalized === "MEMBER" && accountBadge === "BUSINESS"
+  const item = isOperatorProfile(member) ? { label: "Betreiber", cls: "admin", star: operatorStarSrc } : normalized === "MEMBER" && accountBadge === "BUSINESS"
     ? { label: "Unternehmenskonto", cls: "business", star: "/role-star-blue.svg" }
     : roleMeta[normalized] || roleMeta.MEMBER;
   return <span className={`profile-role-badge ${item.cls}`} title={item.label}>

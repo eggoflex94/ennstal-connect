@@ -3,7 +3,7 @@ const brands = {
   'leoben-bruck-muerzzuschlag': { name: 'Alpenraum', short: 'Alpenraum', tag: 'ALPENRAUM. VERNETZT. GEMEINSAM.', slogan: 'Vernetzen. Austauschen. Regional dabei sein.' }
 };
 
-const normalize = (slug) => ['ueberregional','salzkammergut'].includes(slug) ? 'leoben-bruck-muerzzuschlag' : (brands[slug] ? slug : 'ennstal');
+const normalize = () => 'ennstal';
 let activeSlug = normalize(localStorage.getItem('ec-active-region') || 'ennstal');
 
 function make(tag, cls, text) {
