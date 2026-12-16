@@ -563,6 +563,7 @@ test("directory filters stay compact and legal links remain outside the desktop 
 test("cover typography changes are reflected immediately in the live preview", async ({ page }) => {
   await login(page, "HEAD_ADMIN");
   await page.locator('.homepage-editor-toggle > summary').click();
+  await page.locator('.ec-home-layout-admin > summary').click();
   const editor = page.locator('.ec-magazine-editor');
   await expect(editor).toBeVisible();
   await editor.getByLabel('Überschrift', { exact: true }).fill('Live Cover Test');
