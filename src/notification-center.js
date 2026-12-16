@@ -30,7 +30,7 @@ function navigate(type){
     return;
   }
   const isNudge=type==="POKE"||type==="NUDGE";
-  const page=type==="MESSAGE"?"messages":type==="FRIEND_REQUEST"?"requests":type==="FORUM_REPLY"?"forum":type==="ADMIN_FORUM_POST"?"admin-forum":isNudge?"notifications":type==="RELATIONSHIP_CONFIRMATION"||type==="RELATIONSHIP_ACCEPTED"?"members":type==="PHOTO_LIKE"||type==="PHOTO_COMMENT"?"photos":"home";
+  const page=type==="MESSAGE"?"messages":type==="FRIEND_REQUEST"?"requests":type==="FORUM_REPLY"?"home":type==="ADMIN_FORUM_POST"?"admin-forum":isNudge?"notifications":type==="RELATIONSHIP_CONFIRMATION"||type==="RELATIONSHIP_ACCEPTED"?"members":type==="PHOTO_LIKE"||type==="PHOTO_COMMENT"?"photos":"home";
   window.dispatchEvent(new CustomEvent("ec:navigate",{detail:{page,focus:isNudge?"nudges":null}}));
   if(isNudge){
     window.setTimeout(()=>{
@@ -171,7 +171,6 @@ async function openCenter(){
     const options=[
       ["Private Nachrichten","notify_message_popup","Nachrichten erscheinen sofort als Popup."],
       ["Freundschaftsanfragen","notify_friend_request_popup","Neue Anfragen direkt anzeigen."],
-      ["Forum-Antworten","notify_forum_reply_popup","Antworten auf eigene Beiträge hervorheben."],
       ["Soziale Aktivitäten","notify_social_popup","Likes, Kommentare, Grüße, Anstupser und Beziehungen."],
       ["Admin- & Systemhinweise","notify_admin_popup","Admin-Forum, Systemfehler und administrative Hinweise."],
       ["Aktivitätsbelohnungen","notify_reward_popup","Punkte- und Aktivitätserfolge als Popup anzeigen."]

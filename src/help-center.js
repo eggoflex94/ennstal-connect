@@ -2,11 +2,11 @@ import { supabase } from "./supabaseClient";
 let mounted=false;
 const el=(t,c,x)=>{const n=document.createElement(t);if(c)n.className=c;if(x!==undefined)n.textContent=x;return n;};
 const sections=[
-["Was ist Ennstal Connect?","Ennstal Connect ist eine regionale Community-Plattform für Austausch, Gruppen, Veranstaltungen, Forum, Nachrichten und gemeinsame Aktivitäten. Dein Profil, deine Privatsphäre und deine Sichtbarkeit kannst du selbst steuern."],
-["Erste Schritte","Gestalte zuerst dein Profil, lege deine Sichtbarkeit fest und entdecke anschließend Mitglieder, Gruppen, Veranstaltungen und das Forum. Freundschaftsanfragen und Privatnachrichten helfen dir beim direkten Austausch."],
+["Was ist Ennstal Connect?","Ennstal Connect ist eine regionale Community-Plattform für Austausch, Gruppen, Veranstaltungen, Tipps, Nachrichten und gemeinsame Aktivitäten. Dein Profil, deine Privatsphäre und deine Sichtbarkeit kannst du selbst steuern."],
+["Erste Schritte","Gestalte zuerst dein Profil, lege deine Sichtbarkeit fest und entdecke anschließend Mitglieder, Gruppen, Veranstaltungen und das Schwarze Brett. Freundschaftsanfragen und Privatnachrichten helfen dir beim direkten Austausch."],
 ["Online-Zeit & Profildesigns","Ennstal Connect hat kein allgemeines Punktesystem. Bestimmte Profildesigns werden stattdessen abhängig von deiner gesammelten Online-Zeit freigeschaltet. Welche Designs für dich verfügbar sind, siehst du direkt bei der Profilgestaltung."],
 ["Gruppen & Veranstaltungen","Du kannst Gruppen beitreten, dich austauschen und an Veranstaltungen teilnehmen. Hervorgehobene Gruppen erscheinen zusätzlich als Gruppe der Woche."],
-["Forum & Kommentare","Im Forum kannst du eigene Beiträge erstellen und auf andere Beiträge antworten. Wenn jemand auf einen von dir erstellten Forenbeitrag kommentiert, erhältst du automatisch einen Hinweis."],
+["Schwarzes Brett","Teile Veranstaltungstipps, Empfehlungen, Mitfahrgelegenheiten und gemeinsame Unternehmungen. Auch Tipps aus anderen Regionen sind willkommen. Über das Profil kannst du Kontakt aufnehmen."],
 ["Nachrichten & Freundschaftsanfragen","Neue Privatnachrichten und neue Freundschaftsanfragen werden dir automatisch als Hinweis eingeblendet. Über die jeweiligen Bereiche kannst du direkt reagieren."],
 ["Privatsphäre & Datenschutz","Unter „Meine Daten & Konto“ kannst du deine gespeicherten Daten herunterladen und eine Kontolöschung beantragen. Sichtbarkeitseinstellungen bestimmen, welche Profilangaben andere Mitglieder sehen können."],
 ["Kontolöschung","Eine Kontolöschung wird zuerst beantragt und nicht sofort durchgeführt. Es gilt eine 14-tägige Rücknahmefrist. Danach wird geprüft, ob gesetzliche Aufbewahrungspflichten, offene Meldungen, aktive Beweissicherungen oder andere zwingende Gründe einer sofortigen Löschung entgegenstehen."],

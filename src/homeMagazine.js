@@ -2,7 +2,7 @@
 export const MAGAZINE_SETTINGS_TITLE = '__ec_home_magazine_v1__';
 export const MAGAZINE_BLOCKS = ['hero', 'categories', 'events', 'content'];
 export const MAGAZINE_LABELS = { hero: 'Großes Titelbild', categories: 'Bilder-Kategorien', events: 'Veranstaltungen', content: 'Freier Inhaltsbereich' };
-export const MAGAZINE_PAGES = { events: 'Veranstaltungen', groups: 'Gruppen', forum: 'Forum', marketplace: 'Marktplatz', community: 'Community', members: 'Mitglieder' };
+export const MAGAZINE_PAGES = { events: 'Veranstaltungen', groups: 'Gruppen', board: 'Schwarzes Brett', marketplace: 'Marktplatz', community: 'Community', members: 'Mitglieder' };
 export const isMagazineSettings = row => row?.title === MAGAZINE_SETTINGS_TITLE;
 
 export function safeImageUrl(value, fallback = '') {
@@ -19,7 +19,7 @@ export function normalizeMagazine(input = {}) {
   return {
     version: 1, layout: 'magazine',
     title: text(input.title, 'Gemeinsam mehr erleben.', 120),
-    intro: text(input.intro, 'Menschen, Erlebnisse und Geschichten aus deiner Region.'),
+    intro: text(input.intro, 'Menschen, Erlebnisse und Geschichten aus dem Ennstal – alle sind willkommen.'),
     heroImage: safeImageUrl(input.heroImage),
     heroTextX: coverCoordinate(input.heroTextX, 0),
     heroTextY: coverCoordinate(input.heroTextY, 100),
@@ -32,12 +32,13 @@ export function normalizeMagazine(input = {}) {
     accent: /^#[\da-f]{6}$/i.test(input.accent || '') ? input.accent : '#ed682f',
     order: ['hero', ...order.filter(key => key !== 'hero'), ...MAGAZINE_BLOCKS.filter(key => key !== 'hero' && !order.includes(key))],
     visible: Object.fromEntries(MAGAZINE_BLOCKS.map(key => [key, input.visible?.[key] !== false])),
-    contentTitle: text(input.contentTitle, 'Aus deiner Region', 120),
-    categories: ['events', 'groups', 'forum', 'marketplace'].map((page, index) => {
-      const item = input.categories?.[index] || {};
+    contentTitle: text(input.contentTitle, 'Aus dem Ennstal', 120),
+    categories: ['events', 'groups', 'board', 'marketplace'].map((page, index) => {
+      const saved = input.categories?.[index] || {};
+      const item = saved.page === 'forum' ? { ...saved, page: 'board', title: 'Schwarzes Brett', subtitle: 'Tipps & Unternehmungen' } : saved;
       return { page: Object.hasOwn(MAGAZINE_PAGES, item.page) ? item.page : page,
         title: text(item.title, MAGAZINE_PAGES[page], 70), image: safeImageUrl(item.image),
-        subtitle: text(item.subtitle, ['Gemeinsam erleben', 'Menschen verbinden', 'Ins Gespräch kommen', 'Regional entdecken'][index], 100) };
+        subtitle: text(item.subtitle, ['Gemeinsam erleben', 'Menschen verbinden', 'Tipps & Unternehmungen', 'Regional entdecken'][index], 100) };
     })
   };
 }

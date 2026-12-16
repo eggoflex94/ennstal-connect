@@ -14,10 +14,11 @@ test("production build stays source-native and avoids build-time source rewritin
 test("all primary top navigation destinations have a React route target", async () => {
   const app = await source("src/App.jsx");
   const shell = await source("src/regional-shell.js");
+  assert.doesNotMatch(shell.match(/const TOP_LINKS=\[(.*?)\];/s)?.[1]||"", /['"]forum['"]/);
+  assert.match(app, /forum: "home"/);
   const routePairs = [
     ["home", "home"],
     ["members", "members"],
-    ["forum", "forum"],
     ["groups", "groups"],
     ["events", "events"],
     ["news", "news"],

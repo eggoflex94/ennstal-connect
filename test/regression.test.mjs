@@ -20,7 +20,7 @@ test("regional shell loads server regions, regional roles and home-region direct
 
 test("native directory owns all-region and active-region filtering",async()=>{const code=await source("src/regional-shell.js"),native=await source("src/NativeMembersDirectory.jsx");assert.match(code,/if\(card\.closest\('\.native-members-directory'\)\)card\.hidden=false/);assert.doesNotMatch(code,/card\.hidden=!searching&&p\.home_region_id!==activeRegion\.id/);assert.match(native,/regionId === "ALL"/);assert.match(native,/member\.home_region_id === regionId/);});
 
-test("every region reloads its own homepage and regional community content",async()=>{const app=await source("src/App.jsx");assert.match(app,/const activeRegionId = activeRegion\?\.id \|\| profile\?\.home_region_id \|\| null/);assert.match(app,/const regionFilter = \(entries\) => activeRegionId \? entries\.filter\(\(entry\) => entry\.region_id === activeRegionId \|\| entry\.region_id == null\) : entries/);for(const table of ["homepage_sections","news","community_events","community_ads","forum_posts","community_requests"]){assert.match(app,new RegExp(`from\\(\\"${table}\\"\\)[\\s\\S]{0,220}eq\\(\\"region_id\\", activeRegionId\\)`));}assert.match(app,/ec_region_group_directory/);assert.match(app,/ec_region_weekly_poll_current/);assert.match(app,/ec_region_featured_community_group/);assert.match(app,/\}, \[user\?\.id, activeRegionId\]\);/);assert.match(app,/homepageSections=\{regionFilter\(homepageSections\)\}/);assert.match(app,/groups=\{regionFilter\(groups\)\}/);assert.match(app,/events=\{regionFilter\(communityEvents\)\}/);assert.match(app,/ads=\{regionFilter\(communityAds\)\}/);assert.match(app,/posts=\{regionFilter\(forumPosts\)\}/);});
+test("Ennstal reloads its own homepage and community content",async()=>{const app=await source("src/App.jsx");assert.match(app,/const activeRegionId = activeRegion\?\.id \|\| profile\?\.home_region_id \|\| null/);assert.match(app,/const regionFilter = \(entries\) => activeRegionId \? entries\.filter\(\(entry\) => entry\.region_id === activeRegionId \|\| entry\.region_id == null\) : entries/);for(const table of ["homepage_sections","news","community_events","community_ads","forum_posts","community_requests"]){assert.match(app,new RegExp(`from\\(\\"${table}\\"\\)[\\s\\S]{0,220}eq\\(\\"region_id\\", activeRegionId\\)`));}assert.match(app,/ec_region_group_directory/);assert.doesNotMatch(app,/ec_region_weekly_poll_current/);assert.match(app,/ec_region_featured_community_group/);assert.match(app,/\}, \[user\?\.id, activeRegionId\]\);/);assert.match(app,/homepageSections=\{regionFilter\(homepageSections\)\}/);assert.match(app,/groups=\{regionFilter\(groups\)\}/);assert.match(app,/events=\{regionFilter\(communityEvents\)\}/);assert.match(app,/ads=\{regionFilter\(communityAds\)\}/);assert.doesNotMatch(app,/page === "forum"/);assert.match(app,/region\.slug === "ennstal"/);});
 
 test("regional management rights are limited to the active assignment while global admins remain global",async()=>{const app=await source("src/App.jsx");assert.match(app,/regionalAssignments\.some\(\(assignment\) => assignment\.user_id === profile\?\.id && assignment\.region_id === activeRegionId && assignment\.active\)/);assert.match(app,/const canManageActiveRegion = profile\?\.is_primary_head_admin \|\| isRegionalAdminHere \|\| hasAdminPermission\("manage_news"\) \|\| hasAdminPermission\("manage_groups"\) \|\| hasAdminPermission\("manage_events"\)/);assert.match(app,/canManage=\{canManageActiveRegion\}/);});
 
@@ -259,8 +259,8 @@ test("primary navigation stays focused and Community groups secondary areas", as
   const app=await source("src/App.jsx");
   const municipality=await source("src/municipality-module.js");
   const topLinks=shell.match(/const TOP_LINKS=\[(.*?)\];/s)?.[1]||"";
-  for(const label of ["Startseite","Mitglieder","Forum","Gruppen","Events","Community"]) assert.ok(topLinks.includes(label), `missing primary nav item: ${label}`);
-  for(const label of ["Fotos","Neuigkeiten"]) assert.ok(!topLinks.includes(label), `secondary item leaked into primary nav: ${label}`);
+  for(const label of ["Startseite","Mitglieder","Gruppen","Events","Community"]) assert.ok(topLinks.includes(label), `missing primary nav item: ${label}`);
+  for(const label of ["Fotos","Neuigkeiten","Forum"]) assert.ok(!topLinks.includes(label), `secondary item leaked into primary nav: ${label}`);
   assert.match(app,/className="community-section-links"/);
   assert.match(app,/page:"news"/);
   assert.match(app,/page:"photos"/);
@@ -783,16 +783,14 @@ test("forum replies support helpful community marks", async()=>{
 });
 
 
-test("regional weekly poll is presented as a practical community pulse", async()=>{
-  const app=await source("src/App.jsx");
-  const css=await source("src/home-multi-region-clarity.css");
-  assert.match(app,/WAS BEWEGT DEINE REGION\?/);
-  assert.match(app,/Eine praktische Wochenfrage für Alltag, Freizeit und gemeinsames Miteinander/);
-  assert.match(app,/Du kannst deine Auswahl jederzeit ändern/);
-  assert.match(app,/praktische, nicht-personenbezogene Frage/);
-  assert.match(css,/\.regional-pulse/);
-  assert.match(css,/\.regional-pulse-total/);
-  assert.match(css,/\.regional-pulse-empty/);
+test("the public Ennstal board replaces the weekly question", async()=>{
+ const app=await source("src/App.jsx");const css=await source("src/ennstal-board.css");
+ assert.match(app,/Ennstal-Schwarzes Brett/);
+ assert.match(app,/Veranstaltungstipp teilen/);
+ assert.match(app,/function CommunityBoard/);
+ assert.doesNotMatch(app,/className="panel weekly-poll/);
+ assert.match(app,/onDeleteRequest/);
+ assert.match(css,/\.ec-ennstal-board/);
 });
 
 

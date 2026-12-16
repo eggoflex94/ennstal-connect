@@ -13,7 +13,7 @@ const extraPages = [
   ["friends", "Freunde"], ["friend-requests", "Anfragen"],
   ["blocked", "Blockiert"], ["notifications", "Aktuelles"],
   ["news", "Neuigkeiten"], ["events", "Events & Eventfotos"], ["marketplace", "Marktplatz"], ["groups", "Gruppen"],
-  ["forum", "Forum & Beiträge"], ["profile", "Mein Profil"], ["municipality", "Gemeinden"]
+  ["profile", "Mein Profil"], ["municipality", "Gemeinden"]
 ];
 
 export default function MobileQuickNav({ page, onNavigate, isAdmin, canReviewAccounts = false, onLogout, unread = 0, unreadNotifications = 0 }) {
