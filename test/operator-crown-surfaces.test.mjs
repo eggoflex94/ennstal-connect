@@ -62,3 +62,9 @@ test('crown asset is a scalable SVG and its legacy URL uses the same artwork',()
  assert.doesNotMatch(svg,/<image|<script|https?:\/\/(?!www.w3.org)/);
  assert.equal(svg,readFileSync(new URL('../public/operator-star-gold.svg',import.meta.url),'utf8'));
 });
+
+test('normal members have no role star in inline, dock or event surfaces',()=>{
+ const app=readFileSync(new URL('../src/App.jsx',import.meta.url),'utf8');assert.match(app,/if\(!src\)return null; return <img/);
+ const dock=selector('regional-shell.js','roleStar',{themeFor:()=> 'member'});assert.equal(dock({role:'MEMBER'}),null);
+ const events=selector('App.jsx','roleStarFor');assert.equal(events({role:'MEMBER',role_star_url:'/role-star-member.svg'}),null);assert.equal(events({role:'ADMIN'}),'/role-star-red.svg');
+});

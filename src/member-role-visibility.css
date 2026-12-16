@@ -1,0 +1,2 @@
+/* Defensive rule for old cached or legacy role markup; normal members have no star. */
+img[src*="role-star-member.svg"]{display:none!important}

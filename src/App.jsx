@@ -72,7 +72,7 @@ const PERMISSIONS = [
 ];
 
 const roleLabel = (role) => role === "HEAD_ADMIN" ? "Hauptadmin" : role === "ADMIN" ? "Community Admin" : role === "MUNICIPALITY" ? "Gemeinde" : role === "SUPPORTER" ? "Supporter" : "Mitglied";
-function RoleStar({ member }) { const role=member?.role; const src=isOperatorProfile(member)?operatorStarSrc:role==='HEAD_ADMIN'||role==='ADMIN'?'/role-star-red.svg':role==='MUNICIPALITY'?(member?.role_star_url||'/role-star-green.svg'):role==='SUPPORTER'?'/supporter-star.svg':member?.account_badge==='BUSINESS'?'/role-star-blue.svg':'/role-star-member.svg'; return <img className="ec-inline-role-star" src={src} alt={isOperatorProfile(member) ? "Betreiber" : ""} aria-hidden={isOperatorProfile(member) ? undefined : true}/>; }
+function RoleStar({ member }) { const role=member?.role; const src=isOperatorProfile(member)?operatorStarSrc:role==='HEAD_ADMIN'||role==='ADMIN'?'/role-star-red.svg':role==='MUNICIPALITY'?(member?.role_star_url||'/role-star-green.svg'):role==='SUPPORTER'?'/supporter-star.svg':member?.account_badge==='BUSINESS'?'/role-star-blue.svg':null; if(!src)return null; return <img className="ec-inline-role-star" src={src} alt={isOperatorProfile(member) ? "Betreiber" : ""} aria-hidden={isOperatorProfile(member) ? undefined : true}/>; }
 const roleMark = (role) => role === "HEAD_ADMIN" || role === "ADMIN" || role === "MUNICIPALITY" || role === "SUPPORTER" ? "★" : "";
 const roleClass = (role) => String(role || "MEMBER").toLowerCase().replace("_", "-");
 const isAdmin = (role) => role === "ADMIN" || role === "HEAD_ADMIN";
@@ -2536,8 +2536,8 @@ function AdminLogPage({ adminLog, members }) {
 
   const roleText=(role)=>({HEAD_ADMIN:"Head Admin",ADMIN:"Global Admin",SUPPORTER:"Supporter",MEMBER:"Mitglied",MUNICIPALITY:"Gemeinde",REGIONAL_ADMIN:"Regional Admin"})[String(role||"").toUpperCase()]||role||"Unbekannt";
   const personRole=(person,entry,key)=>person?.role||entry?.details?.[key]||"";
-  const roleStar=(role)=>["HEAD_ADMIN","ADMIN"].includes(String(role).toUpperCase())?"/role-star-red.svg":String(role).toUpperCase()==="SUPPORTER"?"/supporter-star.svg":String(role).toUpperCase()==="MUNICIPALITY"?"/role-star-green.svg":"/role-star-member.svg";
-  const personLabel=(person,entry,key)=><span className="admin-log-person"><img src={isOperatorProfile(person) ? operatorStarSrc : roleStar(personRole(person,entry,key))} alt="" aria-hidden="true"/><strong>{person?getName(person):key==="actor_role"?"System":"Unbekannt"}</strong><small>{roleText(personRole(person,entry,key))}</small></span>;
+  const roleStar=(role)=>["HEAD_ADMIN","ADMIN"].includes(String(role).toUpperCase())?"/role-star-red.svg":String(role).toUpperCase()==="SUPPORTER"?"/supporter-star.svg":String(role).toUpperCase()==="MUNICIPALITY"?"/role-star-green.svg":null;
+  const personLabel=(person,entry,key)=><span className="admin-log-person">{person ? <RoleStar member={person}/> : roleStar(personRole(person,entry,key)) && <img src={roleStar(personRole(person,entry,key))} alt="" aria-hidden="true"/>}<strong>{person?getName(person):key==="actor_role"?"System":"Unbekannt"}</strong><small>{roleText(personRole(person,entry,key))}</small></span>;
   const fieldChanges=(entry)=>fieldsFor(entry);
   const roleChange=(entry)=>{const d=entry?.details||{};return [d.old_role||d.alte_rolle,d.new_role||d.neue_rolle];};
   const actionKey=(entry)=>String(entry?.action||entry?.details?.action_name||"").toUpperCase();
@@ -3265,7 +3265,7 @@ function EventsPage({ members, showNotice, events, eventRsvps, user, profile, ac
   const photosFor = (eventId) => eventPhotos.filter((photo) => photo.event_id === eventId);
   const awardsFor = (eventId) => eventAwards.filter((award) => award.event_id === eventId);
   const publicPhotoUrl = (path) => supabase.storage.from("event-photos").getPublicUrl(path).data.publicUrl;
-  const roleStarFor = (member) => isOperatorProfile(member) ? operatorStarSrc : member?.role_star_url || (String(member?.role || "").toUpperCase() === "HEAD_ADMIN" ? "/role-star-red.svg" : String(member?.role || "").toUpperCase() === "ADMIN" ? "/role-star-blue.svg" : String(member?.role || "").toUpperCase() === "SUPPORTER" ? "/supporter-star.svg" : null);
+  const roleStarFor = (member) => isOperatorProfile(member) ? operatorStarSrc : ["HEAD_ADMIN","ADMIN"].includes(String(member?.role || "").toUpperCase()) ? "/role-star-red.svg" : String(member?.role || "").toUpperCase() === "MUNICIPALITY" ? (member?.role_star_url || "/role-star-green.svg") : String(member?.role || "").toUpperCase() === "SUPPORTER" ? "/supporter-star.svg" : member?.account_badge === "BUSINESS" ? "/role-star-blue.svg" : null;
 
   const openEventPhotos = async (eventId) => {
     setPhotoUploadError("");

@@ -685,6 +685,8 @@ for(const kind of ['operator','admin','member'])test(`profile-visitor nickname p
  await assertTopNavigationWorks(page,"Mitglieder");
  const regular=page.locator(`.native-members-directory .member-card[data-member-id="${OTHER_ID}"]`);
  await expect(regular).toBeVisible();
+ if(kind==="admin")await expect(regular.locator(".ec-member-responsibility")).toHaveText("Global Admin");
+ if(kind==="member")await expect(regular.locator(".ec-card-badge-role-img")).toHaveCount(0);
  const appearance=await regular.evaluate(cardAppearance);
  const name=page.locator('[data-panel="visits"] .ec-profile-visitor-name, [data-panel="visits"] .ec-profile-visit-name strong').filter({hasText:kind==='operator'?'egga':'Zweites Mitglied'}).first();
  await expect(name).toBeVisible({timeout:15000});
@@ -703,3 +705,11 @@ for(const kind of ['operator','admin','member'])test(`profile-visitor nickname p
 });
 
 test("public forum and weekly question are replaced with a usable Ennstal board", async ({page})=>{await login(page,"MEMBER");await expect(page.locator("#ec-ennstal-board")).toBeVisible();await expect(page.locator(".weekly-poll")).toHaveCount(0);await expect(page.locator(".ec-top-nav [data-ec-page=forum]")).toHaveCount(0);await page.locator("#ec-ennstal-board").getByRole("button",{name:"＋ Beitrag erstellen"}).click();await expect(page.locator("#ec-ennstal-board").getByLabel("Kategorie")).toBeVisible();await expect(page.locator("#ec-ennstal-board").getByLabel("Titel")).toBeVisible();});
+
+test("normal profile visitors have no gray role star",async({page})=>{
+ await login(page,"MEMBER",{includeVisits:true});
+ await assertDockNavigationWorks(page,"Mein Profil");
+ const visit=page.locator(".profile-timeline .profile-activity-link").filter({hasText:"Zweites Mitglied"}).first();
+ await expect(visit).toBeVisible();
+ await expect(visit.locator("img.ec-inline-role-star")).toHaveCount(0);
+});
