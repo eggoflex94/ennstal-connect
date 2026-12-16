@@ -31,6 +31,17 @@ export default defineConfig({
         hasTouch: true,
         deviceScaleFactor: 3
       }
+    },
+    {
+      name: "mobile-webkit",
+      use: {
+        browserName: "webkit",
+        viewport: { width: 390, height: 844 },
+        screen: { width: 390, height: 844 },
+        isMobile: true,
+        hasTouch: true,
+        deviceScaleFactor: 3
+      }
     }
   ],
   webServer: {
