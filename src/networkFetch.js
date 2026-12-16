@@ -85,6 +85,16 @@ function requestBodyKey(init) {
   return '[body]';
 }
 
+function readCacheTtl(url, fallbackMs) {
+  const value = String(url || '');
+  // Regions are configuration data and change rarely. Profiles are more dynamic,
+  // so keep their cache deliberately short. Every non-read request clears the
+  // cache immediately, preserving read-after-write behavior in this client.
+  if (/\/rest\/v1\/regions(?:[?#]|$)/i.test(value)) return Math.max(fallbackMs, 30_000);
+  if (/\/rest\/v1\/profiles(?:[?#]|$)/i.test(value)) return Math.max(fallbackMs, 3_000);
+  return fallbackMs;
+}
+
 export function createNetworkFetch(fetchImpl, timeoutMs = 12_000, readCacheMs = 900) {
   const inFlightReads = new Map();
   const recentReads = new Map();
@@ -188,7 +198,9 @@ export function createNetworkFetch(fetchImpl, timeoutMs = 12_000, readCacheMs = 
           if (transientFailures.size > 30) transientFailures.delete(transientFailures.keys().next().value);
         }
         if (response.ok && readCacheMs > 0) {
-          const ttl = isAuthUserRead ? Math.max(readCacheMs, 10_000) : readCacheMs;
+          const ttl = isAuthUserRead
+            ? Math.max(readCacheMs, 10_000)
+            : readCacheTtl(url, readCacheMs);
           recentReads.set(readKey, { response: response.clone(), expiresAt: Date.now() + ttl });
         }
         return response;
