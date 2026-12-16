@@ -362,3 +362,6 @@ void bootstrap();
 import "./ennstal-board.css";
 
 import "./member-role-visibility.css";
+
+/* Group directory owns its responsive layout after all legacy styles. */
+import "./groups-modern.css";
