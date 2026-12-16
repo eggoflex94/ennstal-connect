@@ -4,7 +4,7 @@ export const ROLE_ORDER = { HEAD_ADMIN: 1, ADMIN: 2, MUNICIPALITY: 3, SUPPORTER:
 export function roleIdentity(profile = {}) {
   const role = String(profile.role || "MEMBER").toUpperCase();
   const badge = String(profile.account_badge || "").toUpperCase();
-  if (isOperatorProfile(profile)) return { key:"head-admin", label:"Betreiber", mark:"", icon:operatorStarSrc, color:"#efc350" };
+  if (isOperatorProfile(profile)) return { key:"admin", label:"Betreiber", mark:"", icon:operatorStarSrc, color:"#ef4444" };
   if (role === "HEAD_ADMIN") return { key:"head-admin", label:"Hauptadmin", mark:"", icon:"/role-star-red.svg", color:"#ef4444" };
   if (role === "ADMIN") return { key:"admin", label:"Admin", mark:"", icon:"/role-star-red.svg", color:"#ef4444" };
   if (role === "SUPPORTER") return { key:"supporter", label:"Supporter", mark:"", icon:"/supporter-star.svg", color:"#ffd400" };

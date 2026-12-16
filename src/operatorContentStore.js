@@ -23,5 +23,13 @@ export function appendEditStamp(host,row) {
  const date=new Date(row.updated_at).toLocaleString('de-AT',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Vienna'});
  stamp.append(document.createTextNode(`Zuletzt bearbeitet am ${date} von `));
  const p=row.editor_profile||{};
- const img=document.createElement('img');img.src=p.is_primary_head_admin?'/operator-crown-gold.svg':['HEAD_ADMIN','ADMIN'].includes(p.role)?'/role-star-red.svg':'/supporter-star.svg';img.alt=p.is_primary_head_admin?'Betreiber':'Rollenabzeichen';stamp.append(img,document.createTextNode(p.nickname||'Betreiber'));host.append(stamp);
+ const img=document.createElement('img');img.src=p.is_primary_head_admin?'/role-star-red.svg':['HEAD_ADMIN','ADMIN'].includes(p.role)?'/role-star-red.svg':'/supporter-star.svg';img.alt=p.is_primary_head_admin?'Betreiber':'Rollenabzeichen';stamp.append(img,document.createTextNode(p.nickname||'Betreiber'));host.append(stamp);
+}
+
+export async function deletePageBlock(page,region,key,previous) {
+ if(!supabase||!previous?.updated_at)throw new Error('Gespeicherter Bereich fehlt.');
+ const {data,error}=await supabase.from('operator_page_blocks').delete().eq('page_key',page).eq('region_key',region).eq('block_key',key).eq('updated_at',previous.updated_at).select('block_key');
+ if(error)throw new Error(error.message);
+ if(data?.length!==1)throw new Error('Bereich wurde geändert oder konnte nicht gelöscht werden. Bitte neu laden.');
+ window.dispatchEvent(new CustomEvent('ec:page-block-deleted',{detail:{page,region,key}}));
 }

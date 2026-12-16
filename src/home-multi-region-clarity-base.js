@@ -45,13 +45,13 @@ function buildHomeIntro(regionName) {
         <p>Was heute wichtig ist, wer gerade aktiv ist und wo du direkt mitmachen kannst.</p>
         <div class="ec-multi-region-actions">
           <button type="button" class="primary-button" data-ec-home-action="community">Community öffnen</button>
-          <button type="button" class="secondary-button" data-ec-home-action="region">Region wechseln</button>
+          <button hidden type="button" class="secondary-button" data-ec-home-action="region">Region wechseln</button>
         </div>
       </div>
       <div class="ec-multi-region-current" aria-label="Aktive Region">
         <span>AKTIVE REGION</span>
         <strong>${escapeHtml(regionName)}</strong>
-        <small>Alle regionalen Inhalte, Gruppen, Events und Hinweise werden auf diese Region abgestimmt.</small>
+        <small>Alle Mitglieder, Gruppen, Events und Hinweise an einem Ort.</small>
       </div>
     </div>
 

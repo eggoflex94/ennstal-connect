@@ -419,7 +419,3 @@ article.member-card[data-role-theme="member"] .ec-card-badge-role{
 }
 
 
-/* Operator only: jewel-red card, restrained gold trim and black nickname. */
-article.member-card.ec-operator-card[data-role-theme="admin"]{--ec-card-border:#edc650!important;--ec-card-bg:linear-gradient(155deg,#ee2545 0%,#c90a2d 45%,#9e0527 78%,#79021d 100%)!important;border:3px solid #edc650!important;box-shadow:0 0 0 1px rgba(245,202,84,.48),0 5px 13px rgba(54,6,18,.28)!important}
-article.member-card.ec-operator-card[data-role-theme="admin"]>.ec-role-surface{background:var(--ec-card-bg)!important}
-article.member-card.ec-operator-card[data-role-theme="admin"]>.member-nickname{color:#14100e!important;-webkit-text-fill-color:#14100e!important;text-shadow:0 1px 1px rgba(255,255,255,.22)!important}

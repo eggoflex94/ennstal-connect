@@ -392,7 +392,7 @@ test("public login and registration entry points stay visible", async ({ page })
   await page.getByRole("button", { name: /Noch kein Konto/ }).click();
   await expect(page.getByRole("heading", { name: "Registrieren" })).toBeVisible();
   await expect(page.locator('input[name="nickname"]')).toBeVisible();
-  await expect(page.locator('select[name="home_region_slug"]')).toBeVisible();
+  await expect(page.locator('input[name="home_region_slug"]')).toHaveValue("ennstal");
   await expect(page.getByRole("button", { name: "Konto erstellen" })).toBeVisible();
 });
 
@@ -563,6 +563,7 @@ test("directory filters stay compact and legal links remain outside the desktop 
 test("cover typography changes are reflected immediately in the live preview", async ({ page }) => {
   await login(page, "HEAD_ADMIN");
   await page.locator('.homepage-editor-toggle > summary').click();
+  await page.locator('.ec-home-layout-admin > summary').click();
   const editor = page.locator('.ec-magazine-editor');
   await expect(editor).toBeVisible();
   await editor.getByLabel('Überschrift', { exact: true }).fill('Live Cover Test');
@@ -694,11 +695,11 @@ for(const kind of ['operator','admin','member'])test(`profile-visitor nickname p
  await name.hover();
  const preview=page.locator('#ec-member-hover-preview .member-card');
  await expect(preview).toBeVisible();
- if(kind==='operator')await expect(preview.locator('.ec-card-badge-role-img')).toHaveAttribute('src',/operator-crown-gold\.svg/);
+ if(kind==='operator')await expect(preview.locator('.ec-card-badge-role-img')).toHaveAttribute('src',/role-star-red\.svg/);
  await expect(preview).toHaveCSS('opacity','1');
  await expect(preview).not.toHaveAttribute('aria-disabled');
  await expect.poll(()=>preview.evaluate(cardAppearance)).toEqual(appearance);
  await page.waitForTimeout(500);
- if(kind==='operator')await expect(preview.locator('.ec-card-badge-role-img')).toHaveAttribute('src',/operator-crown-gold\.svg/);
+ if(kind==='operator')await expect(preview.locator('.ec-card-badge-role-img')).toHaveAttribute('src',/role-star-red\.svg/);
  await page.mouse.move(1,1);await expect(preview).toHaveCount(0);
 });

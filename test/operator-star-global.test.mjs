@@ -8,7 +8,7 @@ const svg=readFileSync(new URL('../public/operator-crown-gold.svg',import.meta.u
 test('operator star affects only the designated operator',()=>{
  assert.match(member,/isOperatorCard \? operatorStarSrc : presentation.star/);
  assert.match(app,/import \{ isOperatorProfile, operatorStarSrc \} from '\.\/operator-identity\.js'/);
- assert.equal(operatorStarSrc,'/operator-crown-gold.svg');
+ assert.equal(operatorStarSrc,'/role-star-red.svg');
  assert.equal(isOperatorProfile({id:OPERATOR_PROFILE_ID}),true);
  assert.equal(isOperatorProfile({id:'primary',is_primary_head_admin:true}),true);
  assert.equal(isOperatorProfile({id:'other-head-admin',role:'HEAD_ADMIN'}),false);

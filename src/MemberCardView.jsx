@@ -45,7 +45,7 @@ function rolePresentation(member) {
   const role = String(member?.role || "MEMBER").toUpperCase();
   const adminPresentation = ["HEAD_ADMIN", "ADMIN", "GLOBAL_ADMIN", "REGIONAL_ADMIN"].includes(role) || member?.directory_admin === true;
   if (adminPresentation) {
-    return { key: role === "HEAD_ADMIN" ? "head-admin" : "admin", theme: "admin", label: role === "HEAD_ADMIN" ? "Hauptverantwortlicher · Hauptadmin" : "Admin", star: member.directory_role_star || roleStarAsset("/role-star-red.svg") };
+    return { key: role === "HEAD_ADMIN" && !isOperatorProfile(member) ? "head-admin" : "admin", theme: "admin", label: role === "HEAD_ADMIN" ? "Hauptverantwortlicher · Hauptadmin" : "Admin", star: member.directory_role_star || roleStarAsset("/role-star-red.svg") };
   }
   if (member?.directory_supporter === true) return { key: "supporter", theme: "supporter", label: member.directory_responsibility_label || "Regional Admin", star: member.directory_role_star || roleStarAsset("/supporter-star.svg") };
   if (role === "SUPPORTER") return { key: "supporter", theme: "supporter", label: "Supporter", star: member.directory_role_star || roleStarAsset("/supporter-star.svg") };
@@ -70,7 +70,7 @@ export default function MemberCardView({ member, profile, friendships, onOpen, i
   const birthDate = member.birth_date || (member.id === profile?.id ? profile?.birth_date : null);
   const age = getAge(birthDate);
   const statusLabel = online ? (String(member?.presence_device || "").toUpperCase() === "MOBILE" ? "Mobil online" : "Online") : "Offline";
-  const responsibilityLabel = isOperatorCard ? "" : compactResponsibilityLabel(member?.directory_responsibility_label || (baseRole === "HEAD_ADMIN" ? "Hauptverantwortlicher · alle Regionen" : ""));
+  const responsibilityLabel = isOperatorCard ? "Betreiber" : compactResponsibilityLabel(member?.directory_responsibility_label || (baseRole === "HEAD_ADMIN" ? "Hauptverantwortlicher · alle Regionen" : ""));
 
   const openProfile = () => {
     if (!interactive) return;
@@ -79,7 +79,7 @@ export default function MemberCardView({ member, profile, friendships, onOpen, i
 
   return (
     <article
-      className={`member-card ${presentation.key} role-theme-${presentation.theme} ${foundingFeatured ? "ec-founding-featured" : ""} ${isOperatorCard ? "ec-operator-card" : ""}`}
+      className={`member-card ${presentation.key} role-theme-${presentation.theme} ${foundingFeatured ? "ec-founding-featured" : ""}`}
       data-member-id={member.id}
       data-base-role={baseRole}
       data-home-region-id={member.home_region_id || ""}
@@ -122,7 +122,6 @@ export default function MemberCardView({ member, profile, friendships, onOpen, i
         {getName(member)}
       </strong>
 
-      {isOperatorCard && <span className="ec-operator-label">BETREIBER</span>}
 
       <div className="ec-member-avatar-wrap">
         <img
@@ -139,7 +138,7 @@ export default function MemberCardView({ member, profile, friendships, onOpen, i
       <div className="member-meta ec-member-meta">
         <div className="member-name ec-native-member-name">
           <span className="ec-member-realname">{fullName}</span>
-          {responsibilityLabel && <small className="ec-member-responsibility" title={member?.directory_responsibility_label || responsibilityLabel}>{responsibilityLabel}</small>}
+          {responsibilityLabel && <small className="ec-member-responsibility" title={isOperatorCard ? "Betreiber" : member?.directory_responsibility_label || responsibilityLabel}>{responsibilityLabel}</small>}
           {age !== null && <small className="ec-member-age">{age} Jahre</small>}
         </div>
       </div>

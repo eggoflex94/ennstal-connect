@@ -1,0 +1,4 @@
+/* Single community: keep compatibility markup internal, never offer redundant region switches. */
+.ec-region-picker[hidden], [data-ec-home-region][hidden], [data-ec-home-action="region"][hidden],
+.native-member-search select[aria-label="Region auswählen"][hidden], [data-alpenraum-regions][hidden],
+.ec-alpenraum-options[hidden] {display:none!important}

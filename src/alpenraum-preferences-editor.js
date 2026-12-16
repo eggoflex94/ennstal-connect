@@ -39,9 +39,9 @@ async function openEditor(){
  if(profileError||regionError||!profile||!document.querySelector('.my-profile-card')){editing=false;if(profileError||regionError)alert('Einstellungen konnten nicht geladen werden.');return}
  ensureStyle();
  const backdrop=node('div','ec-alpenraum-backdrop'),dialog=node('section','ec-alpenraum-dialog');
- dialog.setAttribute('role','dialog');dialog.setAttribute('aria-modal','true');dialog.setAttribute('aria-label','Meine Alpenregionen und Interessen');
- const heading=node('h2',null,'Meine Alpenregionen & Interessen');heading.style.margin='0';
- dialog.append(heading,node('p',null,'Wähle weitere Regionen, die dich interessieren. Deine Heimatregion bleibt unverändert.'));
+ dialog.setAttribute('role','dialog');dialog.setAttribute('aria-modal','true');dialog.setAttribute('aria-label','Meine Interessen');
+ const heading=node('h2',null,'Meine Interessen');heading.style.margin='0';
+ dialog.append(heading,node('p',null,'Wähle deine Interessen für passende Vorschläge.'));
  const regionBox=node('div','ec-alpenraum-options');
  const selected=Array.isArray(user.user_metadata?.alpenraum_region_slugs)?user.user_metadata.alpenraum_region_slugs:[];
  for(const r of regions||[]){
@@ -49,7 +49,7 @@ async function openEditor(){
   const label=node('label'),input=node('input');input.type='checkbox';input.name='alpenraum-region';input.value=r.slug;input.checked=selected.includes(r.slug);
   label.append(input,node('span',null,r.name));regionBox.appendChild(label);
  }
- dialog.append(regionBox,node('h3',null,'Meine Interessen'));
+ regionBox.hidden=true;dialog.append(regionBox,node('h3',null,'Meine Interessen'));
  const topics=node('div','ec-alpenraum-options');
  const existing=String(profile.interests||'').split(/[,;]+/).map(v=>v.trim()).filter(Boolean);
  const chosen=new Set(existing.map(x=>x.toLowerCase()));
@@ -94,7 +94,7 @@ async function refresh(){
   const {data:{user}}=await supabase.auth.getUser();
   if(!user){button?.remove();currentUserId='';return}
   currentUserId=user.id;
-  if(!button){button=node('button','ec-alpenraum-edit','Meine Alpenregionen & Interessen');button.id=key+'-button';button.type='button';button.onclick=()=>void openEditor();document.body.appendChild(button)}
+  if(!button){button=node('button','ec-alpenraum-edit','Meine Interessen');button.id=key+'-button';button.type='button';button.onclick=()=>void openEditor();document.body.appendChild(button)}
  }catch{button?.remove();currentUserId=''}
  }finally{refreshInFlight=false}
 }
