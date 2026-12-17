@@ -1,5 +1,7 @@
 import { publicImageVariant } from './imageDelivery.js';
 import React, { useEffect, useRef, useState } from 'react';
+import { ArrowRight, ArrowUpRight, Users, CalendarDays, MessageSquare, ShoppingBag, Compass, Newspaper, Camera, MapPin, Settings2 } from 'lucide-react';
+import { DASHBOARD_LINKS, DEFAULT_SHORTCUTS, normalizeShortcuts, localMagazineDate, regionSummary } from './homeDashboard.js';
 import { createAnimationFrameTask } from './animationFrameTask.js';
 import { MAGAZINE_LABELS, MAGAZINE_PAGES, normalizeMagazine, magazineWithImage, coverCoordinate, safeImageUrl, upcomingMagazineEvents } from './homeMagazine.js';
 
@@ -10,6 +12,18 @@ function MagazineImage({ src, deliveryWidth = 1280, ...props }) {
   const url = publicImageVariant(safeImageUrl(src), deliveryWidth);
   if (!url || failed) return null;
   return <img {...props} src={url} onError={() => setFailed(true)}/>;
+}
+
+const shortcutIcons = { members:Users,events:CalendarDays,board:MessageSquare,marketplace:ShoppingBag,groups:Users,community:Compass,news:Newspaper,photos:Camera };
+const sessionKey = 'ec-home-shortcuts-v1';
+function readShortcuts() { try { return normalizeShortcuts(JSON.parse(sessionStorage.getItem(sessionKey)||'null')); } catch { return [...DEFAULT_SHORTCUTS]; } }
+function Shortcuts({preview}) {
+  const [selected,setSelected]=useState(readShortcuts);
+  const change=(page)=>{const updated=selected.includes(page)?selected.filter(p=>p!==page):[...selected,page];if(!updated.length||updated.length>4)return;setSelected(updated);try{sessionStorage.setItem(sessionKey,JSON.stringify(updated));}catch{}};
+  return <section className="ec-hm-shortcuts" aria-label="Deine Schnellzugriffe">
+    <header className="ec-hm-title"><h2>Schnellzugriffe</h2>{!preview&&<details className="ec-hm-customize"><summary><Settings2 size={16}/> Anpassen</summary><div className="ec-hm-options"><p>Wähle bis zu vier Bereiche für diese Sitzung.</p>{DASHBOARD_LINKS.map(item=><label key={item.page}><input type="checkbox" checked={selected.includes(item.page)} disabled={selected.includes(item.page)?selected.length===1:selected.length===4} onChange={()=>change(item.page)}/>{item.label}</label>)}<button type="button" onClick={()=>{setSelected([...DEFAULT_SHORTCUTS]);try{sessionStorage.removeItem(sessionKey);}catch{}}}>Standard wiederherstellen</button></div></details>}</header>
+    <div className="ec-hm-shortcut-grid">{selected.map(page=>{const item=DASHBOARD_LINKS.find(link=>link.page===page);if(!item)return null;const Icon=shortcutIcons[page]||Compass;return <button key={page} type="button" disabled={preview} onClick={()=>navigate(page)}><span className="ec-hm-link-icon"><Icon size={21} strokeWidth={1.8}/></span><strong>{item.label}</strong><ArrowUpRight size={15} className="ec-hm-arrow" aria-hidden="true"/></button>;})}</div>
+  </section>;
 }
 
 export function HomeMagazine({ config, region, events, groups, sections, canEdit, onEdit, onDelete, preview = false, onTextPositionChange }) {
@@ -26,24 +40,28 @@ export function HomeMagazine({ config, region, events, groups, sections, canEdit
     onTextPositionChange({ heroTextX: start.width > 0 ? coverCoordinate(start.startX + (event.clientX - start.x) / start.width * 100) : start.startX, heroTextY: start.height > 0 ? coverCoordinate(start.startY + (event.clientY - start.y) / start.height * 100) : start.startY });
   };
   const upcoming = upcomingMagazineEvents(events, region?.id);
+  const [calendar,setCalendar]=useState(()=>localMagazineDate());
+  useEffect(()=>{const timer=setInterval(()=>setCalendar(localMagazineDate()),60000);return()=>clearInterval(timer);},[]);
+  const summary=regionSummary({regionId:region?.id,events,groups,sections});
+  const regionName=region?.name||'Ennstal';
   const blocks = {
-    hero: <section className={`ec-magazine-hero is-${config.heroHeight}`} aria-label="Willkommen in deiner Region">
+    hero: <section className={`ec-magazine-hero is-${config.heroHeight} ec-hm-season-${calendar.season}`} aria-label="Willkommen in deiner Region">
       <MagazineImage src={config.heroImage} deliveryWidth={1920} alt="" style={{ objectPosition: config.heroPosition }} fetchpriority="high"/>
-      <div className="ec-magazine-hero-stage" style={{ gridTemplateColumns: `minmax(0, ${config.heroTextX}fr) minmax(0, 680px) minmax(0, ${100 - config.heroTextX}fr)`, gridTemplateRows: `minmax(0, ${config.heroTextY}fr) auto minmax(0, ${100 - config.heroTextY}fr)` }}><div className={`ec-magazine-hero-copy${onTextPositionChange ? ' is-draggable' : ''}`} onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}><span className="ec-magazine-kicker">ENNSTAL CONNECT</span><h2>{config.title}</h2><p>{config.intro}</p>
-        <div className="ec-magazine-hero-actions"><button type="button" className="primary-button" disabled={preview} onClick={() => navigate('community')}>Community entdecken →</button></div>
+      <div className="ec-magazine-hero-stage" style={{ gridTemplateColumns: `minmax(0, ${config.heroTextX}fr) minmax(0, 680px) minmax(0, ${100 - config.heroTextX}fr)`, gridTemplateRows: `minmax(0, ${config.heroTextY}fr) auto minmax(0, ${100 - config.heroTextY}fr)` }}><div className={`ec-magazine-hero-copy${onTextPositionChange ? ' is-draggable' : ''}`} onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}><span className="ec-magazine-kicker"><MapPin size={15} aria-hidden="true"/> {regionName} · {calendar.date}</span><span className="ec-hm-greeting">{calendar.greeting}!</span><h2>{config.title}</h2><p>{config.intro}</p>
+        <div className="ec-magazine-hero-actions"><button type="button" className="primary-button" disabled={preview} onClick={() => navigate('community')}>Community entdecken <ArrowRight size={17} aria-hidden="true"/></button></div>
       </div></div>
     </section>,
-    categories: <section className="ec-magazine-categories" aria-label="Bilder-Kategorien"><header className="ec-magazine-section-head"><div><span className="eyebrow">REGIONAL VERBUNDEN</span><h2>Bereiche entdecken</h2></div></header><div className="ec-magazine-category-grid">{config.categories.map((category, index) => <button key={index} type="button" className="ec-magazine-category" disabled={preview} onClick={() => navigate(category.page)}>
-      <MagazineImage src={category.image} deliveryWidth={640} alt="" loading="lazy" style={{ objectPosition: ['center', 'left', 'right', 'bottom'][index] }}/><span><small>{category.subtitle}</small><strong>{category.title}</strong><b aria-hidden="true">↗</b></span>
-    </button>)}</div></section>,
-    events: <section className="ec-magazine-events" aria-label="Veranstaltungen"><header className="ec-magazine-section-head"><div><span className="eyebrow">GEMEINSAM ERLEBEN</span><h2>Nächste Veranstaltungen</h2></div><button type="button" disabled={preview} onClick={() => navigate('events')}>Alle Veranstaltungen →</button></header>
+    categories: <><Shortcuts preview={preview}/><section className="ec-magazine-categories" aria-label="Bereiche entdecken"><header className="ec-magazine-section-head"><div><h2>Entdecke deine Region</h2></div></header><div className="ec-magazine-category-grid">{config.categories.map((category, index) => {const Icon=shortcutIcons[category.page]||Compass;return <button key={index} type="button" className={`ec-magazine-category ${category.image?'has-photo':'no-photo'}`} disabled={preview} onClick={() => navigate(category.page)}>
+      <MagazineImage src={category.image} deliveryWidth={640} alt="" loading="lazy" style={{ objectPosition: ['center', 'left', 'right', 'bottom'][index] }}/><span><Icon size={24} aria-hidden="true"/><strong>{category.title}</strong><small>{category.subtitle}</small><ArrowUpRight className="ec-hm-category-arrow" size={18} aria-hidden="true"/></span>
+    </button>;})}</div></section></>,
+    events: <>{region?.id&&<section className="ec-hm-pulse" aria-label="Deine Region auf einen Blick"><header className="ec-hm-title"><h2>{regionName} auf einen Blick</h2><span>{calendar.date}</span></header><div className="ec-hm-pulse-grid">{[{icon:CalendarDays,value:summary.events,label:'Kommende Termine',page:'events'},{icon:Users,value:summary.groups,label:'Gruppen',page:'groups'},{icon:Newspaper,value:summary.sections,label:'Magazinbeiträge',page:'content'}].map(({icon:Icon,value,label,page})=><button type="button" key={page} disabled={preview||page==='content'&&(!config.visible.content||!sections.length)} onClick={()=>page==='content'?document.getElementById('ec-hm-content')?.scrollIntoView({behavior:'smooth',block:'start'}):navigate(page)}><Icon size={20} aria-hidden="true"/><strong>{value}</strong><span>{label}</span></button>)}</div></section>}<section className="ec-magazine-events" aria-label="Veranstaltungen"><header className="ec-magazine-section-head"><div><h2>Nächste Veranstaltungen</h2></div><button type="button" disabled={preview} onClick={() => navigate('events')}>Alle Veranstaltungen →</button></header>
       {upcoming.length ? <div className="ec-magazine-event-grid">{upcoming.map(event => <button type="button" key={event.id} disabled={preview} className="ec-magazine-event" onClick={() => navigate('events')}><div className="ec-magazine-event-image"><MagazineImage src={event.image_url} deliveryWidth={640} alt="" loading="lazy"/><time dateTime={event.event_at}><b>{new Date(event.event_at).toLocaleDateString('de-AT', { day: '2-digit', timeZone: 'Europe/Vienna' })}</b>{new Date(event.event_at).toLocaleDateString('de-AT', { month: 'short', timeZone: 'Europe/Vienna' })}</time></div><div><h3>{event.title}</h3><p>{new Date(event.event_at).toLocaleString('de-AT', { weekday: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Vienna' })}{event.location && ` · ${event.location}`}</p><span>Veranstaltungen öffnen →</span></div></button>)}</div> : <div className="ec-magazine-empty"><strong>Neue Erlebnisse kommen bald.</strong><p>Aktuell gibt es keine bevorstehenden Veranstaltungen in der Community.</p><button type="button" disabled={preview} onClick={() => navigate('events')}>Veranstaltungen ansehen →</button></div>}
-    </section>,
-    content: sections.length > 0 ? <section className="ec-magazine-content" aria-label="Freier Inhaltsbereich"><header className="ec-magazine-section-head"><div><h2>{config.contentTitle}</h2></div></header><div className="ec-magazine-content-grid">{sections.map(row => <article key={row.id} className={`ec-magazine-content-card is-${row.frame_style || 'standard'}`}>
+    </section></>,
+    content: sections.length > 0 ? <section id={preview?undefined:"ec-hm-content"} className="ec-magazine-content" aria-label="Freier Inhaltsbereich"><header className="ec-magazine-section-head"><div><h2>{config.contentTitle}</h2></div></header><div className="ec-magazine-content-grid">{sections.map(row => <article key={row.id} className={`ec-magazine-content-card is-${row.frame_style || 'standard'}`}>
       {row.image_url && <MagazineImage src={row.image_url} alt="" loading="lazy"/>}<div><h3>{row.title}</h3><p>{row.content}</p>{canEdit && !preview && <div className="content-manage-actions"><button type="button" onClick={() => onEdit(row)}>Bearbeiten</button><button type="button" className="danger-button" onClick={() => onDelete(row)}>Löschen</button></div>}</div>
     </article>)}</div></section> : canEdit ? <section className="ec-magazine-empty"><h3>{config.contentTitle}</h3><p>Hier erscheinen deine Beiträge mit Text und Bildern. Füge sie unten im Startseiten-Editor hinzu.</p></section> : null
   };
-  return <div className="ec-home-magazine" style={{ '--ec-magazine-accent': config.accent, '--ec-cover-font-size': `${config.heroFontSize}px`, '--ec-cover-text-color': config.heroTextColor, '--ec-cover-text-align': config.heroTextAlign, '--ec-cover-font-weight': config.heroFontWeight }}>{config.order.filter(key => config.visible[key]).map(key => <React.Fragment key={key}>{blocks[key]}</React.Fragment>)}</div>;
+  return <div className={`ec-home-magazine ec-hm-modern${preview?" is-preview":""}`} style={{ '--ec-magazine-accent': config.accent, '--ec-cover-font-size': `${config.heroFontSize}px`, '--ec-cover-text-color': config.heroTextColor, '--ec-cover-text-align': config.heroTextAlign, '--ec-cover-font-weight': config.heroFontWeight }}>{config.order.filter(key => config.visible[key]).map(key => <React.Fragment key={key}>{blocks[key]}</React.Fragment>)}</div>;
 }
 
 function LiveCoverPreview({ config, region, onTextPositionChange, busy }) {
