@@ -17,12 +17,13 @@ function EntryCard({item}){
  const Icon=view.denied?ShieldAlert:view.key==="OPERATOR_ACCOUNT_ERASURE"?Trash2:categoryIcons[view.category]||Activity;
  const actorNode=<Person member={actor} recordedRole={d.actor_role} missing={entry.actor_id?"Nicht mehr verfügbares Konto":"System"}/>;
  const targetNode=view.key==="OPERATOR_ACCOUNT_ERASURE"?<span>Gelöschtes Konto (anonymisiert)</span>:entry.target_id?<Person member={target} recordedRole={d.target_role}/>:null;
- const outcome=view.denied?"Abgelehnt":view.suspended?"Gesperrt":"Ausgeführt";
+ const failed=view.key==="ACCOUNT_ERASURE_EMAIL_FAILED";
+ const outcome=failed?"Fehlgeschlagen":view.key==="ACCOUNT_ERASURE_EMAIL_ACCEPTED"?"Übergeben":view.key==="ACCOUNT_ERASURE_EMAIL_QUEUED"?"Vorgemerkt":view.denied?"Abgelehnt":view.suspended?"Gesperrt":"Ausgeführt";
  return <details className={`ec-audit-entry ec-audit-${view.category.toLowerCase()} ${view.denied?"ec-audit-denied":""}`}>
   <summary className="ec-audit-summary">
    <div className="ec-audit-icon" aria-hidden="true"><Icon size={20} strokeWidth={1.8}/></div>
    <div className="ec-audit-entry-main">
-    <div className="ec-audit-title-row"><h3>{view.title}</h3><span className={`ec-audit-status ${view.denied?"ec-audit-status-bad":"ec-audit-status-ok"}`}>{outcome}</span></div>
+    <div className="ec-audit-title-row"><h3>{view.title}</h3><span className={`ec-audit-status ${(view.denied||failed)?"ec-audit-status-bad":"ec-audit-status-ok"}`}>{outcome}</span></div>
     <div className="ec-audit-meta"><div><span className="ec-audit-meta-label">Durch</span>{actorNode}</div>{targetNode&&<div><span className="ec-audit-meta-label">Betroffen</span>{targetNode}</div>}</div>
     <div className="ec-audit-entry-foot"><span>{CATEGORIES[view.category]}</span><time dateTime={entry.created_at}>{timeTitle(entry.created_at)} Uhr</time></div>
    </div>
@@ -38,6 +39,7 @@ function EntryCard({item}){
     <div><dt>{view.suspended?"Sperrgrund":"Begründung"}</dt><dd>{view.reason||"Nicht im Protokoll hinterlegt."}</dd></div>
     {view.error&&<div><dt>Grund der Ablehnung</dt><dd>{view.error}</dd></div>}
     {view.description&&<div><dt>Beschreibung</dt><dd>{view.description}</dd></div>}
+    {view.key==="OPERATOR_ACCOUNT_ERASURE"&&<div><dt>Löschbestätigung per E-Mail</dt><dd>{d.email_status==="queued"?"Zum Versand vorgemerkt":d.email_status==="not_available"?"Keine E-Mail-Adresse verfügbar":"Nicht im Protokoll hinterlegt."}</dd></div>}
     <div><dt>Zeitpunkt</dt><dd>{dateTitle(entry.created_at)} · {timeTitle(entry.created_at)} Uhr</dd></div>
    </dl>
    <details className="ec-audit-technical"><summary>Technische Protokolldetails</summary><dl><div><dt>Aktionscode</dt><dd>{entry.action||"—"}</dd></div>{d.action_name&&<div><dt>Ursprüngliche Bezeichnung</dt><dd>{String(d.action_name)}</dd></div>}{view.areas.length>0&&<div><dt>Tabellen</dt><dd>{view.areas.join(", ")}</dd></div>}{view.fields.length>0&&<div><dt>Felder</dt><dd>{view.fields.join(", ")}</dd></div>}</dl></details>
