@@ -1,3 +1,4 @@
+import { canEraseProfile, eraseProfile } from './profile-account-erasure.js';
 import { preparePrivilegedAction, supabase } from './supabaseClient';
 
 const PERMISSIONS = [
@@ -109,6 +110,8 @@ function buildModal(ctx){
     blocks.push(section('♛','Hauptadmin-Werkzeuge','Verifizierung, Kontoart, Direktnachrichten, Testkonto und Profilmedien',`<div class="ec-profile-admin-grid">${toolButton(t.is_verified?'Verifizierung entfernen':'Profil verifizieren','verify')}${toolButton(t.account_badge==='BUSINESS'?'Unternehmenskonto entfernen':'Unternehmenskonto vergeben','business')}${toolButton('✉ Direktnachrichten verwalten','direct-message-policy')}${toolButton(t.is_test_account?'Testkonto wieder sichtbar machen':'Als Testkonto ausblenden','test-account')}${media}</div>`,'head-only'));
   }
 
+  if(canEraseProfile(ctx))blocks.push(section('⚠','Kontolöschung','Nur Betreiber – eine endgültige Löschung kann nicht rückgängig gemacht werden.',`<div class="ec-profile-admin-grid">${toolButton('Konto unwiderruflich löschen','erase-account','danger')}</div>`,'head-only'));
+
   let accessNote='';
   if(ctx.isHead)accessNote='Hauptadmin: vollständiger Zugriff auf alle Profilwerkzeuge.';
   else if(ctx.isGlobalAdmin)accessNote='Global Admin: Meldungen, Punkte, Verwarnungen, Profil-/Kontosperren und Funktionssperren sind Grundfunktionen.';
@@ -149,6 +152,20 @@ async function manageIdentity(ctx,modal){
 }
 
 async function handleAction(ctx,action,modal){
+  if(action==='erase-account'&&canEraseProfile(ctx)){
+    const button=modal.querySelector('[data-admin-action="erase-account"]');
+    if(!button||button.disabled)return;
+    button.disabled=true;
+    try {
+      const completed=await eraseProfile(ctx,{
+        invoke:(name,options)=>supabase.functions.invoke(name,options),
+        confirm:message=>window.confirm(message),prompt:(message,value)=>window.prompt(message,value),
+        notify,isCurrent:()=>modal.isConnected
+      });
+      if(completed){modal.remove();location.reload();}
+    } finally {if(button.isConnected)button.disabled=false;}
+    return;
+  }
   if(action==='identity-edit'&&canEditIdentity(ctx))return manageIdentity(ctx,modal);
   if(action.startsWith('role:')&&ctx.isHead){const next=action.split(':')[1];const label=next==='MEMBER'?'Rolle entfernen':`Rolle auf ${roleLabel(next)} ändern`;let result;if(next==='HEAD_ADMIN'){result=await supabase.rpc('head_admin_set_role',{target_user:ctx.target.id,new_role:next});}else{const ok=await withPreparedAction(label,ctx.target.id,()=>supabase.rpc('admin_set_role',{target_user:ctx.target.id,new_role:next}));if(!ok)return;result={error:null};}if(result?.error)return notify(result.error.message||'Rollenänderung konnte nicht durchgeführt werden.');notify('Rolle wurde aktualisiert.');location.reload();return;}
   if(action==='permissions'&&ctx.isHead)return managePermissions(ctx,modal);
