@@ -984,32 +984,36 @@ test("cloudflare deploy targets the production domains", async()=>{
 
 test("admin log separates successful and denied actions", async()=>{
   const app=await source("src/App.jsx");
+  const component=await source("src/AdminLogPage.jsx");
+  const helper=await source("src/admin-log-presentation.js");
   const client=await source("src/supabaseClient.js");
-  const main=await source("src/main.jsx");
-  const css=await source("src/admin-log-modern.css");
-  assert.match(app,/Abgelehnt/);
-  assert.match(app,/AUSGEFÜHRT/);
-  assert.match(app,/ADMIN_DENIED/);
-  assert.match(app,/Grund der Ablehnung/);
+  const css=await source("src/admin-logbook-v2.css");
+  assert.match(app,/import AdminLogPage from/);
+  assert.match(component,/Abgelehnt/);
+  assert.match(component,/Ausgeführt/);
+  assert.match(helper,/ADMIN_DENIED/);
+  assert.match(component,/Grund der Ablehnung/);
   assert.match(client,/logDeniedAdminAction/);
   assert.match(client,/log_admin_denied_action/);
-  assert.match(main,/import "\.\/admin-log-modern\.css"/);
-  assert.match(css,/admin-log-summary/);
-  assert.match(css,/admin-log-status\.denied/);
+  assert.match(component,/import "\.\/admin-logbook-v2\.css"/);
+  assert.match(css,/ec-audit-stat-grid/);
+  assert.match(css,/ec-audit-status-bad/);
 });
 
-
 test("admin log shows successful and denied actions with filters", async()=>{
-  const app=await source("src/App.jsx");
-  const css=await source("src/admin-log-modern.css");
+  const component=await source("src/AdminLogPage.jsx");
+  const helper=await source("src/admin-log-presentation.js");
+  const css=await source("src/admin-logbook-v2.css");
   const client=await source("src/supabaseClient.js");
-  assert.match(app,/ADMIN_DENIED/);
-  assert.match(app,/Abgelehnt/);
-  assert.match(app,/Ausgeführt/);
-  assert.match(app,/Grund der Ablehnung/);
+  assert.match(helper,/ADMIN_DENIED/);
+  assert.match(component,/Abgelehnt/);
+  assert.match(component,/Ausgeführt/);
+  assert.match(component,/Grund der Ablehnung/);
+  assert.match(component,/filter==="DENIED"&&i\.view\.denied/);
+  assert.match(component,/filter==="ALL"/);
   assert.match(client,/logDeniedAdminAction/);
-  assert.match(css,/admin-log-summary/);
-  assert.match(css,/admin-log-status\.denied/);
+  assert.match(css,/ec-audit-stat-grid/);
+  assert.match(css,/ec-audit-status-bad/);
 });
 
 test("online friend nickname sits directly beside role star", async()=>{
