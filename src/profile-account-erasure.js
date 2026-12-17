@@ -21,29 +21,22 @@ async function invokeErasure(invoke, body) {
   return data;
 }
 
-export async function eraseProfile(ctx, { invoke, confirm, prompt, notify, isCurrent }) {
-  if (!canEraseProfile(ctx) || !isCurrent()) return false;
-  const targetId = ctx.target.id;
-  const name = ctx.target.nickname || targetId;
-  try {
-    const plan = await invokeErasure(invoke, { action: 'preview', targetId });
-    if (!isCurrent()) return false;
-    if (plan?.eligible !== true || !Array.isArray(plan.blockers) || plan.blockers.length ||
-        !Number.isSafeInteger(plan.fileCount) || plan.fileCount < 0) {
-      notify('Löschung nicht freigegeben.\n' + (Array.isArray(plan?.blockers) ? plan.blockers.join('\n') : 'Prüfung fehlgeschlagen.'));
-      return false;
-    }
-    if (!confirm('Konto von „' + name + '“ und zugeordnete aktive Daten unwiderruflich löschen?\n\n' +
-      'Zugeordnete Dateien: ' + plan.fileCount + '\n' +
-      'Bestätige nur, wenn Identität und privater Löschantrag überprüft wurden. ' +
-      'Gesetzlich aufzubewahrende Unterlagen, gemeinsame Inhalte und Sicherungskopien können gesonderte Schritte benötigen.')) return false;
-    if (prompt('Letzte Sicherheitsbestätigung für „' + name + '“: Tippe exakt ' + ERASURE_CONFIRMATION, '') !== ERASURE_CONFIRMATION || !isCurrent()) return false;
-    const result = await invokeErasure(invoke, { action: 'erase', targetId, confirmation: ERASURE_CONFIRMATION, verifiedRequest: true });
-    if (result?.completed !== true) throw new Error('Keine vollständige Löschung bestätigt. Bitte erneut prüfen.');
-    notify('Konto und zugeordnete aktive Daten wurden gelöscht.');
-    return true;
-  } catch (error) {
-    notify(error?.message || 'Keine vollständige Löschung bestätigt.');
-    return false;
+export function validErasurePlan(plan) {
+  return plan?.eligible === true && Array.isArray(plan.blockers) && plan.blockers.length === 0 &&
+    Number.isSafeInteger(plan.fileCount) && plan.fileCount >= 0;
+}
+
+export async function previewProfileErasure(ctx, invoke) {
+  if (!canEraseProfile(ctx)) throw new Error('Keine Löschberechtigung.');
+  return await invokeErasure(invoke, { action: 'preview', targetId: ctx.target.id });
+}
+
+export async function commitProfileErasure(ctx, { invoke, plan, verified, confirmation, isCurrent }) {
+  if (!canEraseProfile(ctx) || !isCurrent() || !validErasurePlan(plan) ||
+      verified !== true || confirmation !== ERASURE_CONFIRMATION) {
+    throw new Error('Löschprüfung oder Sicherheitsbestätigung fehlt.');
   }
+  const result = await invokeErasure(invoke, { action: 'erase', targetId: ctx.target.id, confirmation, verifiedRequest: true });
+  if (result?.completed !== true) throw new Error('Keine vollständige Löschung bestätigt. Bitte erneut prüfen.');
+  return true;
 }

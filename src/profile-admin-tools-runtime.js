@@ -1,4 +1,4 @@
-import { canEraseProfile, eraseProfile } from './profile-account-erasure.js';
+import { canEraseProfile, previewProfileErasure, commitProfileErasure, validErasurePlan, ERASURE_CONFIRMATION } from './profile-account-erasure.js';
 import { preparePrivilegedAction, supabase } from './supabaseClient';
 
 const PERMISSIONS = [
@@ -151,21 +151,64 @@ async function manageIdentity(ctx,modal){
   };
 }
 
-async function handleAction(ctx,action,modal){
-  if(action==='erase-account'&&canEraseProfile(ctx)){
-    const button=modal.querySelector('[data-admin-action="erase-account"]');
-    if(!button||button.disabled)return;
-    button.disabled=true;
-    try {
-      const completed=await eraseProfile(ctx,{
-        invoke:(name,options)=>supabase.functions.invoke(name,options),
-        confirm:message=>window.confirm(message),prompt:(message,value)=>window.prompt(message,value),
-        notify,isCurrent:()=>modal.isConnected
-      });
-      if(completed){modal.remove();location.reload();}
-    } finally {if(button.isConnected)button.disabled=false;}
-    return;
+async function showErasureForm(ctx,modal){
+  const button=modal.querySelector('[data-admin-action="erase-account"]');
+  if(!button||button.disabled||!modal.isConnected)return;
+  button.disabled=true;
+  const panel=modal.querySelector('.ec-profile-admin-body');
+  panel.innerHTML=`<section class="ec-profile-admin-section" style="grid-column:1/-1">
+    <button class="ec-profile-admin-back" type="button">← Zurück</button>
+    <h3>Konto unwiderruflich löschen</h3>
+    <p><strong>${esc(targetName(ctx.target))}</strong></p>
+    <p class="ec-erasure-status" role="status" aria-live="polite">Löschprüfung läuft …</p>
+    <form class="ec-profile-erasure-form" hidden>
+      <p>Kontodaten und zugeordnete aktive Daten werden unwiderruflich gelöscht. Gesetzlich aufzubewahrende Unterlagen, gemeinsame Inhalte und Sicherungskopien können gesonderte Schritte benötigen.</p>
+      <label style="display:flex;align-items:flex-start;gap:8px;margin:12px 0"><input type="checkbox" class="ec-erasure-verified" style="width:20px;height:20px;flex-shrink:0">Ich habe die Identität und den privaten Löschantrag überprüft.</label>
+      <label class="ec-profile-admin-region-picker">Tippe exakt: ${ERASURE_CONFIRMATION}<input class="ec-erasure-phrase" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="min-height:44px;padding:10px;font-size:16px;width:100%;box-sizing:border-box"></label>
+      <button class="ec-profile-admin-action danger ec-erasure-submit" type="submit" disabled>Jetzt endgültig löschen</button>
+    </form>
+  </section>`;
+  panel.scrollTop=0;
+  const back=panel.querySelector('.ec-profile-admin-back'), status=panel.querySelector('.ec-erasure-status'), form=panel.querySelector('.ec-profile-erasure-form'), checkbox=form.querySelector('.ec-erasure-verified'), input=form.querySelector('.ec-erasure-phrase'), submit=form.querySelector('.ec-erasure-submit');
+  let plan=null, submitting=false;
+  const isCurrent=()=>modal.isConnected&&form.isConnected;
+  const invoke=(name,options)=>supabase.functions.invoke(name,options);
+  const refresh=()=>{submit.disabled=submitting||!validErasurePlan(plan)||!checkbox.checked||input.value!==ERASURE_CONFIRMATION;};
+  back.onclick=()=>{if(!submitting)void openTools(ctx.target.id);};
+  checkbox.addEventListener('change',refresh);input.addEventListener('input',refresh);
+  form.onsubmit=async event=>{
+    event.preventDefault();
+    if(submitting||submit.disabled||!isCurrent())return;
+    submitting=true;refresh();checkbox.disabled=true;input.disabled=true;back.disabled=true;
+    status.textContent='Kontolöschung läuft … Bitte nicht schließen.';
+    try{
+      await commitProfileErasure(ctx,{invoke,plan,verified:checkbox.checked,confirmation:input.value,isCurrent});
+      if(!isCurrent())return;
+      form.hidden=true;status.textContent='Konto und zugeordnete aktive Daten wurden gelöscht.';
+      back.textContent='Mitgliederliste aktualisieren';back.disabled=false;back.onclick=()=>location.reload();
+    }catch(error){
+      if(!isCurrent())return;
+      status.textContent=error?.message||'Keine vollständige Löschung bestätigt.';
+      plan=null;form.hidden=true;back.disabled=false;
+      back.textContent='← Zurück und erneut prüfen';back.onclick=()=>void openTools(ctx.target.id);
+    }finally{submitting=false;}
+  };
+  try{
+    plan=await previewProfileErasure(ctx,invoke);
+    if(!isCurrent())return;
+    if(!validErasurePlan(plan)){
+      status.textContent='Löschung nicht freigegeben. '+(Array.isArray(plan?.blockers)?plan.blockers.join(' '):'Prüfung fehlgeschlagen.');
+      return;
+    }
+    status.textContent='Löschung freigegeben. Zugeordnete Dateien: '+plan.fileCount;
+    form.hidden=false;refresh();
+  }catch(error){
+    if(isCurrent())status.textContent=error?.message||'Löschprüfung fehlgeschlagen.';
   }
+}
+
+async function handleAction(ctx,action,modal){
+  if(action==='erase-account'&&canEraseProfile(ctx))return showErasureForm(ctx,modal);
   if(action==='identity-edit'&&canEditIdentity(ctx))return manageIdentity(ctx,modal);
   if(action.startsWith('role:')&&ctx.isHead){const next=action.split(':')[1];const label=next==='MEMBER'?'Rolle entfernen':`Rolle auf ${roleLabel(next)} ändern`;let result;if(next==='HEAD_ADMIN'){result=await supabase.rpc('head_admin_set_role',{target_user:ctx.target.id,new_role:next});}else{const ok=await withPreparedAction(label,ctx.target.id,()=>supabase.rpc('admin_set_role',{target_user:ctx.target.id,new_role:next}));if(!ok)return;result={error:null};}if(result?.error)return notify(result.error.message||'Rollenänderung konnte nicht durchgeführt werden.');notify('Rolle wurde aktualisiert.');location.reload();return;}
   if(action==='permissions'&&ctx.isHead)return managePermissions(ctx,modal);
