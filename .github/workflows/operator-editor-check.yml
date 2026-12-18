@@ -19,6 +19,7 @@ on:
       - 'src/dashboard-top-polish.js'
       - 'src/memberPresence.js'
       - 'src/mobile-presence-sync.js'
+      - 'src/alpine-standard.css'
       - 'e2e/core-smoke.spec.mjs'
       - '.github/workflows/operator-editor-check.yml'
 permissions:
@@ -34,7 +35,7 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm install --no-save @playwright/test@1.55.0
-      - run: npx playwright install chromium
+      - run: npx playwright install --with-deps chromium webkit
       - run: npx playwright test --grep 'operator can save|support nickname|ordinary member cannot see|profile-visitor nickname|online-friend nickname|offline friend|directory filters' --workers=1 --retries=0 --repeat-each=3
       - uses: actions/upload-artifact@v4
         if: failure()

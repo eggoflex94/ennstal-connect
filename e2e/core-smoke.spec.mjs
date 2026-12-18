@@ -97,16 +97,21 @@ async function installSupabaseMock(page, role, options = {}) {
     const url = new URL(request.url());
     const method = request.method();
     const path = url.pathname;
-    const accept = request.headers()["accept"] || "";
+    const requestHeaders = request.headers();
+    const accept = requestHeaders["accept"] || "";
+    // Safari does not treat the wildcard as covering Authorization during CORS preflight.
+    const corsHeaders = {
+      "access-control-allow-origin": requestHeaders.origin || "http://127.0.0.1:4173",
+      "access-control-allow-credentials": "true",
+      "access-control-allow-methods": "GET,POST,PATCH,PUT,DELETE,HEAD,OPTIONS",
+      "access-control-allow-headers": requestHeaders["access-control-request-headers"] || "authorization,apikey,content-type,x-client-info,x-supabase-api-version,prefer,range,range-unit,accept-profile,content-profile",
+      "access-control-expose-headers": "content-range,range-unit"
+    };
 
     if (method === "OPTIONS") {
       return route.fulfill({
         status: 204,
-        headers: {
-          "access-control-allow-origin": "*",
-          "access-control-allow-methods": "GET,POST,PATCH,PUT,DELETE,HEAD,OPTIONS",
-          "access-control-allow-headers": "*"
-        },
+        headers: corsHeaders,
         body: ""
       });
     }
@@ -116,7 +121,7 @@ async function installSupabaseMock(page, role, options = {}) {
         status,
         contentType: "application/json",
         headers: {
-          "access-control-allow-origin": "*",
+          ...corsHeaders,
           ...headers
         },
         body: method === "HEAD" ? "" : JSON.stringify(body)
@@ -135,7 +140,7 @@ async function installSupabaseMock(page, role, options = {}) {
     }
 
     if (path === "/auth/v1/user") return json(user);
-    if (path === "/auth/v1/logout") return route.fulfill({ status: 204, body: "" });
+    if (path === "/auth/v1/logout") return route.fulfill({ status: 204, headers: corsHeaders, body: "" });
 
     if (path.startsWith("/rest/v1/rpc/")) {
       const fn = decodeURIComponent(path.split("/").pop());
@@ -273,9 +278,9 @@ async function assertTopNavigationWorks(page, label) {
     : page.getByRole("button", { name: new RegExp(label, "i") }).first();
   await expect(button).toBeVisible();
   await expect(button).toBeEnabled();
-  // The top navigation may be outside the viewport after prior page scrolling.
-  // Scroll it into view before measuring actual hit targeting.
-  await button.scrollIntoViewIfNeeded();
+  // Wait for the real browser click target after any asynchronous scroll/layout shifts.
+  // A trial click does not dispatch the action; it verifies visibility, stability and hit targeting.
+  await button.click({ trial: true });
   const hit = await button.evaluate((element) => {
     const rect = element.getBoundingClientRect();
     if (!rect.width || !rect.height) return { clickable: false, reason: "zero-size" };
@@ -299,7 +304,7 @@ async function assertTopNavigationWorks(page, label) {
     };
   });
   expect(hit.clickable, label + " must not be covered: " + JSON.stringify(hit)).toBe(true);
-  await button.evaluate((element) => element.click());
+  await button.click();
   await expect(page.locator(".content-root")).toBeVisible();
   await expect(page.locator(".app-recovery")).toHaveCount(0);
 }
@@ -728,7 +733,7 @@ test("single community home hides redundant region picker and future voting",asy
  await expect(page.getByText("Zukunft von Ennstal Connect – eure Entscheidung zählt!",{exact:true})).toHaveCount(0);
 });
 
-test("Alpine Standard keeps the real navigation in one readable row and existing dock actions reachable", async ({ page }) => {
+test("Alpine Standard keeps the real navigation in one readable row and existing dock actions reachable", async ({ page }, testInfo) => {
   await login(page, "MEMBER");
   await expect(page.locator("html")).toHaveAttribute("data-ec-theme", "standard");
   const nav = page.locator(".ec-regional-shell .ec-top-nav");
@@ -738,7 +743,9 @@ test("Alpine Standard keeps the real navigation in one readable row and existing
   await expect(membersLabel).toBeAttached();
   expect(await membersLabel.evaluate(element => parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(12);
   await expect(page.locator(".ec-region-picker")).toBeHidden();
+  await page.screenshot({ path: testInfo.outputPath("alpine-home.png"), fullPage: true, animations: "disabled" });
   await openPersonalDock(page);
+  await page.screenshot({ path: testInfo.outputPath("alpine-dock.png"), animations: "disabled" });
   const dockAction = page.locator('.ec-right-dock [data-ec-page="profile"] .ec-compact-menu-label').first();
   await expect(dockAction).toBeVisible();
   expect(await dockAction.evaluate(element => parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(12);

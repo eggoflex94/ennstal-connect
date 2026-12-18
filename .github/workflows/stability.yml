@@ -44,6 +44,14 @@ jobs:
           grep -q 'data-role-theme' dist/assets/index-*.js
           grep -q 'role-theme-supporter' dist/assets/index-*.css
           grep -q '#ffe537' dist/assets/index-*.css
+      - name: Archive Alpine visual previews
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: alpine-visual-previews
+          path: 'test-results/**/alpine-*.png'
+          if-no-files-found: warn
+          retention-days: 7
       - name: Archive Playwright diagnostics
         if: failure()
         uses: actions/upload-artifact@v4
