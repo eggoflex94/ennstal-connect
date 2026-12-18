@@ -30,3 +30,11 @@ test('ordinary admin uses luminous yellow-orange and gets cache-busted artwork',
  assert.equal(roleStarDisplaySrc('/role-star-admin.svg'),'/role-star-admin.svg?v=20261219-orange');
  assert.equal(roleStarDisplaySrc('/role-star-red.svg'),'/role-star-red.svg');
 });
+
+test('only the operator receives the luminous red-orange gradient and profile glow',()=>{
+ const palette=read('src/role-palette-final.css');
+ const profile=read('src/member-profile-final.css');
+ assert.match(palette,/data-role-theme="admin"\]\[data-operator="true"\]\{\s*--ec-card-border:#ff513d!important;\s*--ec-card-bg:radial-gradient\(ellipse at 15% 5%,rgba\(255,157,49,\.92\),transparent 58%\),linear-gradient\(145deg,#ff621a/);
+ assert.ok(profile.includes('data-role-theme="admin"][data-operator="true"]{--ec-profile-role-color:#ff513d'));
+ assert.equal(roleStarDisplaySrc('/role-star-red.svg'),'/role-star-red.svg');
+});

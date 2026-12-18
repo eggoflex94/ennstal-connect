@@ -263,3 +263,10 @@ body .public-profile-preview.ec-member-profile-final .ec-mp-function .ec-mp-func
   box-shadow:none!important;
 }
 .ec-member-profile-final .ec-mp-photo>img~img{display:none!important}
+
+/* Exclusive operator avatar frame, warm fire glow without changing the admin palette. */
+.ec-member-profile-final .ec-mp-photo[data-role-theme="admin"][data-operator="true"]{--ec-profile-role-color:#ff513d}
+.ec-member-profile-final .ec-mp-photo[data-role-theme="admin"][data-operator="true"]>img{
+  border-color:#ff513d!important;
+  box-shadow:0 0 17px rgba(255,70,25,.48),0 0 28px rgba(255,130,38,.24)!important;
+}

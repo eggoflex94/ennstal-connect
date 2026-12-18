@@ -79,3 +79,34 @@ article.member-card[data-role-theme="admin"][data-operator="false"]>.member-nick
   -webkit-text-fill-color:#381400!important;
   text-shadow:0 1px 1px rgba(255,244,182,.55)!important;
 }
+
+/* Fire-red/orange is exclusive to the primary operator, not ordinary admins. */
+article.member-card[data-role-theme="admin"][data-operator="true"]{
+  --ec-card-border:#ff513d!important;
+  --ec-card-bg:radial-gradient(ellipse at 15% 5%,rgba(255,157,49,.92),transparent 58%),linear-gradient(145deg,#ff621a 0%,#f53328 30%,#cb0b24 62%,#630012 100%)!important;
+}
+:is(.modern-main,.ec-member-hover-preview) article.member-card[data-role-theme="admin"][data-operator="true"],
+article.member-card[data-role-theme="admin"][data-operator="true"]{
+  background:var(--ec-card-bg)!important;
+  border-color:var(--ec-card-border)!important;
+  outline-color:var(--ec-card-border)!important;
+  box-shadow:0 0 0 1px rgba(255,81,61,.55),0 0 18px rgba(255,71,22,.68),0 0 28px rgba(255,137,35,.30),0 7px 15px rgba(20,37,52,.14)!important;
+}
+article.member-card[data-role-theme="admin"][data-operator="true"]>.ec-role-surface{
+  background:var(--ec-card-bg)!important;
+}
+article.member-card[data-role-theme="admin"][data-operator="true"] .member-avatar,
+article.member-card[data-role-theme="admin"][data-operator="true"][data-role-frame] .member-avatar{
+  border-color:var(--ec-card-border)!important;
+  box-shadow:0 0 8px rgba(255,106,38,.44),0 3px 7px rgba(0,0,0,.18)!important;
+}
+article.member-card[data-role-theme="admin"][data-operator="true"] :is(.member-name,.ec-member-realname,.ec-member-responsibility,.ec-member-age,.ec-member-presence-label){
+  color:#fff!important;
+  -webkit-text-fill-color:#fff!important;
+  text-shadow:0 1px 2px #4e000d,0 1px 4px rgba(73,0,14,.85)!important;
+}
+article.member-card[data-role-theme="admin"][data-operator="true"]>.member-nickname{
+  color:#41000c!important;
+  -webkit-text-fill-color:#41000c!important;
+  text-shadow:0 1px 1px rgba(255,215,146,.55)!important;
+}
