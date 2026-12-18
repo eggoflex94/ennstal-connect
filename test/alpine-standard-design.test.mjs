@@ -21,8 +21,10 @@ test('Alpine Edition preserves final group authority and only applies to the fre
 
 test('Alpine Edition does not hide, reorder or disable existing actions', async () => {
   const css = (await read('src/alpine-standard.css')).replace(/\/\*[\s\S]*?\*\//g, '');
-  // This layer deliberately has no state/visibility, position or stacking overrides.
-  assert.doesNotMatch(css, /(?:^|[;{}])\s*(?:display|visibility|pointer-events|opacity|position|order|z-index|content|overflow)\s*:/m);
+  // The only display override restores the existing mobile navigation labels.
+  assert.doesNotMatch(css, /(?:^|[;{}])\s*(?:visibility|pointer-events|opacity|position|order|z-index|content|overflow)\s*:/m);
+  assert.deepEqual([...css.matchAll(/(?:^|[;{}])\s*display\s*:\s*([^;]+);/gm)].map(match => match[1].trim()), ['block !important']);
+  assert.match(css, /\.ec-top-nav > button\[data-ec-page\] > span\s*\{\s*display: block !important;/);
   assert.match(css, /--ec-logo-region:\s*#f04c19/);
   assert.match(css, /--ec-logo-connect:\s*#ff7c0a/);
   assert.match(css, /\.ec-magazine-hero:has\(>img\)::before/);

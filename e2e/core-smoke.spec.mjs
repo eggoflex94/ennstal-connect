@@ -733,7 +733,7 @@ test("Alpine Standard keeps the real navigation in one readable row and existing
   await expect(nav).toBeVisible();
   expect(await nav.evaluate(element => getComputedStyle(element).flexWrap)).toBe("nowrap");
   const membersLabel = nav.locator('button[data-ec-page="members"] > span');
-  await expect(membersLabel).toBeAttached();
+  await expect(membersLabel).toBeVisible();
   expect(await membersLabel.evaluate(element => parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(12);
   await expect(page.locator(".ec-region-picker")).toBeHidden();
   const logo = page.locator(".ec-regional-shell .ec-brand-family-lockup");

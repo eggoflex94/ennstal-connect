@@ -155,8 +155,18 @@ html[data-ec-theme="standard"] .ec-top-nav .ec-municipality-nav-menu {
   }
 }
 @media (max-width: 900px) {
+  /* Keep every destination named on the existing horizontally scrollable row. */
+  html[data-ec-theme="standard"] body .ec-regional-shell .ec-top-nav > button[data-ec-page] {
+    flex: 0 0 auto !important;
+    min-width: max-content !important;
+    padding-inline: 9px !important;
+    gap: 4px !important;
+  }
   html[data-ec-theme="standard"] body .ec-regional-shell .ec-top-nav > button[data-ec-page] > :is(b,span) {
     font-size: 12px !important;
+  }
+  html[data-ec-theme="standard"] body .ec-regional-shell .ec-top-nav > button[data-ec-page] > span {
+    display: block !important;
   }
 }
 
