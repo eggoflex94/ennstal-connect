@@ -32,3 +32,25 @@
   height:auto!important;min-height:24px!important;
 }
 .ec-right-dock .ec-top-points-wallet .ec-wallet-points{flex-wrap:wrap!important}
+
+/* Purchase history in the private dashboard and founder profile point lists. */
+.ec-purchase-overview{display:grid;gap:12px;min-width:0;margin-top:12px;text-align:left}
+.ec-purchase-overview h3,.ec-purchase-overview h4{margin:0;color:inherit;line-height:1.3}
+.ec-purchase-overview h4{font-size:.92rem}
+.ec-purchase-balance{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px;border:1px solid #e8c19c;border-radius:12px;background:#fff6e8;color:#7a3b13}
+.ec-purchase-balance strong{font-size:1.2rem;white-space:nowrap}
+.ec-purchase-group{display:grid;gap:7px;min-width:0}
+.ec-purchase-items{list-style:none;padding:0;margin:0;display:grid;gap:5px}
+.ec-purchase-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #dce8ef;min-width:0}
+.ec-purchase-item-info{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
+.ec-purchase-item-info small{font-size:.78rem;opacity:.8}
+.ec-purchase-item-price{white-space:nowrap;font-size:.92rem}
+.ec-purchase-empty,.ec-purchase-error{margin:0;font-size:.86rem}
+.ec-purchase-error{color:#a22626;overflow-wrap:anywhere}
+.ec-purchase-retry{justify-self:start}
+.ec-self-points-rows h3{margin:0 0 7px;font-size:1rem}
+
+.ec-point-list-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:4px;border:1px solid #d5e0e9;border-radius:12px;background:#f3f7fa;margin-bottom:10px}
+.ec-point-list-tab{padding:9px 5px;border:1px solid transparent;border-radius:8px;background:transparent;color:#34546a;font:inherit;font-weight:650;cursor:pointer;line-height:1.3}
+.ec-point-list-tab[aria-pressed=true]{background:#fff;border-color:#aec6da;color:#154e78;box-shadow:0 1px 3px #18394b1a}
+.ec-self-points-rows[hidden],.ec-self-purchase-overview[hidden],.ec-admin-community-overview[hidden],.ec-admin-purchase-overview[hidden]{display:none!important}

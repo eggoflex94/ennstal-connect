@@ -1,6 +1,7 @@
 import {isMemberOnline} from './memberPresence.js';
 import { supabase } from './supabaseClient';
 import { loadMemberScores } from './member-score.js';
+import { renderPurchasePointOverview, wirePointListTabs } from './purchase-point-history.js';
 import { isOperatorProfile, operatorStarSrc } from './operator-identity.js';
 
 const ADMIN_STAR='/role-star-red.svg';
@@ -142,15 +143,20 @@ function ensurePointsWallet(dock){
    event.preventDefault();event.stopPropagation();
    const prior=document.querySelector('.ec-self-points-overlay');prior?.remove();
    const overlay=document.createElement('div');overlay.className='ec-self-points-overlay';
-   overlay.innerHTML='<section role="dialog" aria-modal="true" aria-label="Meine Punkteliste"><header><strong>Meine Punkteliste</strong><button type="button" aria-label="Schließen">×</button></header><div class="ec-self-points-rows" role="status">Punkteliste wird geladen …</div></section>';
+   overlay.innerHTML='<section role="dialog" aria-modal="true" aria-label="Meine Punkteliste"><header><strong>Meine Punkteliste</strong><button type="button" aria-label="Schließen">×</button></header><div class="ec-point-list-tabs"></div><div class="ec-self-points-rows" role="status">Punkteliste wird geladen …</div><div class="ec-self-purchase-overview"></div></section>';
    document.body.appendChild(overlay);
    const close=()=>overlay.remove();overlay.querySelector('header button').onclick=close;overlay.addEventListener('click',e=>{if(e.target===overlay)close()});
-   const {data,error}=await supabase.rpc('profile_point_feed',{p_user_id:state.profile.id});
+   const targetId=state.profile?.id;
+   if(!targetId){overlay.remove();return;}
+   wirePointListTabs(overlay.querySelector('.ec-point-list-tabs'),overlay.querySelector('.ec-self-points-rows'),overlay.querySelector('.ec-self-purchase-overview'));
+   void renderPurchasePointOverview(overlay.querySelector('.ec-self-purchase-overview'),targetId);
+   const {data,error}=await supabase.rpc('profile_point_feed',{p_user_id:targetId});
    if(!overlay.isConnected)return;
    const rows=overlay.querySelector('.ec-self-points-rows');rows.replaceChildren();
    if(error){rows.textContent='Punkteliste konnte nicht geladen werden: '+error.message;return}
    const entries=Array.isArray(data)?data:Array.isArray(data?.entries)?data.entries:Array.isArray(data?.history)?data.history:[];
-   if(!entries.length){rows.textContent='Keine Punktbuchungen vorhanden.';return}
+   const heading=document.createElement('h3');heading.textContent='Community-Punkte: '+Number(data?.score??state.profile?.display_score??0).toLocaleString('de-AT');rows.appendChild(heading);
+   if(!entries.length){const empty=document.createElement('p');empty.textContent='Keine Punktbuchungen vorhanden.';rows.appendChild(empty);return}
    entries.slice(0,50).forEach(entry=>{const line=document.createElement('p');line.textContent=[entry.created_at?new Date(entry.created_at).toLocaleDateString('de-AT'):'',entry.reason||entry.description||'Punkte',String(entry.delta??entry.amount??entry.points??'')].filter(Boolean).join(' · ');rows.appendChild(line)});
   });
  }
