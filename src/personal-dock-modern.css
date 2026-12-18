@@ -242,3 +242,10 @@ body .ec-right-dock.ec-compact-personal-dock > .ec-dock-detail[data-panel="visit
   display: block !important; font-size: 11px !important; line-height: 1.3 !important; color: #526a7c !important;
 }
 body .ec-right-dock.ec-compact-personal-dock > .ec-dock-detail[data-panel="visits"] .ec-profile-visitor-link:focus-visible { outline: 2px solid #bd5b22 !important; outline-offset: -2px !important; }
+
+/* Hidden or genuinely empty legacy grid cells must never reserve a row.
+   Existing named controls and the disclosure's real admin actions remain untouched. */
+html[data-ec-theme] body .ec-right-dock.ec-compact-personal-dock > .ec-compact-menu-grid > :is([hidden], [aria-hidden="true"], [data-ec-home-region], .ec-legacy-legal-duplicate),
+html[data-ec-theme] body .ec-right-dock.ec-compact-personal-dock > .ec-compact-menu-grid > :is(button, a, [role="button"], div, span):empty:not([aria-label]):not([title]):not([data-ec-page]):not([data-ec-admin-tool]) {
+  display: none !important;
+}
