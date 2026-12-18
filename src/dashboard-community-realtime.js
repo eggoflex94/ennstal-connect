@@ -1,4 +1,4 @@
-import { isOperatorProfile, operatorStarSrc } from './operator-identity.js';
+import { roleIdentity, roleStarDisplaySrc } from './roleIdentity.js';
 import { supabase } from './supabaseClient';
 import { loadMemberScores } from './member-score.js';
 
@@ -40,13 +40,7 @@ function bindProfileRows(panel) {
 }
 
 function profileStar(profile) {
-  if (isOperatorProfile(profile)) return operatorStarSrc;
-  const role = String(profile?.role || '').toUpperCase();
-  if (role === 'HEAD_ADMIN' || role === 'ADMIN') return '/role-star-admin.svg';
-  if (role === 'MUNICIPALITY') return profile?.role_star_url || '/role-star-green.svg';
-  if (role === 'SUPPORTER') return '/supporter-star.svg';
-  if (profile?.account_badge === 'BUSINESS') return '/role-star-business.svg';
-  return '';
+  return roleIdentity(profile).icon;
 }
 
 async function loadVisitProfiles(visits) {
@@ -54,7 +48,7 @@ async function loadVisitProfiles(visits) {
   if (!ids.length) return new Map();
   const { data, error } = await supabase
     .from('profiles')
-    .select('id,nickname,avatar_url,role,account_badge,role_star_url,points')
+    .select('id,nickname,avatar_url,role,account_badge,role_star_url,points,is_primary_head_admin,supporter_until')
     .in('id', ids);
   if (error) return visitProfiles;
   const scores = await loadMemberScores(ids);
@@ -99,7 +93,7 @@ async function refreshData() {
         // Preserve the last resolved identity during temporary lookup failures.
         if(!person && node)return;
         const nickname=person?.nickname || 'Mitglied';
-        const star=profileStar(person || {id:row.visitor_id});
+        const star=roleStarDisplaySrc(profileStar(person || {id:row.visitor_id}));
         const markup=`<span class="ec-profile-visitor-copy"><strong>${star?`<img class="ec-inline-role-star" src="${esc(star)}" alt="" aria-hidden="true">`:''}<span class="ec-profile-visitor-name" data-member-preview-id="${esc(row.visitor_id)}">${esc(nickname)} <span class="ec-inline-points">[${esc(Number(person?.total_score??person?.points??0).toLocaleString('de-AT'))}]</span></span></strong><small>hat dein Profil besucht</small><time datetime="${esc(row.visited_at)}">${esc(fmt(row.visited_at))}</time></span>`;
         if(!node){node=document.createElement('button');node.type='button';node.className='ec-dock-detail-row ec-profile-visitor-link';node.dataset.profileId=row.visitor_id;}
         if(node.dataset.visitMarkup!==markup){node.dataset.visitMarkup=markup;node.innerHTML=markup;node.setAttribute('aria-label',`Profil von ${nickname} öffnen`);}
