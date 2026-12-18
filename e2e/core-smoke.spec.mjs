@@ -84,6 +84,7 @@ async function installSupabaseMock(page, role, options = {}) {
   const rpcCalls = [];
   const visitedAt = nowIso();
   const designRows = new Map();
+  let sideboardOwned = false, sideboardPrefs = null, sideboardStored = false;
   const email = role === "HEAD_ADMIN" ? "head-admin@example.test" : role === "ADMIN" ? "admin@example.test" : "member@example.test";
   const user = {
     id: MEMBER_ID,
@@ -180,6 +181,9 @@ async function installSupabaseMock(page, role, options = {}) {
       if (fn === "member_onboarding_status") {
         return json([{ completed: true }]);
       }
+      if (fn === "ec_sideboard_background_free_admin") return json(["HEAD_ADMIN","ADMIN","REGIONAL_ADMIN"].includes(role));
+      if (fn === "kaufpunkte_my_marketplace" && options.sideboardShop) return json({balance:sideboardOwned?100:600,normal_points:10,catalog:[{sku:"sideboard-background",title:"Eigener Sideboard-Hintergrund",description:"Privates Hintergrundbild",kind:"DECORATION",price:500,active:true}],owned:sideboardOwned?["sideboard-background"]:[],wishlist:[],purchase_history:[]});
+      if (fn === "kaufpunkte_buy" && options.sideboardShop && body?.p_sku==="sideboard-background") { if(sideboardOwned)return json({message:"Bereits gekauft"},400);sideboardOwned=true;return json({sku:body.p_sku,balance:100}); }
       if (fn === "record_online_time") return json({ rewards: 0 });
       if (fn === "my_admin_permissions") return json(role === "ADMIN" || role === "HEAD_ADMIN" ? { manage_members: true, manage_reports: true, manage_news: true, manage_community: true } : {});
       if (fn === "admin_get_permissions") return json({});
@@ -188,6 +192,20 @@ async function installSupabaseMock(page, role, options = {}) {
       return json([]);
     }
 
+    if(path === "/rest/v1/personal_sideboard_backgrounds") {
+      if(method==="POST"||method==="PATCH"){
+        if (!sideboardOwned && !["HEAD_ADMIN","ADMIN","REGIONAL_ADMIN"].includes(role)) return json({message:"Kauf erforderlich"},403);
+        sideboardPrefs=request.postDataJSON();
+        return json([]);
+      }
+      return json((sideboardOwned||["HEAD_ADMIN","ADMIN","REGIONAL_ADMIN"].includes(role))&&sideboardPrefs?[sideboardPrefs]:[]);
+    }
+    if(path.startsWith("/storage/v1/")&&path.includes("/personal-sideboard-backgrounds/")){
+      if(!sideboardOwned&&!["HEAD_ADMIN","ADMIN","REGIONAL_ADMIN"].includes(role))return json({message:"Kauf erforderlich"},403);
+      if(method==="POST"||method==="PUT"){sideboardStored=true;return json({Key:MEMBER_ID+"/background.jpg"});}
+      if(method==="GET"&&sideboardStored)return route.fulfill({status:200,contentType:"image/jpeg",headers:corsHeaders,body:Buffer.from("/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAAQABADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDmqKKKyPOP/9k=","base64")});
+      return json({message:"Nicht gefunden"},404);
+    }
     if(path === "/rest/v1/operator_page_blocks") {
       const scope=(url.searchParams.get("page_key")||"").replace(/^eq\./,"");
       const region=(url.searchParams.get("region_key")||"").replace(/^eq\./,"");
@@ -751,7 +769,7 @@ test("Alpine Standard keeps the real navigation in one readable row and existing
   await page.screenshot({ path: testInfo.outputPath("alpine-home.png"), animations: "disabled" });
   await page.screenshot({ path: testInfo.outputPath("alpine-home-full.png"), fullPage: true, animations: "disabled" });
   await openPersonalDock(page);
-  await expect(page.locator(".ec-right-dock > .ec-dock-head")).toHaveCSS("background-image", /hero\.jpg/);
+  await expect(page.locator(".ec-right-dock > .ec-dock-head")).toHaveCSS("background-image", /sideboard-mountain-sketch\.webp/);
   await page.screenshot({ path: testInfo.outputPath("alpine-dock.png"), animations: "disabled" });
   const dockAction = page.locator('.ec-right-dock [data-ec-page="profile"] .ec-compact-menu-label').first();
   await expect(dockAction).toBeVisible();
@@ -792,4 +810,51 @@ test("existing release announcement opens as a fixed dialog and remains dismissi
   await expect(dialog).toHaveCount(0);
   await assertTopNavigationWorks(page, "Mitglieder");
   expect(await page.evaluate(({ memberId, releaseVersion }) => localStorage.getItem(`ec-release-seen:${memberId}:${releaseVersion}`), { memberId: MEMBER_ID, releaseVersion: "2026-09-10-community-update-v2" })).toBe("1");
+});
+
+test("purchased sideboard background can be uploaded, adjusted, saved and reset without buying again", async ({page}) => {
+  test.setTimeout(60_000);
+  const mock=await login(page,"MEMBER",{sideboardShop:true});
+  await assertTopNavigationWorks(page,"Marktplatz");
+  const card=page.locator(".ec-shop-card").filter({hasText:"Eigener Sideboard-Hintergrund"});
+  await expect(card).toBeVisible();
+  await expect(card.getByText("500 [k]",{exact:true})).toBeVisible();
+  await expect(card.locator(".ec-sideboard-editor")).toHaveCount(0);
+  page.once("dialog", dialog=>dialog.accept());
+  await card.getByRole("button",{name:"Jetzt kaufen"}).click();
+  const editor=card.locator(".ec-sideboard-editor");
+  await expect(editor).toBeVisible();
+  await expect(card.getByRole("button",{name:"Bereits erworben"})).toBeDisabled();
+  const upload=editor.locator('input[type="file"]');
+  await expect(upload).toBeEnabled();
+  await upload.setInputFiles({name:"preview.jpg",mimeType:"image/jpeg",buffer:Buffer.from("/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAAQABADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDmqKKKyPOP/9k=","base64")});
+  await expect(editor.getByRole("checkbox")).toBeChecked();
+  const strength=editor.locator("input[type=range]").last();
+  await strength.focus();
+  await strength.press("End");
+  await strength.press("ArrowLeft");
+  await strength.press("ArrowLeft");
+  await expect(strength).toHaveValue("22");
+  await editor.getByRole("button",{name:"Sideboard speichern"}).click();
+  await expect(editor.getByText("Sideboard gespeichert.")).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("data-ec-sideboard-custom","1");
+  await expect(page.locator("html")).toHaveCSS("--ec-sideboard-custom-tint","0.78");
+  await assertTopNavigationWorks(page,"Startseite");
+  await assertTopNavigationWorks(page,"Marktplatz");
+  await expect(editor.getByRole("checkbox")).toBeChecked();
+  await expect(editor.locator("input[type=range]").last()).toHaveValue("22");
+  await editor.getByRole("button",{name:"Bergskizze wiederherstellen"}).click();
+  await expect(editor.getByText("Bergskizze wieder aktiviert.")).toBeVisible();
+  await expect(page.locator("html")).not.toHaveAttribute("data-ec-sideboard-custom","1");
+  expect(mock.rpcCalls.filter(call=>call.fn==="kaufpunkte_buy")).toHaveLength(1);
+});
+
+test("active admin can customize their sideboard immediately without a points purchase", async ({page}) => {
+  const mock=await login(page,"HEAD_ADMIN",{sideboardShop:true});
+  await assertTopNavigationWorks(page,"Marktplatz");
+  const card=page.locator(".ec-shop-card").filter({hasText:"Eigener Sideboard-Hintergrund"});
+  await expect(card.getByRole("button",{name:"Kostenlos freigeschaltet"})).toBeDisabled();
+  await expect(card.getByText("Für Admins kostenlos",{exact:true})).toBeVisible();
+  await expect(card.locator(".ec-sideboard-editor input[type=file]")).toBeEnabled();
+  expect(mock.rpcCalls.filter(call=>call.fn==="kaufpunkte_buy")).toHaveLength(0);
 });

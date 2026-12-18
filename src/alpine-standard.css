@@ -517,18 +517,17 @@ html[data-ec-theme="standard"] .auth-page :is(.primary-button,.ec-auth-benefits-
 }
 
 
-/* Compact Alpine sideboard: keep the actual drawer and disclosure logic,
-   but replace the tall tile stack with a flat, icon-and-label action grid.
-   Alpine panorama is visible only beneath a contrast-preserving overlay. */
+/* Compact Alpine sideboard: the original mountain sketch runs behind the
+   full-height rail, with softly translucent but high-contrast control surfaces. */
 html[data-ec-theme="standard"] body .ec-right-dock.ec-compact-personal-dock {
-  background: linear-gradient(180deg,rgba(248,251,247,.88),#fff 310px), url('/hero.jpg') center top / auto 310px no-repeat !important;
+  background: linear-gradient(rgba(255,255,255,.12),rgba(255,255,255,.12)),url('/sideboard-mountain-sketch.webp') center top / 100% auto repeat-y !important;
   padding: 9px !important;
   gap: 5px !important;
   border-radius: 14px !important;
   box-shadow: 0 4px 18px rgba(24,62,54,.08) !important;
 }
 html[data-ec-theme="standard"] body .ec-right-dock.ec-compact-personal-dock > .ec-dock-head {
-  background: linear-gradient(100deg,rgba(16,46,40,.96) 0%,rgba(16,46,40,.86) 55%,rgba(16,46,40,.55) 100%), url('/hero.jpg') center 38% / cover no-repeat !important;
+  background: linear-gradient(100deg,rgba(16,46,40,.94),rgba(16,46,40,.78)), url('/sideboard-mountain-sketch.webp') center top / cover no-repeat !important;
   padding: 10px !important;
   grid-template-columns: 38px minmax(0,1fr) !important;
   gap: 3px 8px !important;
@@ -678,4 +677,33 @@ html[data-ec-theme="standard"] body .ec-right-dock.ec-compact-personal-dock .ec-
   html[data-ec-theme="standard"] body.ec-regional-ui .app.layout-standard > .site-footer {
     margin-right: 316px !important;
   }
+}
+
+
+/* The sketch remains visible underneath the controls and between all sections.
+   Purchased backgrounds are private per member and are never applied to other
+   themes; the minimum 76% light overlay protects contrast for arbitrary photos. */
+html[data-ec-theme="standard"] body .ec-right-dock.ec-compact-personal-dock > .ec-compact-menu-grid > .ec-compact-menu-item:not([data-ec-page="notifications"],[data-ec-admin-central-hub="1"]) {
+  background: rgba(248,251,247,.86) !important;
+  border-color: rgba(220,230,221,.64) !important;
+}
+html[data-ec-theme="standard"] body .ec-right-dock.ec-compact-personal-dock > .ec-compact-menu-grid > .ec-compact-menu-item:is(:hover,:focus-visible,.is-active,[aria-current="page"]) {
+  background: #e3eee2 !important;
+  border-color: #adc8af !important;
+}
+html[data-ec-theme="standard"] body .ec-right-dock.ec-compact-personal-dock > :is(.ec-online-friends-panel,.ec-dock-detail,.ec-sidebar-ads) {
+  background: rgba(250,252,249,.91) !important;
+}
+html[data-ec-theme="standard"] body .ec-right-dock.ec-compact-personal-dock .ec-top-points-wallet {
+  background: rgba(244,248,242,.89) !important;
+}
+html[data-ec-theme="standard"][data-ec-sideboard-custom="1"] body .ec-right-dock.ec-compact-personal-dock {
+  background-image: linear-gradient(rgba(250,252,248,var(--ec-sideboard-custom-tint,.82)),rgba(250,252,248,var(--ec-sideboard-custom-tint,.82))),var(--ec-sideboard-custom-image) !important;
+  background-size: 100% 100%,cover !important;
+  background-position: center,var(--ec-sideboard-custom-position,50% 50%) !important;
+  background-repeat: no-repeat !important;
+}
+html[data-ec-theme="standard"][data-ec-sideboard-custom="1"] body .ec-right-dock.ec-compact-personal-dock > .ec-dock-head {
+  background-image: linear-gradient(100deg,rgba(16,46,40,.94),rgba(16,46,40,.78)),var(--ec-sideboard-custom-image) !important;
+  background-position: center,var(--ec-sideboard-custom-position,50% 50%) !important;
 }
