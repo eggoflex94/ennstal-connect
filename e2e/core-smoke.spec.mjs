@@ -739,6 +739,7 @@ test("Alpine Standard keeps the real navigation in one readable row and existing
   const logo = page.locator(".ec-regional-shell .ec-brand-family-lockup");
   await expect(logo).toBeVisible();
   await expect(logo).toContainText("Connect");
+  await expect(page.locator(".ec-right-dock .ec-dock-head > strong")).toHaveText("Smoke Mitglied");
   await nav.scrollIntoViewIfNeeded();
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: testInfo.outputPath("alpine-home.png"), animations: "disabled" });

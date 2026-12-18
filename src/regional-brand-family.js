@@ -102,3 +102,20 @@ window.addEventListener('ec:navigate', () => setTimeout(() => retrySync(4), 50))
 
 document.addEventListener('DOMContentLoaded', () => retrySync(), { once: true });
 if (document.readyState !== 'loading') retrySync();
+
+// The header shell is appended directly to body after authentication. The initial
+// retry can finish on the login screen, so synchronize the existing logo when
+// the shell actually mounts; observe body children only, not the entire app.
+let headerMountObserver;
+function watchHeaderMount() {
+  if (!document.body || headerMountObserver) return;
+  headerMountObserver = new MutationObserver(records => {
+    if (records.some(record => Array.from(record.addedNodes).some(node => node.nodeType === 1 && node.matches('.ec-regional-shell')))) {
+      syncHeader(activeSlug);
+    }
+  });
+  headerMountObserver.observe(document.body, { childList: true });
+  syncHeader(activeSlug);
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchHeaderMount, { once: true });
+else watchHeaderMount();
