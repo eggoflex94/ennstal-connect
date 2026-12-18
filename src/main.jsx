@@ -366,7 +366,6 @@ import "./member-role-visibility.css";
 /* Group directory owns its responsive layout after all legacy styles. */
 /* Final personal dock readability and admin disclosure. */
 import "./personal-dock-modern.css";
-import "./groups-modern.css";
-
-/* Free Standard only: final Alpine visual layer; no behavior changes. */
+/* Free Standard only: Alpine visual layer; group layout retains final authority. */
 import "./alpine-standard.css";
+import "./groups-modern.css";

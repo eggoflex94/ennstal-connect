@@ -4,11 +4,12 @@ import { readFile } from 'node:fs/promises';
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
 
-test('Alpine Edition is loaded last and only applies to the free Standard design', async () => {
+test('Alpine Edition preserves final group authority and only applies to the free Standard design', async () => {
   const css = (await read('src/alpine-standard.css')).replace(/\/\*[\s\S]*?\*\//g, '');
   const main = await read('src/main.jsx');
   const imports = [...main.matchAll(/import\s+["']([^"']+\.css)["']/g)];
-  assert.equal(imports.at(-1)?.[1], './alpine-standard.css');
+  assert.equal(imports.at(-2)?.[1], './alpine-standard.css');
+  assert.equal(imports.at(-1)?.[1], './groups-modern.css');
   const selectorLines = css.split('\n').map(line => line.trim())
     .filter(line => (line.endsWith('{') || line.endsWith(',')) && !line.startsWith('@'));
   assert.ok(selectorLines.length > 30);
