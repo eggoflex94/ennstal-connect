@@ -856,16 +856,16 @@ test("profile photo crop drag never changes zoom automatically", async()=>{
 });
 
 
-test("delegated Head Admins require explicit permissions", async()=>{
+test("only the operator assigns admins and their explicit permissions", async()=>{
   const app=await source("src/App.jsx");
   const selfControls=await source("src/HeadAdminSelfControls.jsx");
   const migration=await source("supabase/migrations/20260926113000_delegated_head_admin_permissions.sql");
 
-  assert.match(app,/updateMemberRole\(m, m\.role === "HEAD_ADMIN" \? "MEMBER" : "HEAD_ADMIN"\)/);
+  assert.doesNotMatch(app,/updateMemberRole\(m, m\.role === "HEAD_ADMIN" \? "MEMBER" : "HEAD_ADMIN"\)/);
   assert.match(app,/profile\?\.is_primary_head_admin/);
   assert.match(app,/p_manage_community_photographers/);
   assert.match(app,/p_view_personal_data/);
-  assert.match(app,/if \(normalizedRole === "HEAD_ADMIN"\) await loadPermissions\(m\.id\)/);
+  assert.match(app,/if \(normalizedRole === "ADMIN"\) await loadPermissions\(m\.id\)/);
 
   assert.match(selfControls,/permissions\?\.manage_points/);
   assert.match(selfControls,/permissions\?\.manage_community_photographers/);
@@ -876,6 +876,10 @@ test("delegated Head Admins require explicit permissions", async()=>{
   assert.match(migration,/Alle Verwaltungsrechte sind zunächst deaktiviert/);
   assert.match(migration,/ec_has_admin_permission\('manage_roles'\)/);
   assert.match(migration,/ec_has_admin_permission\('manage_members'\)/);
+  const current=await source("supabase/migrations/20261218230824_operator_only_admin_assignment_and_explicit_permissions.sql");
+  assert.match(current,/new_role not in \('MEMBER','SUPPORTER','ADMIN','MUNICIPALITY'\)/);
+  assert.match(current,/insert into public\.user_permissions\(user_id\) values\(new\.id\)/);
+  assert.match(current,/regional_admin_abolished check \(active is false\)/);
 });
 
 
@@ -1183,20 +1187,20 @@ test("operator card omits the redundant responsibility line", async()=>{
 });
 
 
-test("Head Admin assignment uses protected direct RPC", async()=>{
+test("ordinary admin assignment uses operator-protected RPC", async()=>{
   const runtime=await source("src/profile-admin-tools-runtime.js");
   const app=await source("src/App.jsx");
   const migration=await source("supabase/migrations/20261004003500_head_admin_set_role.sql");
   assert.match(runtime,/head_admin_set_role/);
-  assert.match(app,/normalizedRole === "HEAD_ADMIN" \? "head_admin_set_role" : "admin_set_role"/);
+  assert.match(app,/supabase\.rpc\("admin_set_role", \{ target_user: m\.id, new_role: normalizedRole \}\)/);
   assert.match(migration,/if not public\.ec_is_head_admin\(\)/);
   assert.match(migration,/perform public\.admin_set_role\(target_user, new_role\)/);
 });
 
 
-test("role click interceptor supports protected Head Admin assignment", async()=>{
+test("role click interceptor accepts only non-operator roles", async()=>{
   const source=await readFile(new URL("../src/profile-admin-role-actions.js", import.meta.url), "utf8");
-  assert.match(source,/\['MEMBER', 'SUPPORTER', 'ADMIN', 'MUNICIPALITY', 'HEAD_ADMIN'\]/);
+  assert.match(source,/\['MEMBER', 'SUPPORTER', 'ADMIN', 'MUNICIPALITY'\]/);
   assert.match(source,/nextRole === 'HEAD_ADMIN' \? 'head_admin_set_role' : 'admin_set_role'/);
   assert.match(source,/is_primary_head_admin/);
   assert.doesNotMatch(source,/Rollenänderung konnte nicht vorbereitet werden/);
