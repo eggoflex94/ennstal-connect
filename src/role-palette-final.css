@@ -1,7 +1,7 @@
 /* Keep the existing star-badge geometry and member-card layout; change only palettes. */
 article.member-card[data-role-theme="admin"][data-operator="false"]{
   --ec-card-border:#ff7918!important;
-  --ec-card-bg:linear-gradient(145deg,#30343b 0%,#1e2127 46%,#121418 75%,#08090b 100%)!important;
+  --ec-card-bg:radial-gradient(ellipse at 18% 8%,rgba(239,108,0,.18),transparent 58%),linear-gradient(145deg,#bb4700 0%,#963400 34%,#692400 68%,#321100 100%)!important;
 }
 article.member-card[data-role-theme="supporter"]{
   --ec-card-border:#c8b3f2!important;
@@ -60,10 +60,10 @@ article.member-card[data-role-theme="admin"][data-operator="false"]{
   background:var(--ec-card-bg)!important;
   border-color:var(--ec-card-border)!important;
   outline-color:var(--ec-card-border)!important;
-  box-shadow:0 0 0 1px rgba(255,121,24,.35),0 0 14px rgba(255,121,24,.19),0 7px 15px rgba(20,37,52,.14)!important;
+  box-shadow:0 0 0 1px rgba(255,121,24,.35),0 0 16px rgba(255,121,24,.3),0 7px 15px rgba(20,37,52,.14)!important;
 }
 article.member-card[data-role-theme="admin"][data-operator="false"] .member-avatar,
 article.member-card[data-role-theme="admin"][data-operator="false"][data-role-frame] .member-avatar{border-color:var(--ec-card-border)!important}
 .ec-dock-detail-row:has(img[src*="role-star-admin.svg"])>img:not([src*="role-star-admin.svg"]),
 .ec-region-responsibility-person:has(img[src*="role-star-admin.svg"]) .ec-responsibility-avatar{border-color:#ff7918!important}
-:is(.role-chip,.role-badge,.profile-role-badge).admin:has(img[src*="role-star-admin.svg"]){border-color:#ff7918!important;background:#22252a!important;color:#fff!important}
+:is(.role-chip,.role-badge,.profile-role-badge).admin:has(img[src*="role-star-admin.svg"]){border-color:#ff7918!important;background:#8c3100!important;color:#fff!important}

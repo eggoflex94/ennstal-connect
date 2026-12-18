@@ -22,10 +22,10 @@ test('full profile and preview use fresh Community Plus artwork',()=>{
  for(const path of ['src/member-profile-final.js','src/profile-preview-parity.js','src/profile-regional-role-context.js']) assert.match(read(path),/roleStarDisplaySrc\(/);
 });
 
-test('ordinary admin uses orange on graphite and gets cache-busted artwork',()=>{
+test('ordinary admin uses glowing dark orange and gets cache-busted artwork',()=>{
  const palette=read('src/role-palette-final.css');
  const svg=read('public/role-star-admin.svg');
- assert.match(palette,/data-role-theme="admin"\]\[data-operator="false"\]\{\s*--ec-card-border:#ff7918!important;\s*--ec-card-bg:linear-gradient\(145deg,#30343b/);
+ assert.match(palette,/data-role-theme="admin"\]\[data-operator="false"\]\{\s*--ec-card-border:#ff7918!important;\s*--ec-card-bg:radial-gradient\(ellipse at 18% 8%,rgba\(239,108,0,\.18\),transparent 58%\),linear-gradient\(145deg,#bb4700/);
  assert.ok(svg.includes('#ff7918'));
  assert.equal(roleStarDisplaySrc('/role-star-admin.svg'),'/role-star-admin.svg?v=20261219-orange');
  assert.equal(roleStarDisplaySrc('/role-star-red.svg'),'/role-star-red.svg');
