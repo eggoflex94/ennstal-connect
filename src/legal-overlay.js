@@ -14,7 +14,7 @@ function showLegal(type){
     <h1>${privacy ? "Datenschutzhinweise" : "Impressum"}</h1>
     ${privacy ? `
       <p>Diese Datenschutzhinweise beschreiben die grundlegende Verarbeitung personenbezogener Daten bei Ennstal Connect.</p>
-      <h2>1. Verantwortlicher</h2><p><strong>Ennstal Connect</strong><br>Waidbachstraße 2<br>8700 Leoben, Österreich<br>E-Mail: ennsstal.connect@gmx.at</p>
+      <h2>1. Verantwortlicher</h2><p><strong>Ennstal Connect</strong><br>Obere Dorfstraße 35<br>8713 St. Stefan ob Leoben, Österreich<br>E-Mail: ennsstal.connect@gmx.at</p>
       <h2>2. Welche Daten verarbeitet werden</h2><p>Je nach Nutzung können insbesondere E-Mail-Adresse, Nickname, Vor- und Nachname, Geburtsdatum, Geschlecht, Profilbild, Profilbeschreibung, Freundschaften, Nachrichten, Meldungen, Sperrungen, technische Sitzungsdaten und Angaben zur Nutzung der Community verarbeitet werden.</p>
       <h2>3. Zwecke und Rechtsgrundlagen</h2><p>Die Verarbeitung dient dem Betrieb der Community, der Benutzerverwaltung, Kommunikation, Sicherheit, Moderation und der Bereitstellung der gewünschten Funktionen. Die jeweilige Rechtsgrundlage ist insbesondere Vertragserfüllung bzw. vorvertragliche Maßnahmen, rechtliche Verpflichtungen oder – soweit erforderlich – Einwilligung bzw. berechtigte Interessen.</p>
       <h2>4. Hosting und Dienstleister</h2><p>Für Authentifizierung, Datenbank- und Speicherdienste wird Supabase eingesetzt. Personenbezogene Daten dürfen nur im erforderlichen Umfang an eingesetzte Dienstleister übermittelt werden. Die konkrete Auftragsverarbeitung und allfällige Drittlandübermittlungen sind anhand der tatsächlich verwendeten Konfiguration zu prüfen.</p>
@@ -23,7 +23,7 @@ function showLegal(type){
       <h2>7. Beschwerderecht</h2><p>Es besteht das Recht, sich bei der zuständigen Datenschutzbehörde zu beschweren.</p>
       <h2>8. Cookies und lokale Speicherung</h2><p>Technisch notwendige Speichermechanismen dürfen für Anmeldung und Sicherheit eingesetzt werden. Nicht notwendige Analyse- oder Marketingdienste dürfen erst nach Prüfung der rechtlichen Voraussetzungen aktiviert werden.</p>` : `
       <p><strong>Ennstal Connect</strong></p>
-      <h2>Betreiber / Medieninhaber</h2><p><strong>Ennstal Connect</strong><br>Waidbachstraße 2<br>8700 Leoben, Österreich<br>E-Mail: ennsstal.connect@gmx.at</p>
+      <h2>Betreiber / Medieninhaber</h2><p><strong>Ennstal Connect</strong><br>Obere Dorfstraße 35<br>8713 St. Stefan ob Leoben, Österreich<br>E-Mail: ennsstal.connect@gmx.at</p>
       <h2>Verantwortlich für die Community</h2><p>Der eingetragene Global Admin ist für die Community-Organisation und Moderation verantwortlich. Die Betreiberangaben entsprechen den vom Betreiber bereitgestellten Angaben.</p>
       <h2>Unternehmensgegenstand / Zweck</h2><p>Bereitstellung und Betrieb einer regionalen Online-Community zur Vernetzung, Kommunikation und zum Austausch von Informationen und Veranstaltungen im Ennstal und Umgebung.</p>
       <h2>Haftung für Inhalte</h2><p>Für von Mitgliedern erstellte Inhalte ist grundsätzlich der veröffentlichende Nutzer verantwortlich. Rechtswidrige Inhalte können über die Meldefunktion an die Moderation gemeldet werden.</p>

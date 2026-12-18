@@ -518,15 +518,17 @@ html[data-ec-theme="standard"] .auth-page :is(.primary-button,.ec-auth-benefits-
 
 
 /* Compact Alpine sideboard: keep the actual drawer and disclosure logic,
-   but replace the tall tile stack with a flat, icon-and-label action grid. */
+   but replace the tall tile stack with a flat, icon-and-label action grid.
+   Alpine panorama is visible only beneath a contrast-preserving overlay. */
 html[data-ec-theme="standard"] body .ec-right-dock.ec-compact-personal-dock {
+  background: linear-gradient(180deg,rgba(248,251,247,.88),#fff 310px), url('/hero.jpg') center top / auto 310px no-repeat !important;
   padding: 9px !important;
   gap: 5px !important;
   border-radius: 14px !important;
   box-shadow: 0 4px 18px rgba(24,62,54,.08) !important;
 }
 html[data-ec-theme="standard"] body .ec-right-dock.ec-compact-personal-dock > .ec-dock-head {
-  background: linear-gradient(115deg,#183e36,#31594d) !important;
+  background: linear-gradient(100deg,rgba(16,46,40,.96) 0%,rgba(16,46,40,.86) 55%,rgba(16,46,40,.55) 100%), url('/hero.jpg') center 38% / cover no-repeat !important;
   padding: 10px !important;
   grid-template-columns: 38px minmax(0,1fr) !important;
   gap: 3px 8px !important;

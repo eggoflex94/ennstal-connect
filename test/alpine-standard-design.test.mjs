@@ -47,3 +47,18 @@ test('compact Alpine dock retains readable horizontal actions and matched deskto
   assert.match(css, /padding-right: 300px !important/);
   assert.match(css, /padding-right: 316px !important/);
 });
+
+test('Alpine sideboard preserves its compact structure with a contrast-layered mountain panorama', async () => {
+  const css = await read('src/alpine-standard.css');
+  assert.ok(css.includes("rgba(16,46,40,.96) 0%,rgba(16,46,40,.86) 55%,rgba(16,46,40,.55) 100%), url('/hero.jpg')"));
+  assert.ok(css.includes("rgba(248,251,247,.88),#fff 310px), url('/hero.jpg')"));
+});
+
+test('legal contact address is consistent in both existing document renderers', async () => {
+  for (const path of ['src/App.jsx','src/legal-overlay.js']) {
+    const source = await read(path);
+    assert.equal((source.match(/Obere Dorfstraße 35/g) || []).length, 2);
+    assert.equal((source.match(/8713 St\. Stefan ob Leoben/g) || []).length, 2);
+    assert.doesNotMatch(source, /Waidbachstraße 2|8700 Leoben/);
+  }
+});
