@@ -1,0 +1,30 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
+
+test('Alpine Edition is loaded last and only applies to the free Standard design', async () => {
+  const css = (await read('src/alpine-standard.css')).replace(/\/\*[\s\S]*?\*\//g, '');
+  const main = await read('src/main.jsx');
+  const imports = [...main.matchAll(/import\s+["']([^"']+\.css)["']/g)];
+  assert.equal(imports.at(-1)?.[1], './alpine-standard.css');
+  const selectorLines = css.split('\n').map(line => line.trim())
+    .filter(line => (line.endsWith('{') || line.endsWith(',')) && !line.startsWith('@'));
+  assert.ok(selectorLines.length > 30);
+  for (const selector of selectorLines) {
+    assert.ok(selector.startsWith('html[data-ec-theme="standard"]'), 'Alpine selector escaped Standard: ' + selector);
+  }
+  assert.match(css, /flex-wrap:\s*nowrap\s*!important/);
+});
+
+test('Alpine Edition does not hide, reorder or disable existing actions', async () => {
+  const css = (await read('src/alpine-standard.css')).replace(/\/\*[\s\S]*?\*\//g, '');
+  // This layer deliberately has no state/visibility, position or stacking overrides.
+  assert.doesNotMatch(css, /(?:^|[;{}])\s*(?:display|visibility|pointer-events|opacity|position|order|z-index|content|overflow)\s*:/m);
+  assert.match(css, /--ec-logo-region:\s*#f04c19/);
+  assert.match(css, /--ec-logo-connect:\s*#ff7c0a/);
+  assert.match(css, /\.ec-magazine-hero:has\(>img\)::before/);
+  assert.match(css, /\.ec-compact-menu-item/);
+  assert.match(css, /\.ec-sidebar-ads/);
+});

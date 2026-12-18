@@ -367,3 +367,6 @@ import "./member-role-visibility.css";
 /* Final personal dock readability and admin disclosure. */
 import "./personal-dock-modern.css";
 import "./groups-modern.css";
+
+/* Free Standard only: final Alpine visual layer; no behavior changes. */
+import "./alpine-standard.css";

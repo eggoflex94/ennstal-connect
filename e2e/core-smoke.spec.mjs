@@ -727,3 +727,22 @@ test("single community home hides redundant region picker and future voting",asy
  await expect(page.locator("#ec-home-growth-extra")).toBeVisible();
  await expect(page.getByText("Zukunft von Ennstal Connect – eure Entscheidung zählt!",{exact:true})).toHaveCount(0);
 });
+
+test("Alpine Standard keeps the real navigation in one readable row and existing dock actions reachable", async ({ page }) => {
+  await login(page, "MEMBER");
+  await expect(page.locator("html")).toHaveAttribute("data-ec-theme", "standard");
+  const nav = page.locator(".ec-regional-shell .ec-top-nav");
+  await expect(nav).toBeVisible();
+  expect(await nav.evaluate(element => getComputedStyle(element).flexWrap)).toBe("nowrap");
+  const membersLabel = nav.locator('button[data-ec-page="members"] > span');
+  await expect(membersLabel).toBeAttached();
+  expect(await membersLabel.evaluate(element => parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(12);
+  await expect(page.locator(".ec-region-picker")).toBeHidden();
+  await openPersonalDock(page);
+  const dockAction = page.locator('.ec-right-dock [data-ec-page="profile"] .ec-compact-menu-label').first();
+  await expect(dockAction).toBeVisible();
+  expect(await dockAction.evaluate(element => parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(12);
+  await assertDockNavigationWorks(page, "Mein Profil");
+  await assertTopNavigationWorks(page, "Startseite");
+  await expect(page.locator(".app-recovery")).toHaveCount(0);
+});
