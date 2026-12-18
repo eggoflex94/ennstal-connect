@@ -270,3 +270,14 @@ body .public-profile-preview.ec-member-profile-final .ec-mp-function .ec-mp-func
   border-color:#ff513d!important;
   box-shadow:0 0 17px rgba(255,70,25,.48),0 0 28px rgba(255,130,38,.24)!important;
 }
+
+/* Matching portrait glow for the three official-role palettes. */
+.ec-member-profile-final .ec-mp-photo[data-role-theme="supporter"]>img{
+  box-shadow:0 0 17px rgba(155,105,245,.48),0 0 28px rgba(175,207,255,.24)!important;
+}
+.ec-member-profile-final .ec-mp-photo[data-role-theme="business"]>img{
+  box-shadow:0 0 17px rgba(215,135,81,.48),0 0 28px rgba(255,213,181,.24)!important;
+}
+.ec-member-profile-final .ec-mp-photo[data-role-theme="municipality"]>img{
+  box-shadow:0 0 17px rgba(52,214,119,.48),0 0 28px rgba(191,255,94,.24)!important;
+}

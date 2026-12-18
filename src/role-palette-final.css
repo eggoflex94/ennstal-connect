@@ -5,12 +5,12 @@ article.member-card[data-role-theme="admin"][data-operator="false"]{
 }
 article.member-card[data-role-theme="supporter"]{
   --ec-card-border:#c8b3f2!important;
-  --ec-card-bg:linear-gradient(145deg,#8461c0 0%,#62439a 46%,#493078 75%,#2c1c50 100%)!important;
+  --ec-card-bg:radial-gradient(ellipse at 15% 5%,rgba(173,209,255,.82),transparent 58%),linear-gradient(145deg,#b99af9 0%,#9870e3 30%,#6940be 62%,#332060 100%)!important;
   --ec-card-text:#fff!important;
 }
 article.member-card[data-role-theme="business"]{
   --ec-card-border:#e1ac79!important;
-  --ec-card-bg:linear-gradient(145deg,#ad673b 0%,#874923 46%,#68391f 75%,#442414 100%)!important;
+  --ec-card-bg:radial-gradient(ellipse at 15% 5%,rgba(255,230,204,.88),transparent 58%),linear-gradient(145deg,#da9b70 0%,#bd784b 30%,#92502e 62%,#482619 100%)!important;
 }
 article.member-card[data-role-theme="admin"][data-operator="false"],
 article.member-card[data-role-theme="supporter"],
@@ -109,4 +109,47 @@ article.member-card[data-role-theme="admin"][data-operator="true"]>.member-nickn
   color:#41000c!important;
   -webkit-text-fill-color:#41000c!important;
   text-shadow:0 1px 1px rgba(255,215,146,.55)!important;
+}
+
+/* The remaining official roles use the same luminous gradient and glow geometry. */
+article.member-card[data-role-theme="supporter"]{
+  --ec-role-glow:155,105,245;
+  --ec-role-highlight:175,207,255;
+  --ec-role-ink:#261344;
+}
+article.member-card[data-role-theme="business"]{
+  --ec-role-glow:215,135,81;
+  --ec-role-highlight:255,213,181;
+  --ec-role-ink:#482417;
+}
+article.member-card[data-role-theme="municipality"]{
+  --ec-card-border:color-mix(in srgb,var(--ec-municipality-role-accent,#20a866) 65%,#c4ffa4 35%)!important;
+  --ec-card-bg:radial-gradient(ellipse at 15% 5%,rgba(189,255,90,.85),transparent 58%),linear-gradient(145deg,#69d958 0%,#35b96b 30%,#158651 62%,#06452d 100%)!important;
+  --ec-role-glow:52,214,119;
+  --ec-role-highlight:191,255,94;
+  --ec-role-ink:#143b1f;
+}
+:is(.modern-main,.ec-member-hover-preview) article.member-card:is([data-role-theme="supporter"],[data-role-theme="business"],[data-role-theme="municipality"]),
+article.member-card:is([data-role-theme="supporter"],[data-role-theme="business"],[data-role-theme="municipality"]){
+  background:var(--ec-card-bg)!important;
+  border-color:var(--ec-card-border)!important;
+  outline-color:var(--ec-card-border)!important;
+  box-shadow:0 0 0 1px rgba(var(--ec-role-glow),.35),0 0 18px rgba(var(--ec-role-glow),.60),0 0 28px rgba(var(--ec-role-highlight),.24),0 7px 15px rgba(20,37,52,.14)!important;
+}
+article.member-card:is([data-role-theme="supporter"],[data-role-theme="business"],[data-role-theme="municipality"])>.ec-role-surface{
+  background:var(--ec-card-bg)!important;
+}
+article.member-card:is([data-role-theme="supporter"],[data-role-theme="business"],[data-role-theme="municipality"]) .member-avatar{
+  border-color:var(--ec-card-border)!important;
+  box-shadow:0 0 8px rgba(var(--ec-role-glow),.42),0 3px 7px rgba(0,0,0,.18)!important;
+}
+article.member-card:is([data-role-theme="supporter"],[data-role-theme="business"],[data-role-theme="municipality"]) :is(.member-name,.ec-member-realname,.ec-member-responsibility,.ec-member-age,.ec-member-presence-label){
+  color:#fff!important;
+  -webkit-text-fill-color:#fff!important;
+  text-shadow:0 1px 2px var(--ec-role-ink),0 1px 4px var(--ec-role-ink)!important;
+}
+article.member-card:is([data-role-theme="supporter"],[data-role-theme="business"],[data-role-theme="municipality"])>.member-nickname{
+  color:var(--ec-role-ink)!important;
+  -webkit-text-fill-color:var(--ec-role-ink)!important;
+  text-shadow:0 1px 1px rgba(var(--ec-role-highlight),.55)!important;
 }
