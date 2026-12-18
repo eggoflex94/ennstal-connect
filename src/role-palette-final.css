@@ -1,7 +1,7 @@
 /* Keep the existing star-badge geometry and member-card layout; change only palettes. */
 article.member-card[data-role-theme="admin"][data-operator="false"]{
-  --ec-card-border:#65a7ed!important;
-  --ec-card-bg:linear-gradient(145deg,#2565af 0%,#174b8a 46%,#103561 75%,#0b2444 100%)!important;
+  --ec-card-border:#ff7918!important;
+  --ec-card-bg:linear-gradient(145deg,#30343b 0%,#1e2127 46%,#121418 75%,#08090b 100%)!important;
 }
 article.member-card[data-role-theme="supporter"]{
   --ec-card-border:#c8b3f2!important;
@@ -28,20 +28,20 @@ article.member-card[data-role-theme="business"] .member-avatar{border-color:var(
 img:is([src*="role-star-admin.svg"],[src*="role-star-business.svg"],[src*="supporter-star.svg"]){filter:none!important}
 .member-profile-hero.admin:has(img[src*="role-star-admin.svg"]):not(:has(img[src*="role-star-red.svg"])),
 .profile-role-badge.admin:has(img[src*="role-star-admin.svg"]),
-.ec-profile-function-card.role-admin:has(img[src*="role-star-admin.svg"]){border-color:#65a7ed!important;--role-accent:#65a7ed}
+.ec-profile-function-card.role-admin:has(img[src*="role-star-admin.svg"]){border-color:#ff7918!important;--role-accent:#ff7918}
 .member-profile-hero.supporter,.profile-role-badge.supporter,.ec-profile-function-card.role-supporter{border-color:#bca3ed!important;--role-accent:#bca3ed}
 .member-profile-hero.business,.profile-role-badge.business,.ec-profile-function-card.role-business{border-color:#dfa470!important;--role-accent:#dfa470}
 
 .ec-auth-roles{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))!important}
 .ec-auth-roles article strong{display:flex;align-items:center;gap:4px}
-.ec-auth-roles article:nth-child(1){border-color:#65a7ed!important}
+.ec-auth-roles article:nth-child(1){border-color:#ff7918!important}
 .ec-auth-roles article:nth-child(2){border-color:#c8b3f2!important}
 .ec-auth-roles article:nth-child(3){border-color:#e14b63!important}
 .ec-auth-roles article:nth-child(4){border-color:#20a866!important}
 .ec-auth-roles article:nth-child(5){border-color:#e1ac79!important}
 :is(.role-chip,.role-badge,.profile-role-badge).supporter{color:#5d398f!important;background:#f2eafb!important;border-color:#c8b3f2!important}
 :is(.role-chip,.role-badge,.profile-role-badge).business{color:#784122!important;background:#fff2e6!important;border-color:#dfa470!important}
-.ec-rf-person:has(img[src*="role-star-admin.svg"]),.ec-dock-detail-row:has(img[src*="role-star-admin.svg"]){border-color:#65a7ed!important}
+.ec-rf-person:has(img[src*="role-star-admin.svg"]),.ec-dock-detail-row:has(img[src*="role-star-admin.svg"]){border-color:#ff7918!important}
 .ec-rf-person:has(img[src*="supporter-star.svg"]),.ec-dock-detail-row:has(img[src*="supporter-star.svg"]){border-color:#c8b3f2!important}
 .ec-rf-person:has(img[src*="role-star-business.svg"]),.ec-dock-detail-row:has(img[src*="role-star-business.svg"]){border-color:#e1ac79!important}
 
@@ -53,3 +53,17 @@ img:is([src*="role-star-admin.svg"],[src*="role-star-business.svg"],[src*="suppo
 }
 article.member-card[data-role-theme="supporter"][data-role-frame],
 article.member-card[data-role-theme="business"][data-role-frame]{outline-color:var(--ec-card-border)!important}
+
+/* Orange authority applies only to ordinary admins; operator red stays exclusive. */
+:is(.modern-main,.ec-member-hover-preview) article.member-card[data-role-theme="admin"][data-operator="false"],
+article.member-card[data-role-theme="admin"][data-operator="false"]{
+  background:var(--ec-card-bg)!important;
+  border-color:var(--ec-card-border)!important;
+  outline-color:var(--ec-card-border)!important;
+  box-shadow:0 0 0 1px rgba(255,121,24,.35),0 0 14px rgba(255,121,24,.19),0 7px 15px rgba(20,37,52,.14)!important;
+}
+article.member-card[data-role-theme="admin"][data-operator="false"] .member-avatar,
+article.member-card[data-role-theme="admin"][data-operator="false"][data-role-frame] .member-avatar{border-color:var(--ec-card-border)!important}
+.ec-dock-detail-row:has(img[src*="role-star-admin.svg"])>img:not([src*="role-star-admin.svg"]),
+.ec-region-responsibility-person:has(img[src*="role-star-admin.svg"]) .ec-responsibility-avatar{border-color:#ff7918!important}
+:is(.role-chip,.role-badge,.profile-role-badge).admin:has(img[src*="role-star-admin.svg"]){border-color:#ff7918!important;background:#22252a!important;color:#fff!important}

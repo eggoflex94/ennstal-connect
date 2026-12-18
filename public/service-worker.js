@@ -1,4 +1,4 @@
-const CACHE = "ennstal-connect-shell-v8";
+const CACHE = "ennstal-connect-shell-v9";
 const OFFLINE_SHELL = ["/", "/manifest.webmanifest", "/ennstal-connect-logo-v2.png"];
 
 self.addEventListener("install", (event) => {

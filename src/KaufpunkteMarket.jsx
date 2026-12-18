@@ -1,4 +1,4 @@
-import { roleIdentity } from './roleIdentity.js';
+import { roleIdentity, roleStarDisplaySrc } from './roleIdentity.js';
 import { prepareImageUpload } from './prepareImageUpload.js';
 import React,{useEffect,useState} from "react";
 import {supabase} from "./supabaseClient";
@@ -8,7 +8,7 @@ import SideboardBackgroundEditor from "./SideboardBackgroundEditor.jsx";
 import { SIDEBOARD_SKU } from "./sideboard-background.js";
 function ShopAuthorIdentity({author}) {
  const identity=roleIdentity(author);
- return <div className="ec-shop-author-line">{identity.icon?<img className="ec-shop-role-star" alt={identity.label} title={identity.label} src={identity.icon}/>:<span className="ec-shop-member-dot" aria-hidden="true">●</span>}<strong className="ec-shop-preview-nick">{author?.nickname||"Nicht zugeordnet"}</strong></div>;
+ return <div className="ec-shop-author-line">{identity.icon?<img className="ec-shop-role-star" alt={identity.label} title={identity.label} src={roleStarDisplaySrc(identity.icon)}/>:<span className="ec-shop-member-dot" aria-hidden="true">●</span>}<strong className="ec-shop-preview-nick">{author?.nickname||"Nicht zugeordnet"}</strong></div>;
 }
 function ShopAuthorEditor({item,busy,setBusy,onSaved,onCancel}) {
  const [search,setSearch]=useState(""),[members,setMembers]=useState([]),[selected,setSelected]=useState(null);

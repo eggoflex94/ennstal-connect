@@ -38,7 +38,7 @@ for(const [file,name] of surfaces)test(`operator crown: ${file}`,async()=>{
  }
 });
 
-test('ordinary admins use the distinct blue badge and normal members remain unchanged',()=>{
+test('ordinary admins use the distinct orange badge and normal members remain unchanged',()=>{
  assert.equal(roleIdentity({id:OPERATOR_PROFILE_ID,role:'HEAD_ADMIN'}).icon,operatorCrownSrc);
  assert.equal(roleIdentity({id:'another',role:'HEAD_ADMIN'}).icon,'/role-star-admin.svg');
  assert.equal(roleIdentity({id:'admin',role:'ADMIN'}).icon,'/role-star-admin.svg');

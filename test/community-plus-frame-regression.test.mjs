@@ -14,10 +14,19 @@ test('directory and hover previews use role palette for outer border',()=>{
 test('profile frames use the role colors without affecting operator red',()=>{
  const css=read('src/member-profile-final.css');
  for (const [theme,color] of [['admin','#ff3155'],['supporter','#c8b3f2'],['business','#e1ac79'],['municipality','#20a866']]) assert.ok(css.includes('data-role-theme="'+theme+'"]{--ec-profile-role-color:'+color));
- assert.ok(css.includes('data-role-theme="admin"][data-operator="false"]{--ec-profile-role-color:#65a7ed'));
+ assert.ok(css.includes('data-role-theme="admin"][data-operator="false"]{--ec-profile-role-color:#ff7918'));
 });
 test('full profile and preview use fresh Community Plus artwork',()=>{
  assert.equal(roleStarDisplaySrc('/supporter-star.svg'),'/supporter-star.svg?v=20261219-violet');
  assert.equal(roleStarDisplaySrc('/role-star-red.svg'),'/role-star-red.svg');
  for(const path of ['src/member-profile-final.js','src/profile-preview-parity.js','src/profile-regional-role-context.js']) assert.match(read(path),/roleStarDisplaySrc\(/);
+});
+
+test('ordinary admin uses orange on graphite and gets cache-busted artwork',()=>{
+ const palette=read('src/role-palette-final.css');
+ const svg=read('public/role-star-admin.svg');
+ assert.match(palette,/data-role-theme="admin"\]\[data-operator="false"\]\{\s*--ec-card-border:#ff7918!important;\s*--ec-card-bg:linear-gradient\(145deg,#30343b/);
+ assert.ok(svg.includes('#ff7918'));
+ assert.equal(roleStarDisplaySrc('/role-star-admin.svg'),'/role-star-admin.svg?v=20261219-orange');
+ assert.equal(roleStarDisplaySrc('/role-star-red.svg'),'/role-star-red.svg');
 });

@@ -45,7 +45,7 @@ test('normal members render without a role star',()=>{
  assert.ok(html.includes('role-theme-member'));
 });
 
-test('only the designated operator has the operator label; ordinary admins have a distinct blue star',()=>{
+test('only the designated operator has the operator label; ordinary admins have a distinct orange star',()=>{
  for(const [member,gold] of [[{id:operatorIdentity.OPERATOR_PROFILE_ID},true],[{id:'primary',is_primary_head_admin:true},true],[{id:'other-head-admin'},false]]){
   const html=renderToStaticMarkup(React.createElement(Card,{member:{...member,nickname:'Test',role:'HEAD_ADMIN'},profile:{id:'viewer'},friendships:[],onOpen(){}}));
   assert.equal(html.includes('>Betreiber</small>'),gold);

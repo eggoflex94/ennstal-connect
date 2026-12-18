@@ -12,7 +12,7 @@
 .ec-member-profile-final .ec-mp-role-star{display:block!important;width:20px!important;height:20px!important;min-width:20px!important;min-height:20px!important;margin:0!important;border:0!important;border-radius:0!important;object-fit:contain!important;box-shadow:none!important}
 
 .ec-member-profile-final .ec-mp-photo[data-role-theme="admin"]{--ec-profile-role-color:#ff3155}
-.ec-member-profile-final .ec-mp-photo[data-role-theme="admin"][data-operator="false"]{--ec-profile-role-color:#65a7ed}
+.ec-member-profile-final .ec-mp-photo[data-role-theme="admin"][data-operator="false"]{--ec-profile-role-color:#ff7918}
 .ec-member-profile-final .ec-mp-photo[data-role-theme="municipality"]{--ec-profile-role-color:#20a866}
 .ec-member-profile-final .ec-mp-photo[data-role-theme="supporter"]{--ec-profile-role-color:#c8b3f2}
 .ec-member-profile-final .ec-mp-photo[data-role-theme="business"]{--ec-profile-role-color:#e1ac79}

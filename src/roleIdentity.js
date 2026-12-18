@@ -6,7 +6,7 @@ export function roleIdentity(profile = {}) {
   const role = String(profile.role || "MEMBER").toUpperCase();
   const badge = String(profile.account_badge || "").toUpperCase();
   if (isOperatorProfile(profile)) return { key:"admin", label:"Betreiber", mark:"", icon:operatorStarSrc, color:"#ef4444" };
-  if (["HEAD_ADMIN","ADMIN","GLOBAL_ADMIN"].includes(role)) return { key:"admin", label:"Admin", mark:"", icon:"/role-star-admin.svg", color:"#65a7ed" };
+  if (["HEAD_ADMIN","ADMIN","GLOBAL_ADMIN"].includes(role)) return { key:"admin", label:"Admin", mark:"", icon:"/role-star-admin.svg", color:"#ff7918" };
   if (role === "SUPPORTER" || (role === "MEMBER" && !badge && profile.supporter_until && Date.parse(profile.supporter_until)>Date.now())) return { key:"supporter", label:"Community Plus", mark:"", icon:"/supporter-star.svg", color:"#bca3ed" };
   if (role === "MUNICIPALITY") { const identity={ key:"municipality", label:"Gemeinde", mark:"", icon:"/role-star-green.svg", color:"#20a866" }; identity.label=profile.role_display_label||identity.label; identity.icon=profile.role_star_url||identity.icon; identity.color=profile.role_accent_color||identity.color; return identity; }
   if (badge === "BUSINESS" || badge.includes("UNTERNEHM")) return { key:"business", label:"Unternehmenskonto", mark:"", icon:"/role-star-business.svg", color:"#dfa470" };
@@ -39,7 +39,8 @@ export function makeFriendBadge(size="normal"){
   return eagerImage("/badge-friendship.png","Befreundet","Befreundet",`ec-status-badge ec-status-badge-${size}`);
 }
 
-// Distinct URL so clients never reuse the previous gold supporter artwork.
+// Distinct URLs so clients never reuse previous role artwork.
 export function roleStarDisplaySrc(src) {
+  if (src === "/role-star-admin.svg") return "/role-star-admin.svg?v=20261219-orange";
   return src === "/supporter-star.svg" ? "/supporter-star.svg?v=20261219-violet" : src;
 }
