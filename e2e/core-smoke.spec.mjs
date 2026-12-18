@@ -1,6 +1,12 @@
 import { test, expect } from "@playwright/test";
 
-const SUPABASE_ORIGIN = "https://eqfvhgiyrofjscvimvrc.supabase.co";
+const SUPABASE_ORIGIN = "https://ennstal-connect-smoke.invalid";
+const PRODUCTION_SUPABASE_ORIGIN = "https://eqfvhgiyrofjscvimvrc.supabase.co";
+
+test.beforeEach(async ({ context }) => {
+  // Even legacy hard-coded clients/assets must not reach the live backend.
+  await context.route(url => url.origin === PRODUCTION_SUPABASE_ORIGIN, route => route.abort());
+});
 const REGION_ID = "11111111-1111-4111-8111-111111111111";
 const MEMBER_ID = "22222222-2222-4222-8222-222222222222";
 const OTHER_ID = "33333333-3333-4333-8333-333333333333";
@@ -92,21 +98,26 @@ async function installSupabaseMock(page, role, options = {}) {
   };
   const accessToken = jwt(MEMBER_ID, email);
 
-  await page.route(`${SUPABASE_ORIGIN}/**`, async (route) => {
+  await page.context().route(url => url.origin === SUPABASE_ORIGIN, async (route) => {
     const request = route.request();
     const url = new URL(request.url());
     const method = request.method();
     const path = url.pathname;
-    const accept = request.headers()["accept"] || "";
+    const requestHeaders = request.headers();
+    const accept = requestHeaders["accept"] || "";
+    // Safari does not treat the wildcard as covering Authorization during CORS preflight.
+    const corsHeaders = {
+      "access-control-allow-origin": requestHeaders.origin || "http://127.0.0.1:4173",
+      "access-control-allow-credentials": "true",
+      "access-control-allow-methods": "GET,POST,PATCH,PUT,DELETE,HEAD,OPTIONS",
+      "access-control-allow-headers": requestHeaders["access-control-request-headers"] || "authorization,apikey,content-type,x-client-info,x-supabase-api-version,prefer,range,range-unit,accept-profile,content-profile",
+      "access-control-expose-headers": "content-range,range-unit"
+    };
 
     if (method === "OPTIONS") {
       return route.fulfill({
         status: 204,
-        headers: {
-          "access-control-allow-origin": "*",
-          "access-control-allow-methods": "GET,POST,PATCH,PUT,DELETE,HEAD,OPTIONS",
-          "access-control-allow-headers": "*"
-        },
+        headers: corsHeaders,
         body: ""
       });
     }
@@ -116,7 +127,7 @@ async function installSupabaseMock(page, role, options = {}) {
         status,
         contentType: "application/json",
         headers: {
-          "access-control-allow-origin": "*",
+          ...corsHeaders,
           ...headers
         },
         body: method === "HEAD" ? "" : JSON.stringify(body)
@@ -135,7 +146,7 @@ async function installSupabaseMock(page, role, options = {}) {
     }
 
     if (path === "/auth/v1/user") return json(user);
-    if (path === "/auth/v1/logout") return route.fulfill({ status: 204, body: "" });
+    if (path === "/auth/v1/logout") return route.fulfill({ status: 204, headers: corsHeaders, body: "" });
 
     if (path.startsWith("/rest/v1/rpc/")) {
       const fn = decodeURIComponent(path.split("/").pop());
@@ -233,6 +244,13 @@ async function installSupabaseMock(page, role, options = {}) {
 
 async function login(page, role = "MEMBER", options = {}) {
   const mock = await installSupabaseMock(page, role, options);
+  // Ordinary navigation checks model a returning member who has acknowledged
+  // the existing release dialog. A dedicated test exercises the first visit.
+  if (!options.showReleasePopup) {
+    await page.addInitScript(({ memberId, releaseVersion }) => {
+      localStorage.setItem(`ec-release-seen:${memberId}:${releaseVersion}`, "1");
+    }, { memberId: MEMBER_ID, releaseVersion: "2026-09-10-community-update-v2" });
+  }
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Anmelden" })).toBeVisible();
   await page.locator('input[name="email"]').fill(role === "HEAD_ADMIN" ? "head-admin@example.test" : role === "ADMIN" ? "admin@example.test" : "member@example.test");
@@ -265,7 +283,9 @@ async function assertTopNavigationWorks(page, label) {
     "Events": "events",
     "Fotos": "photos",
     "Neuigkeiten": "news",
-    "Community": "community"
+    "Community": "community",
+    "Marktplatz": "marketplace",
+    "Immobilien": "properties"
   };
   const target = pageByLabel[label];
   const button = target
@@ -273,33 +293,11 @@ async function assertTopNavigationWorks(page, label) {
     : page.getByRole("button", { name: new RegExp(label, "i") }).first();
   await expect(button).toBeVisible();
   await expect(button).toBeEnabled();
-  // The top navigation may be outside the viewport after prior page scrolling.
-  // Scroll it into view before measuring actual hit targeting.
-  await button.scrollIntoViewIfNeeded();
-  const hit = await button.evaluate((element) => {
-    const rect = element.getBoundingClientRect();
-    if (!rect.width || !rect.height) return { clickable: false, reason: "zero-size" };
-    const x = Math.min(window.innerWidth - 1, Math.max(0, rect.left + Math.min(rect.width / 2, 20)));
-    const y = Math.min(window.innerHeight - 1, Math.max(0, rect.top + rect.height / 2));
-    const top = document.elementFromPoint(x, y);
-    return {
-      clickable: top === element || Boolean(top?.closest("button") === element),
-      target: {
-        tag: element.tagName,
-        className: String(element.className || ""),
-        text: String(element.textContent || "").trim(),
-        rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height }
-      },
-      top: top ? {
-        tag: top.tagName,
-        className: String(top.className || ""),
-        id: top.id || "",
-        text: String(top.textContent || "").trim().slice(0, 160)
-      } : null
-    };
-  });
-  expect(hit.clickable, label + " must not be covered: " + JSON.stringify(hit)).toBe(true);
-  await button.evaluate((element) => element.click());
+  // Wait for the real browser click target after any asynchronous scroll/layout shifts.
+  // A trial click does not dispatch the action; it verifies visibility, stability and hit targeting.
+  await button.click({ trial: true });
+  // Playwright's real click validates the visible in-viewport hit target, including horizontal scrolling.
+  await button.click();
   await expect(page.locator(".content-root")).toBeVisible();
   await expect(page.locator(".app-recovery")).toHaveCount(0);
 }
@@ -726,4 +724,52 @@ test("single community home hides redundant region picker and future voting",asy
  await page.locator(".ec-home-more > summary").click();
  await expect(page.locator("#ec-home-growth-extra")).toBeVisible();
  await expect(page.getByText("Zukunft von Ennstal Connect – eure Entscheidung zählt!",{exact:true})).toHaveCount(0);
+});
+
+test("Alpine Standard keeps the real navigation in one readable row and existing dock actions reachable", async ({ page }, testInfo) => {
+  await login(page, "MEMBER");
+  await expect(page.locator("html")).toHaveAttribute("data-ec-theme", "standard");
+  const nav = page.locator(".ec-regional-shell .ec-top-nav");
+  await expect(nav).toBeVisible();
+  expect(await nav.evaluate(element => getComputedStyle(element).flexWrap)).toBe("nowrap");
+  const membersLabel = nav.locator('button[data-ec-page="members"] > span');
+  await expect(membersLabel).toBeVisible();
+  expect(await membersLabel.evaluate(element => parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(12);
+  await expect(page.locator(".ec-region-picker")).toBeHidden();
+  const logo = page.locator(".ec-regional-shell .ec-brand-family-lockup");
+  await expect(logo).toBeVisible();
+  await expect(logo).toContainText("Connect");
+  await expect(page.locator(".ec-right-dock .ec-dock-head > strong")).toHaveText("Smoke Mitglied");
+  await nav.scrollIntoViewIfNeeded();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: testInfo.outputPath("alpine-home.png"), animations: "disabled" });
+  await page.screenshot({ path: testInfo.outputPath("alpine-home-full.png"), fullPage: true, animations: "disabled" });
+  await openPersonalDock(page);
+  await page.screenshot({ path: testInfo.outputPath("alpine-dock.png"), animations: "disabled" });
+  const dockAction = page.locator('.ec-right-dock [data-ec-page="profile"] .ec-compact-menu-label').first();
+  await expect(dockAction).toBeVisible();
+  expect(await dockAction.evaluate(element => parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(12);
+  await assertDockNavigationWorks(page, "Mein Profil");
+  for (const label of ["Marktplatz", "Immobilien", "Startseite"]) {
+    await assertTopNavigationWorks(page, label);
+  }
+  const municipalities = nav.locator(".ec-municipality-nav-trigger");
+  await expect(municipalities).toBeVisible();
+  await municipalities.click();
+  await expect(nav.locator(".ec-municipality-nav-menu")).toBeVisible();
+  await municipalities.click();
+  await expect(page.locator(".app-recovery")).toHaveCount(0);
+});
+
+
+test("existing release announcement opens as a fixed dialog and remains dismissible", async ({ page }) => {
+  await login(page, "MEMBER", { showReleasePopup: true });
+  const dialog = page.getByRole("dialog", { name: "Neu bei Ennstal Connect" });
+  await expect(dialog).toBeVisible();
+  expect(await dialog.evaluate(element => getComputedStyle(element).position)).toBe("fixed");
+  await expect(dialog.getByText("Globale Suche", { exact: true })).toBeVisible();
+  await dialog.getByRole("button", { name: "Alles klar" }).click();
+  await expect(dialog).toHaveCount(0);
+  await assertTopNavigationWorks(page, "Mitglieder");
+  expect(await page.evaluate(({ memberId, releaseVersion }) => localStorage.getItem(`ec-release-seen:${memberId}:${releaseVersion}`), { memberId: MEMBER_ID, releaseVersion: "2026-09-10-community-update-v2" })).toBe("1");
 });

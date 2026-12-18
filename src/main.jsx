@@ -61,6 +61,7 @@ import "./community-engagement-upgrade.js";
 import "./forum-helpful.css";
 import "./forum-helpful.js";
 import "./event-editor-enhancement.js";
+import "./today-updates-popup.css";
 import "./today-updates-popup.js";
 import "./sidebar-friends-newsfeed.js";
 import "./clean-profile-runtime.js";
@@ -366,4 +367,6 @@ import "./member-role-visibility.css";
 /* Group directory owns its responsive layout after all legacy styles. */
 /* Final personal dock readability and admin disclosure. */
 import "./personal-dock-modern.css";
+/* Free Standard only: Alpine visual layer; group layout retains final authority. */
+import "./alpine-standard.css";
 import "./groups-modern.css";
