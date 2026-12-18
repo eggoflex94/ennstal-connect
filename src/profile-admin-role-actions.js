@@ -21,7 +21,7 @@ async function handleRoleAction(button, action) {
   if (!supabase || roleActionBusy) return;
   const targetId = profileTargetId();
   const nextRole = String(action.split(':')[1] || '').toUpperCase();
-  if (!targetId || !['MEMBER', 'SUPPORTER', 'ADMIN', 'MUNICIPALITY', 'HEAD_ADMIN'].includes(nextRole)) {
+  if (!targetId || !['MEMBER', 'SUPPORTER', 'ADMIN', 'MUNICIPALITY'].includes(nextRole)) {
     window.alert('Ungültige Rollenänderung.');
     return;
   }
@@ -34,7 +34,7 @@ async function handleRoleAction(button, action) {
   try {
     const actor = await currentRole();
     if (actor.error) throw actor.error;
-    if (actor.role !== 'HEAD_ADMIN') throw new Error('Nur ein Head Admin darf Rollen vergeben oder entfernen.');
+    if (actor.role !== 'HEAD_ADMIN' || !actor.isPrimaryHead) throw new Error('Nur ein Head Admin darf Rollen vergeben oder entfernen.');
     if (nextRole === 'HEAD_ADMIN' && !actor.isPrimaryHead) {
       throw new Error('Nur der primäre Head Admin darf weitere Head Admins ernennen.');
     }
@@ -49,7 +49,7 @@ async function handleRoleAction(button, action) {
     window.alert(nextRole === 'HEAD_ADMIN'
       ? 'Head Admin wurde erfolgreich vergeben. Die Einzelrechte bleiben zunächst deaktiviert.'
       : nextRole === 'ADMIN'
-        ? 'Community Admin wurde erfolgreich vergeben.'
+        ? 'Admin ernannt. Alle Verwaltungsrechte sind zunächst deaktiviert.'
         : nextRole === 'MUNICIPALITY'
           ? 'Gemeinderolle wurde erfolgreich vergeben.'
           : nextRole === 'MEMBER'

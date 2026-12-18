@@ -9,7 +9,7 @@ test('HEAD_ADMIN alone does not grant operator star',()=>{
  assert.match(role,/isOperatorProfile\(profile\)/);
  assert.match(role,/icon:"\/role-star-admin.svg"/);
  assert.doesNotMatch(card,/\|\| \(String\(member\?\.role/);
- assert.match(app,/isOperatorProfile\(member\)/);
+ assert.match(app,/roleIdentity\(member\)/);
 });
 test('support role badges load actual primary operator flag',()=>{
  assert.match(support,/select\('id,is_primary_head_admin'\)/);

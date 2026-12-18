@@ -15,8 +15,8 @@ const escapeHtml = (value) => String(value ?? '')
 
 function roleName(role) {
   const value = String(role || '').toUpperCase();
-  if (value === 'HEAD_ADMIN') return 'Hauptadmin';
-  if (value === 'ADMIN') return 'Global Admin';
+  if (value === 'HEAD_ADMIN') return 'Betreiber';
+  if (value === 'ADMIN') return 'Admin';
   if (value === 'SUPPORTER') return 'Community Plus';
   return 'Moderation';
 }
@@ -40,20 +40,20 @@ function rightsFor({ profile, permissions, regionalAdmin, regionalPermissions, a
   const global = role === 'ADMIN';
   const p = permissions || {};
   const rp = new Set(regionalPermissions || []);
-  const regional = Boolean(regionalAdmin);
+  const regional = false;
   const has = (...keys) => keys.some((key) => rp.has(key));
   return {
     head,
     accountApprovals: accountReviewAllowed === true,
     global,
     regional,
-    forum: true,
-    members: head || global || regional || !!p.manage_members || has('MEMBERS', 'MODERATION'),
-    groups: head || global || regional || !!p.manage_groups || has('GROUPS'),
-    news: head || global || regional || !!p.manage_news || has('NEWS', 'ANNOUNCEMENTS'),
-    community: head || global || regional || !!p.manage_events || has('EVENTS', 'ANNOUNCEMENTS'),
-    reports: head || global || !!p.manage_reports || has('REPORTS', 'MODERATION'),
-    fullAdmin: head || global,
+    forum: head || (global && !!profile.forum_moderator),
+    members: head || (global && !!p.manage_members),
+    groups: head || (global && !!p.manage_groups),
+    news: head || (global && !!p.manage_news),
+    community: head || (global && !!p.manage_events),
+    reports: head || (global && !!p.manage_reports),
+    fullAdmin: head,
   };
 }
 
@@ -93,15 +93,11 @@ async function loadAccess() {
     access.rights = rightsFor(access);
 
     const permissionValues = Object.entries(access.permissions || {})
-      .filter(([key]) => key.startsWith('manage_') || key === 'view_profile_visits')
+      .filter(([key]) => key.startsWith('manage_') || key === 'view_profile_visits' || key === 'view_personal_data')
       .some(([, value]) => value === true);
     const locallyAuthorized = access.rights.accountApprovals
       || access.rights.head
-      || access.rights.global
-      || access.rights.regional
-      || Boolean(profile.forum_moderator)
-      || regionalPermissions.length > 0
-      || permissionValues;
+      || (access.rights.global && (Boolean(profile.forum_moderator) || permissionValues));
 
     if (!locallyAuthorized) {
       const { data: allowed, error: accessError } = await supabase.rpc('ec_has_admin_central_access', { p_user: user.id });
