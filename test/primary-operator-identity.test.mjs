@@ -7,7 +7,7 @@ const app=readFileSync(new URL('../src/App.jsx',import.meta.url),'utf8');
 const support=readFileSync(new URL('../src/support-contacts-modern.js',import.meta.url),'utf8');
 test('HEAD_ADMIN alone does not grant operator star',()=>{
  assert.match(role,/isOperatorProfile\(profile\)/);
- assert.match(role,/icon:"\/role-star-red.svg"/);
+ assert.match(role,/icon:"\/role-star-admin.svg"/);
  assert.doesNotMatch(card,/\|\| \(String\(member\?\.role/);
  assert.match(app,/isOperatorProfile\(member\)/);
 });

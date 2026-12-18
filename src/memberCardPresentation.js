@@ -4,5 +4,5 @@ import { isOperatorProfile } from './operator-identity.js';
 export function directoryCardMember(member){
   const identity=roleIdentity(member);
   return {...member,directory_admin:identity.key==='admin',directory_supporter:false,directory_role_star:identity.icon,
-    directory_responsibility_label:isOperatorProfile(member)?'Betreiber':identity.key==='admin'?'Admin':''};
+    directory_responsibility_label:isOperatorProfile(member)?'':identity.key==='admin'?'Admin':''};
 }

@@ -17,7 +17,7 @@ function selector(file, name, context={}) {
   for(const value of Object.values(node))if(Array.isArray(value))value.forEach(visit);else if(value&&typeof value==='object')visit(value);
  }
  visit(ast.program);assert.ok(found,`${file}: ${name} exists`);
- return vm.runInNewContext(`(${source.slice(found.start,found.end)})`,{isOperatorProfile,operatorStarSrc,...context});
+ return vm.runInNewContext(`(${source.slice(found.start,found.end)})`,{isOperatorProfile,operatorStarSrc,roleIdentity,...context});
 }
 
 const surfaces=[
@@ -38,12 +38,12 @@ for(const [file,name] of surfaces)test(`operator crown: ${file}`,async()=>{
  }
 });
 
-test('ordinary admins, delegated head admins and members retain their existing badges',()=>{
+test('ordinary admins use the distinct blue badge and normal members remain unchanged',()=>{
  assert.equal(roleIdentity({id:OPERATOR_PROFILE_ID,role:'HEAD_ADMIN'}).icon,operatorCrownSrc);
- assert.equal(roleIdentity({id:'another',role:'HEAD_ADMIN'}).icon,'/role-star-red.svg');
- assert.equal(roleIdentity({id:'admin',role:'ADMIN'}).icon,'/role-star-red.svg');
+ assert.equal(roleIdentity({id:'another',role:'HEAD_ADMIN'}).icon,'/role-star-admin.svg');
+ assert.equal(roleIdentity({id:'admin',role:'ADMIN'}).icon,'/role-star-admin.svg');
  assert.equal(roleIdentity({id:'supporter',role:'SUPPORTER'}).icon,'/supporter-star.svg');
- assert.equal(roleIdentity({id:'business',role:'MEMBER',account_badge:'BUSINESS'}).icon,'/role-star-blue.svg');
+ assert.equal(roleIdentity({id:'business',role:'MEMBER',account_badge:'BUSINESS'}).icon,'/role-star-business.svg');
  assert.equal(roleIdentity({id:'member',role:'MEMBER'}).icon,null);
  assert.equal(isOperatorProfile({id:'another',nickname:'egga',role:'HEAD_ADMIN'}),false);
  assert.equal(operatorStarSrc,operatorCrownSrc);
@@ -52,7 +52,7 @@ test('ordinary admins, delegated head admins and members retain their existing b
 test('point messages recognize the actual operator sender without crowning every head admin',()=>{
  const fn=selector('points-rewards-runtime.js','starForRoleLabel');
  assert.equal(fn('Hauptadmin',{id:OPERATOR_PROFILE_ID}),operatorCrownSrc);
- assert.equal(fn('Hauptadmin',{id:'delegated'}),'/role-star-red.svg');
+ assert.equal(fn('Hauptadmin',{id:'delegated'}),'/role-star-admin.svg');
  assert.equal(fn('Betreiber'),operatorCrownSrc);
 });
 
@@ -64,7 +64,7 @@ test('crown asset is a scalable SVG and its legacy URL uses the same artwork',()
 });
 
 test('normal members have no role star in inline, dock or event surfaces',()=>{
- const app=readFileSync(new URL('../src/App.jsx',import.meta.url),'utf8');assert.match(app,/if\(!src\)return null; return <img/);
+ const app=readFileSync(new URL('../src/App.jsx',import.meta.url),'utf8');assert.match(app,/if\(!identity\.icon\)return null; return <img/);
  const dock=selector('regional-shell.js','roleStar',{themeFor:()=> 'member'});assert.equal(dock({role:'MEMBER'}),null);
- const events=selector('App.jsx','roleStarFor');assert.equal(events({role:'MEMBER',role_star_url:'/role-star-member.svg'}),null);assert.equal(events({role:'ADMIN'}),'/role-star-red.svg');
+ const events=selector('App.jsx','roleStarFor');assert.equal(events({role:'MEMBER',role_star_url:'/role-star-member.svg'}),null);assert.equal(events({role:'ADMIN'}),'/role-star-admin.svg');
 });

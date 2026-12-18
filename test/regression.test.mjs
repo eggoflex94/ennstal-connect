@@ -8,7 +8,7 @@ const requiredMainModules = ["./notification-center.js","./privacy-center.js",".
 
 test("main entry keeps critical member/admin/regional modules wired without legacy layout stack", async () => {const main=await source("src/main.jsx");for(const module of requiredMainModules) assert.match(main,new RegExp(module.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")));for(const legacy of ["mobile-admin-production.css","member-grid-final.css","role-theme-lock.css","profile-simple.css"])assert.doesNotMatch(main,new RegExp(legacy.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")));assert.doesNotMatch(main,/live-notifications\.js/);});
 
-test("native member card renders role theme, identity and separated age/presence", async()=>{const card=await source("src/MemberCardView.jsx");assert.match(card,/data-member-id=\{member\.id\}/);assert.match(card,/data-home-region-id=\{member\.home_region_id/);assert.match(card,/data-role-theme=\{presentation\.theme\}/);for(const x of ['role-star-red.svg','supporter-star.svg','role-star-blue.svg'])assert.match(card,new RegExp(x.replace('.','\\.')));assert.doesNotMatch(card,/role-star-member\.svg/);assert.match(card,/presentation\.star &&/);assert.match(card,/className="ec-member-realname"/);assert.match(card,/className="ec-member-age"/);assert.match(card,/ec-member-presence-line/);assert.doesNotMatch(card,/isAdminCard && member\.last_active_at/);assert.match(card,/loading="lazy"/);assert.match(card,/tabIndex=\{interactive \? 0 : undefined\}/);});
+test("native member card renders role theme, identity and separated age/presence", async()=>{const card=await source("src/MemberCardView.jsx");assert.match(card,/data-member-id=\{member\.id\}/);assert.match(card,/data-home-region-id=\{member\.home_region_id/);assert.match(card,/data-role-theme=\{presentation\.theme\}/);assert.match(card,/roleIdentity\(member\)/);assert.doesNotMatch(card,/role-star-member\.svg/);assert.match(card,/presentation\.star &&/);assert.match(card,/className="ec-member-realname"/);assert.match(card,/className="ec-member-age"/);assert.match(card,/ec-member-presence-line/);assert.doesNotMatch(card,/isAdminCard && member\.last_active_at/);assert.match(card,/loading="lazy"/);assert.match(card,/tabIndex=\{interactive \? 0 : undefined\}/);});
 
 test("central role identity never gives normal members a role star", async()=>{const code=await source("src/roleIdentity.js");assert.match(code,/return \{ key:"member", label:"Mitglied", mark:"", icon:null/);assert.doesNotMatch(code,/role-star-member\.svg/);});
 
@@ -388,7 +388,7 @@ test("member profile shows regional admin above supporter", async()=>{
   assert.ok(regional>=0, "regional admin assignments must be checked");
   assert.ok(supporter>regional, "supporter must only be considered after regional admin assignments");
   assert.match(code,/Regional Admin/);
-  assert.match(code,/role-star-red\.svg/);
+  assert.match(code,/role-star-admin\.svg/);
 });
 
 
@@ -542,8 +542,9 @@ test("municipality accounts render green identity and immediate login benefits",
   const identity=await source("src/roleIdentity.js");
   const css=await source("src/municipality-role.css");
   const main=await source("src/main.jsx");
-  assert.match(card,/role === "MUNICIPALITY"/);
-  assert.match(card,/role-star-green\.svg/);
+  assert.match(card,/roleIdentity\(member\)/);
+  assert.match(identity,/role === "MUNICIPALITY"/);
+  assert.match(identity,/role-star-green\.svg/);
   assert.match(identity,/label:"Gemeinde"/);
   assert.match(app,/function MunicipalityWelcome/);
   assert.match(app,/Offizielle Hinweise veröffentlichen/);
@@ -1123,8 +1124,8 @@ test("Neon Pink About Me section keeps bio text readable", async()=>{
 test("admin member cards share responsibility presentation with previews", async()=>{
  const {directoryCardMember}=await import('../src/memberCardPresentation.js');
  const context={regions:[{id:'home',name:'Ennstal'}],activeRegion:{id:'home'},regionalAssignments:[{user_id:'regional',region_id:'home',active:true}]};
- assert.equal(directoryCardMember({id:'admin',role:'ADMIN',home_region_id:'home'},context).directory_responsibility_label,'Global Admin');
- assert.equal(directoryCardMember({id:'regional',role:'MEMBER',home_region_id:'home'},context).directory_responsibility_label,'Regional Admin');
+ assert.equal(directoryCardMember({id:'admin',role:'ADMIN',home_region_id:'home'},context).directory_responsibility_label,'Admin');
+ assert.equal(directoryCardMember({id:'regional',role:'MEMBER',home_region_id:'home'},context).directory_responsibility_label,'');
  for(const file of ['src/NativeMembersDirectory.jsx','src/MemberHoverPreview.jsx'])assert.match(await source(file),/directoryCardMember\(/);
 });
 
@@ -1161,9 +1162,9 @@ test("primary Head Admin card omits its responsibility label",async()=>{
  assert.equal(directoryCardMember({id:'owner',role:'HEAD_ADMIN',is_primary_head_admin:true}).directory_responsibility_label,'');
 });
 
-test("delegated head admin retains its responsibility label",async()=>{
+test("legacy delegated head admin is displayed as an ordinary admin",async()=>{
  const {directoryCardMember}=await import('../src/memberCardPresentation.js');
- assert.equal(directoryCardMember({id:'delegated',role:'HEAD_ADMIN'}).directory_responsibility_label,'Hauptadmin');
+ assert.equal(directoryCardMember({id:'delegated',role:'HEAD_ADMIN'}).directory_responsibility_label,'Admin');
 });
 
 

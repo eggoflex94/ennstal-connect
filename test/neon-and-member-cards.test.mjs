@@ -26,10 +26,8 @@ test('production member directory uses the approved member card component', asyn
   const css = await source('src/member-card-mockup-final.css');
   assert.match(directory, /import MemberCardView from "\.\/MemberCardView\.jsx"/);
   assert.match(directory, /<MemberCardView/);
-  assert.match(card, /role-star-red\.svg/);
-  assert.match(card, /supporter-star\.svg/);
-  assert.match(card, /role-star-blue\.svg/);
-  assert.match(card, /star: null/);
+  assert.match(card, /const identity=roleIdentity\(member\)/);
+  assert.match(card, /star:identity\.icon\?roleStarAsset\(identity\.icon\):null/);
   assert.doesNotMatch(card, />\s*\{presentation\.label\}\s*</);
   assert.doesNotMatch(card, /Region nicht angegeben/);
   assert.match(css, /data-role-theme="admin"/);
