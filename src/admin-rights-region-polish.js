@@ -19,7 +19,7 @@ function effectiveRole(member,region){
   if(base==='ADMIN')return'Community Admin';
   const regional=region&&assignmentsFor(member?.id).some(a=>a.region_id===region.id);
   if(regional)return`Regional Admin · ${region.name}`;
-  if(base==='SUPPORTER')return'Supporter';
+  if(base==='SUPPORTER')return'Community Plus';
   if(String(member?.account_badge||'').toUpperCase()==='BUSINESS')return'Unternehmenskonto';
   return'Mitglied';
 }

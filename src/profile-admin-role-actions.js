@@ -53,8 +53,8 @@ async function handleRoleAction(button, action) {
         : nextRole === 'MUNICIPALITY'
           ? 'Gemeinderolle wurde erfolgreich vergeben.'
           : nextRole === 'MEMBER'
-            ? 'Die Admin-/Supporter-/Gemeinderolle wurde erfolgreich entfernt.'
-            : 'Supporter-Rolle wurde erfolgreich vergeben.');
+            ? 'Die Admin-/Community Plus-/Gemeinderolle wurde erfolgreich entfernt.'
+            : 'Community Plus-Rolle wurde erfolgreich vergeben.');
     window.location.reload();
   } catch (error) {
     console.error('Profilrolle konnte nicht aktualisiert werden:', error);

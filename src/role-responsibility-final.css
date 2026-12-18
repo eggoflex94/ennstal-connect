@@ -5,8 +5,8 @@
 .ec-region-responsibility-person .ec-responsibility-star,
 .ec-region-responsibility-person .ec-role-person-star,
 .ec-region-responsibility-person .ec-global-role-star,
-.ec-region-responsibility-person-head img[src*="role-star-red.svg"],
-.ec-region-responsibility-person-head img[src*="role-star-blue.svg"],
+.ec-region-responsibility-person-head img:is([src*="role-star-red.svg"],[src*="role-star-admin.svg"]),
+.ec-region-responsibility-person-head img:is([src*="role-star-blue.svg"],[src*="role-star-business.svg"]),
 .ec-region-responsibility-person-head img[src*="supporter-star.svg"],
 .ec-team-panel img.ec-responsibility-star,
 .ec-team-panel img.ec-role-person-star,
@@ -24,7 +24,7 @@
 .ec-region-responsibility-person.ec-role-frame-admin .ec-responsibility-star,
 .ec-region-responsibility-person.ec-role-frame-admin .ec-role-person-star,
 .ec-region-responsibility-person.ec-role-frame-admin .ec-global-role-star,
-.ec-team-panel .ec-role-frame-admin img[src*="role-star-red.svg"]{
+.ec-team-panel .ec-role-frame-admin img:is([src*="role-star-red.svg"],[src*="role-star-admin.svg"]){
   filter:drop-shadow(0 0 4px rgba(255,68,92,.76)) drop-shadow(0 0 9px rgba(255,40,70,.34))!important;
 }
 

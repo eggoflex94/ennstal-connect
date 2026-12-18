@@ -38,9 +38,9 @@ const peerFor = (message) => message.sender_id === currentUser?.id ? message.rec
 const starFor = (profile) => {
   if (isOperatorProfile(profile)) return operatorStarSrc;
   const role = String(profile?.role || "MEMBER").toUpperCase();
-  if (["HEAD_ADMIN", "ADMIN", "GLOBAL_ADMIN", "REGIONAL_ADMIN"].includes(role)) return "/role-star-red.svg";
+  if (["HEAD_ADMIN", "ADMIN", "GLOBAL_ADMIN", "REGIONAL_ADMIN"].includes(role)) return "/role-star-admin.svg";
   if (role === "SUPPORTER") return "/supporter-star.svg";
-  if (profile?.account_badge === "BUSINESS") return "/role-star-blue.svg";
+  if (profile?.account_badge === "BUSINESS") return "/role-star-business.svg";
   return "/role-star-member.svg";
 };
 const roleLabel = (profile) => {
@@ -48,7 +48,7 @@ const roleLabel = (profile) => {
   if (role === "HEAD_ADMIN") return "Hauptadmin";
   if (role === "ADMIN" || role === "GLOBAL_ADMIN") return "Admin";
   if (role === "REGIONAL_ADMIN") return "Regional Admin";
-  if (role === "SUPPORTER") return "Supporter";
+  if (role === "SUPPORTER") return "Community Plus";
   return "Mitglied";
 };
 const isAutomated = (message) => AUTOMATED_MESSAGE_TYPES.has(String(message?.message_type || "").toUpperCase());

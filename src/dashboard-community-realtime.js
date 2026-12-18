@@ -42,10 +42,10 @@ function bindProfileRows(panel) {
 function profileStar(profile) {
   if (isOperatorProfile(profile)) return operatorStarSrc;
   const role = String(profile?.role || '').toUpperCase();
-  if (role === 'HEAD_ADMIN' || role === 'ADMIN') return '/role-star-red.svg';
+  if (role === 'HEAD_ADMIN' || role === 'ADMIN') return '/role-star-admin.svg';
   if (role === 'MUNICIPALITY') return profile?.role_star_url || '/role-star-green.svg';
   if (role === 'SUPPORTER') return '/supporter-star.svg';
-  if (profile?.account_badge === 'BUSINESS') return '/role-star-blue.svg';
+  if (profile?.account_badge === 'BUSINESS') return '/role-star-business.svg';
   return '';
 }
 

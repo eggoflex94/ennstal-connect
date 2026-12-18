@@ -371,3 +371,5 @@ import "./personal-dock-modern.css";
 import "./alpine-standard.css";
 import "./sideboard-background-runtime.js";
 import "./groups-modern.css";
+
+import "./role-palette-final.css";

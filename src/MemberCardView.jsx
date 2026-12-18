@@ -1,4 +1,5 @@
 import { isOperatorProfile, operatorStarSrc } from './operator-identity.js';
+import { roleIdentity } from './roleIdentity.js';
 import { publicImageVariant } from './imageDelivery.js';
 const DEFAULT_AVATAR = "/community-default-avatar-fast.svg";
 const ROLE_STAR_VERSION = "20260922a";
@@ -29,17 +30,8 @@ function compactResponsibilityLabel(value) {
 }
 
 function rolePresentation(member) {
-  const role = String(member?.role || "MEMBER").toUpperCase();
-  const adminPresentation = ["HEAD_ADMIN", "ADMIN", "GLOBAL_ADMIN", "REGIONAL_ADMIN"].includes(role) || member?.directory_admin === true;
-  if (adminPresentation) {
-    return { key: role === "HEAD_ADMIN" && !isOperatorProfile(member) ? "head-admin" : "admin", theme: "admin", label: role === "HEAD_ADMIN" ? "Hauptverantwortlicher · Hauptadmin" : "Admin", star: member.directory_role_star || roleStarAsset("/role-star-red.svg") };
-  }
-  if (member?.directory_supporter === true) return { key: "supporter", theme: "supporter", label: member.directory_responsibility_label || "Regional Admin", star: member.directory_role_star || roleStarAsset("/supporter-star.svg") };
-  if (role === "SUPPORTER") return { key: "supporter", theme: "supporter", label: "Supporter", star: member.directory_role_star || roleStarAsset("/supporter-star.svg") };
-  if (member?.supporter_until && new Date(member.supporter_until).getTime() > Date.now()) return { key: "supporter", theme: "supporter", label: "Supporter bis " + new Date(member.supporter_until).toLocaleDateString("de-AT"), star: member.directory_role_star || roleStarAsset("/supporter-star.svg") };
-  if (role === "MUNICIPALITY") return { key: "municipality", theme: "municipality", label: member?.role_display_label || "Gemeinde", star: member?.role_star_url || roleStarAsset("/role-star-green.svg"), color: member?.role_accent_color || "#20a866" };
-  if (member?.account_badge === "BUSINESS") return { key: "business", theme: "business", label: "Unternehmer", star: roleStarAsset("/role-star-blue.svg") };
-  return { key: "member", theme: "member", label: "Mitglied", star: null };
+  const identity=roleIdentity(member);
+  return {key:identity.key,theme:identity.key,label:identity.label,star:identity.icon?roleStarAsset(identity.icon):null,color:identity.color};
 }
 
 export default function MemberCardView({ member, profile, friendships, onOpen, interactive = true, foundingHighlightUntil = null }) {
@@ -57,7 +49,7 @@ export default function MemberCardView({ member, profile, friendships, onOpen, i
   const birthDate = member.birth_date || (member.id === profile?.id ? profile?.birth_date : null);
   const age = getAge(birthDate);
   const statusLabel = online ? (String(member?.presence_device || "").toUpperCase() === "MOBILE" ? "Mobil online" : "Online") : "Offline";
-  const responsibilityLabel = isOperatorCard ? "Betreiber" : compactResponsibilityLabel(member?.directory_responsibility_label || (baseRole === "HEAD_ADMIN" ? "Hauptadmin" : baseRole === "ADMIN" || baseRole === "GLOBAL_ADMIN" ? "Global Admin" : ""));
+  const responsibilityLabel = isOperatorCard ? "Betreiber" : compactResponsibilityLabel(member?.directory_responsibility_label || (["HEAD_ADMIN","ADMIN","GLOBAL_ADMIN"].includes(baseRole) ? "Admin" : (presentation.key==="member"?"":presentation.label)));
 
   const openProfile = () => {
     if (!interactive) return;
@@ -69,6 +61,7 @@ export default function MemberCardView({ member, profile, friendships, onOpen, i
       className={`member-card ${presentation.key} role-theme-${presentation.theme} ${foundingFeatured ? "ec-founding-featured" : ""}`}
       data-member-id={member.id}
       data-base-role={baseRole}
+      data-operator={isOperatorCard ? "true" : "false"}
       data-home-region-id={member.home_region_id || ""}
       data-role-theme={presentation.theme}
       data-community-photographer={member?.is_community_photographer ? "true" : "false"}

@@ -61,21 +61,21 @@ function visible(target,field,isFriend){
 async function functionInfo(target){
   if(isOperatorProfile(target))return{label:"Betreiber",star:operatorStarSrc};
   const role=String(target.role||'MEMBER').toUpperCase();
-  if(role==='HEAD_ADMIN')return{label:'Hauptadmin',star:'/role-star-red.svg'};
-  if(role==='ADMIN'||role==='GLOBAL_ADMIN')return{label:'Global Admin',star:'/role-star-red.svg'};
+  if(role==='HEAD_ADMIN')return{label:'Hauptadmin',star:'/role-star-admin.svg'};
+  if(role==='ADMIN'||role==='GLOBAL_ADMIN')return{label:'Global Admin',star:'/role-star-admin.svg'};
 
   const {data}=await supabase.from('regional_admin_assignments').select('region_id,active').eq('user_id',target.id).eq('active',true);
   if(data?.length){
     const names=[...new Set(data.map(a=>regions.find(r=>r.id===a.region_id)?.name).filter(Boolean))];
-    return{label:`Regional Admin${names.length?` · ${names.join(', ')}`:''}`,star:'/role-star-red.svg'};
+    return{label:`Regional Admin${names.length?` · ${names.join(', ')}`:''}`,star:'/role-star-admin.svg'};
   }
 
   if(role==='MUNICIPALITY')return{
     label:target.role_display_label||'Gemeinde',
     star:target.role_star_url||'/role-star-green.svg'
   };
-  if(role==='SUPPORTER')return{label:'Supporter',star:'/supporter-star.svg'};
-  if(target.account_badge==='BUSINESS')return{label:'Unternehmenskonto',star:'/role-star-blue.svg'};
+  if(role==='SUPPORTER')return{label:'Community Plus',star:'/supporter-star.svg'};
+  if(target.account_badge==='BUSINESS')return{label:'Unternehmenskonto',star:'/role-star-business.svg'};
   return{label:'Mitglied',star:null};
 }
 function row(label,value){if(!value)return'';return `<div class="ec-mp-row"><span>${esc(label)}</span><strong>${esc(value)}</strong></div>`}
@@ -165,7 +165,7 @@ async function build(root){
       card.insertAdjacentHTML('afterbegin',coverMarkup(target));
     }
     const left=document.createElement('div');left.className='ec-mp-left';
-    const photoTheme=isOperatorProfile(target)||role.star==='/role-star-red.svg'?'admin':role.star==='/supporter-star.svg'?'supporter':role.star==='/role-star-blue.svg'?'business':'member';
+    const photoTheme=isOperatorProfile(target)||role.star==='/role-star-admin.svg'?'admin':role.star==='/supporter-star.svg'?'supporter':role.star==='/role-star-business.svg'?'business':'member';
     const photo=document.createElement('div');photo.className='ec-mp-photo';photo.dataset.roleTheme=photoTheme;if(avatar)photo.appendChild(avatar);left.appendChild(photo);
     const functionBox=document.createElement('div');functionBox.className='ec-mp-function';
     const roleMarkup=role.star?`<span class="ec-mp-function-role"><img class="ec-mp-role-star" src="${role.star}" alt="" aria-hidden="true"><strong>${esc(role.label)}</strong></span>`:`<span class="ec-mp-function-role"><strong>${esc(role.label)}</strong></span>`;

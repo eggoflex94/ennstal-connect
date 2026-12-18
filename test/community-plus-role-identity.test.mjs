@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { roleIdentity } from '../src/roleIdentity.js';
+import { OPERATOR_PROFILE_ID } from '../src/operator-identity.js';
+test('The operator retains the existing red star',()=>assert.equal(roleIdentity({id:OPERATOR_PROFILE_ID,role:'HEAD_ADMIN'}).icon,'/role-star-red.svg'));
+test('Ordinary admin has distinct star',()=>assert.equal(roleIdentity({role:'ADMIN'}).icon,'/role-star-admin.svg'));
+test('Legacy supporter enum maps to Community Plus',()=>assert.deepEqual([roleIdentity({role:'SUPPORTER'}).label,roleIdentity({role:'SUPPORTER'}).icon],['Community Plus','/supporter-star.svg']));
+test('Businesses and municipalities have distinct stars',()=>{assert.equal(roleIdentity({role:'MEMBER',account_badge:'BUSINESS'}).icon,'/role-star-business.svg');assert.equal(roleIdentity({role:'MUNICIPALITY'}).icon,'/role-star-green.svg')});
+test('Normal members have no star',()=>assert.equal(roleIdentity({role:'MEMBER'}).icon,null));
+test('No author is safe',()=>assert.equal(roleIdentity(null).icon,null));

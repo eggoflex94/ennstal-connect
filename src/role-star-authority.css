@@ -8,14 +8,14 @@
 }
 
 .ec-clean-profile-role strong > img,
-.ec-clean-profile-role img[src*="role-star-red.svg"],
+.ec-clean-profile-role img:is([src*="role-star-red.svg"],[src*="role-star-admin.svg"]),
 .ec-clean-profile-role img[src*="supporter-star.svg"],
-.ec-clean-profile-role img[src*="role-star-blue.svg"],
+.ec-clean-profile-role img:is([src*="role-star-blue.svg"],[src*="role-star-business.svg"]),
 .member-profile-hero .ec-role-star,
 .member-profile-hero .ec-inline-role-star,
-.member-profile-hero img[src*="role-star-red.svg"],
+.member-profile-hero img:is([src*="role-star-red.svg"],[src*="role-star-admin.svg"]),
 .member-profile-hero img[src*="supporter-star.svg"],
-.member-profile-hero img[src*="role-star-blue.svg"],
+.member-profile-hero img:is([src*="role-star-blue.svg"],[src*="role-star-business.svg"]),
 .ec-global-role-star,
 .ec-inline-role-star {
   display: inline-block !important;

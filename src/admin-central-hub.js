@@ -17,7 +17,7 @@ function roleName(role) {
   const value = String(role || '').toUpperCase();
   if (value === 'HEAD_ADMIN') return 'Hauptadmin';
   if (value === 'ADMIN') return 'Global Admin';
-  if (value === 'SUPPORTER') return 'Supporter';
+  if (value === 'SUPPORTER') return 'Community Plus';
   return 'Moderation';
 }
 

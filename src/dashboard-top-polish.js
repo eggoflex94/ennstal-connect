@@ -4,9 +4,9 @@ import { loadMemberScores } from './member-score.js';
 import { renderPurchasePointOverview, wirePointListTabs } from './purchase-point-history.js';
 import { isOperatorProfile, operatorStarSrc } from './operator-identity.js';
 
-const ADMIN_STAR='/role-star-red.svg';
+const ADMIN_STAR='/role-star-admin.svg';
 const SUPPORTER_STAR='/supporter-star.svg';
-const BUSINESS_STAR='/role-star-blue.svg';
+const BUSINESS_STAR='/role-star-business.svg';
 const MUNICIPALITY_STAR='/role-star-green.svg';
 const ONLINE_WINDOW_MS=5*60*1000;
 let state={profile:null,regions:[],regionalAdmins:[],friends:[],adminAlerts:0,municipalities:[]};
@@ -55,7 +55,7 @@ async function load(){
   }catch(error){console.warn('Dashboard-Zusatzdaten konnten nicht geladen werden:',error)}finally{loading=false}
 }
 
-function roleScope(){const region=activeRegion(),p=state.profile,base=role(p);if(base==='HEAD_ADMIN'||base==='ADMIN')return null;if(region&&isRegionalAdmin(p,region.id))return null;if(base==='SUPPORTER')return{label:'SUPPORTER',kind:'supporter'};return null}
+function roleScope(){const region=activeRegion(),p=state.profile,base=role(p);if(base==='HEAD_ADMIN'||base==='ADMIN')return null;if(region&&isRegionalAdmin(p,region.id))return null;if(base==='SUPPORTER')return{label:'COMMUNITY PLUS',kind:'supporter'};return null}
 function ensureRoleScope(dock){const head=dock.querySelector('.ec-dock-head');if(!head)return;let chip=head.querySelector('.ec-dashboard-role-scope');const scope=roleScope();if(!scope){chip?.remove();return}if(!chip){chip=document.createElement('div');chip.className='ec-dashboard-role-scope';head.appendChild(chip)}chip.className=`ec-dashboard-role-scope is-${scope.kind}`;if(chip.textContent!==scope.label)chip.textContent=scope.label}
 function ensureAdminLabel(dock){dock.querySelector('.ec-admin-tools-label')?.remove();dock.querySelectorAll('.ec-admin-visible-label').forEach(node=>node.remove())}
 function ensureAdminBadge(dock){const button=dock.querySelector('.ec-admin-icon-button[data-ec-page="admin"]');if(!button)return;let badge=button.querySelector('.ec-admin-alert-badge');if(!state.adminAlerts){badge?.remove();return}if(!badge){badge=document.createElement('em');badge.className='ec-admin-alert-badge';button.appendChild(badge)}const text=state.adminAlerts>99?'99+':String(state.adminAlerts);if(badge.textContent!==text)badge.textContent=text;button.title=`Admin-Zentrale · ${state.adminAlerts} offene Aufgabe${state.adminAlerts===1?'':'n'}`}

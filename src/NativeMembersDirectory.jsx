@@ -1,3 +1,4 @@
+import { roleIdentity } from './roleIdentity.js';
 import {directoryCardMember} from './memberCardPresentation.js';
 import { isOperatorProfile, operatorStarSrc } from './operator-identity.js';
 import { STYRIAN_DISTRICTS, publicDistrict } from "./regions.js";
@@ -152,7 +153,7 @@ export default function NativeMembersDirectory({ members = [], regions = [], act
   const isRegionalAdmin = member => regionalRole(member).assigned;
   const isRegionalAdminHere = member => regionalRole(member).here;
 
-  const roleStarSrc = (member) => isOperatorProfile(member) ? operatorStarSrc : isHeadAdmin(member) || isGlobalAdmin(member) ? "/role-star-red.svg" : isRegionalAdmin(member) ? regionalRole(member).star : normalized(member?.role) === "MUNICIPALITY" ? "/role-star-green.svg" : isBusiness(member) ? "/role-star-blue.svg" : normalized(member?.role) === "SUPPORTER" ? "/supporter-star.svg" : null;
+  const roleStarSrc = (member) => roleIdentity(member).icon;
 
   const openMember = (member) => {
     if (!member?.id) return;
@@ -189,7 +190,7 @@ export default function NativeMembersDirectory({ members = [], regions = [], act
       .filter((member) => {
         if (!q) return true;
         const region = regionById[member.home_region_id]?.name || "";
-        const roleWord = isHeadAdmin(member) || member?.is_primary_head_admin ? "hauptadmin hauptverantwortlicher alle regionen" : isGlobalAdmin(member) || isRegionalAdmin(member) ? "admin" : normalized(member?.role) === "MUNICIPALITY" ? "gemeinde" : isBusiness(member) ? "unternehmer" : normalized(member?.role) === "SUPPORTER" ? "supporter" : "mitglied";
+        const roleWord = isHeadAdmin(member) || member?.is_primary_head_admin ? "hauptadmin hauptverantwortlicher alle regionen" : isGlobalAdmin(member) || isRegionalAdmin(member) ? "admin" : normalized(member?.role) === "MUNICIPALITY" ? "gemeinde" : isBusiness(member) ? "unternehmer" : normalized(member?.role) === "SUPPORTER" ? "community plus supporter" : "mitglied";
         const interests = Array.isArray(member?.interests) ? member.interests.join(" ") : String(member?.interests || "");
         return [member.nickname, member.first_name, member.last_name, member.location, member.company_name, interests, region, roleWord].filter(Boolean).join(" ").toLowerCase().includes(q);
       })
@@ -276,7 +277,7 @@ export default function NativeMembersDirectory({ members = [], regions = [], act
         <option value="ALL">Alle Typen</option>
         <option value="MEMBER">Mitglieder</option>
         <option value="BUSINESS">Unternehmenskonten</option>
-        <option value="SUPPORTER">Supporter</option>
+        <option value="SUPPORTER">Community Plus</option>
         <option value="MUNICIPALITY">Gemeinden</option>
         <option value="ADMIN">Administration</option>
       </select>

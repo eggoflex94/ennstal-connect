@@ -9,7 +9,7 @@ const categoryIcons={ROLES:Users,POINTS:Coins,MODERATION:Gavel,SECURITY:ShieldCh
 const memberName=(member)=>member?.nickname||[member?.first_name,member?.last_name].filter(Boolean).join(" ")||"Mitglied";
 function Person({member,recordedRole,missing="Nicht mehr verfügbares Mitglied"}){
  const role=recordedRole||member?.role;
- const star=member&&isOperatorProfile(member)?operatorStarSrc:role==="HEAD_ADMIN"||role==="ADMIN"?"/role-star-red.svg":role==="SUPPORTER"?"/supporter-star.svg":role==="MUNICIPALITY"?"/role-star-green.svg":null;
+ const star=member&&isOperatorProfile(member)?operatorStarSrc:role==="HEAD_ADMIN"||role==="ADMIN"?"/role-star-admin.svg":role==="SUPPORTER"?"/supporter-star.svg":role==="MUNICIPALITY"?"/role-star-green.svg":null;
  return <span className="ec-audit-person">{star&&<img src={star} alt="" aria-hidden="true"/>}<span className="ec-audit-name">{member?memberName(member):missing}</span>{roleText(role)&&<span className="ec-audit-role">{roleText(role)}</span>}</span>;
 }
 function EntryCard({item}){

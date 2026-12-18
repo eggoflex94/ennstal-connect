@@ -153,7 +153,7 @@ function renderPage(state) {
         </section>
         <aside class="gfp-side">
           <section class="gfp-members"><div class="gfp-section-heading"><div><span class="gfp-kicker">MITGLIEDER</span><h2>${memberIds.length} Personen</h2></div></div>
-            <div>${memberIds.slice(0, 18).map((id) => { const member = profiles.get(id); return member ? `<div class="gfp-member"><img src="${esc(member.avatar_url || "/community-default-avatar.png")}" alt=""><span><strong>${esc(displayName(member))}</strong><small>${esc(member.role === "HEAD_ADMIN" ? "Hauptadmin" : member.role === "ADMIN" ? "Admin" : member.role === "SUPPORTER" ? "Supporter" : "Mitglied")}</small></span></div>` : ""; }).join("")}</div>
+            <div>${memberIds.slice(0, 18).map((id) => { const member = profiles.get(id); return member ? `<div class="gfp-member"><img src="${esc(member.avatar_url || "/community-default-avatar.png")}" alt=""><span><strong>${esc(displayName(member))}</strong><small>${esc(member.role === "HEAD_ADMIN" ? "Hauptadmin" : member.role === "ADMIN" ? "Admin" : member.role === "SUPPORTER" ? "Community Plus" : "Mitglied")}</small></span></div>` : ""; }).join("")}</div>
           </section>
         </aside>
       </div>

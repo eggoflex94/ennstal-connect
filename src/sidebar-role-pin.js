@@ -1,7 +1,7 @@
 import { supabase } from './supabaseClient';
 import { isOperatorProfile, operatorStarSrc } from './operator-identity.js';
 
-const STAR_BY_THEME={admin:'/role-star-red.svg',municipality:'/role-star-green.svg',supporter:'/supporter-star.svg',business:'/role-star-blue.svg'};
+const STAR_BY_THEME={admin:'/role-star-admin.svg',municipality:'/role-star-green.svg',supporter:'/supporter-star.svg',business:'/role-star-business.svg'};
 let state={userId:null,profile:null,regions:[],regionalAdmins:[]};
 let busy=false;
 

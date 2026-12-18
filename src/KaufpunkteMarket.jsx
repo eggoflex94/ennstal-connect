@@ -1,4 +1,4 @@
-import { isOperatorProfile, operatorStarSrc } from './operator-identity.js';
+import { roleIdentity } from './roleIdentity.js';
 import { prepareImageUpload } from './prepareImageUpload.js';
 import React,{useEffect,useState} from "react";
 import {supabase} from "./supabaseClient";
@@ -7,7 +7,8 @@ import "./kaufpunkte-market-modern.css";
 import SideboardBackgroundEditor from "./SideboardBackgroundEditor.jsx";
 import { SIDEBOARD_SKU } from "./sideboard-background.js";
 function ShopAuthorIdentity({author}) {
- return <div className="ec-shop-author-line">{isOperatorProfile(author)?<img className="ec-shop-role-star" alt="Betreiber" src={operatorStarSrc}/>:author?.role==="HEAD_ADMIN"?<img className="ec-shop-role-star" alt="Hauptadmin-Stern" src="/role-star-red.svg"/>:author?.role==="ADMIN"?<img className="ec-shop-role-star" alt="Admin-Stern" src="/role-star-blue.svg"/>:author?.role==="REGIONAL_ADMIN"?<img className="ec-shop-role-star" alt="Regionaladmin-Stern" src="/role-star-green.svg"/>:author?.role==="SUPPORTER"?<img className="ec-shop-role-star" alt="Supporter-Stern" src="/supporter-star.svg"/>:<span className="ec-shop-member-dot" aria-hidden="true">●</span>}<strong className="ec-shop-preview-nick">{author?.nickname||"Nicht zugeordnet"}</strong></div>;
+ const identity=roleIdentity(author);
+ return <div className="ec-shop-author-line">{identity.icon?<img className="ec-shop-role-star" alt={identity.label} title={identity.label} src={identity.icon}/>:<span className="ec-shop-member-dot" aria-hidden="true">●</span>}<strong className="ec-shop-preview-nick">{author?.nickname||"Nicht zugeordnet"}</strong></div>;
 }
 function ShopAuthorEditor({item,busy,setBusy,onSaved,onCancel}) {
  const [search,setSearch]=useState(""),[members,setMembers]=useState([]),[selected,setSelected]=useState(null);
@@ -16,7 +17,7 @@ function ShopAuthorEditor({item,busy,setBusy,onSaved,onCancel}) {
   let live=true;
   const timer=setTimeout(async()=>{
    try {
-    let query=supabase.from("profiles").select("id,nickname,role,is_primary_head_admin").eq("account_status","ACTIVE").not("nickname","is",null).neq("nickname","");
+    let query=supabase.from("profiles").select("id,nickname,role,is_primary_head_admin,account_badge,role_star_url,role_display_label,role_accent_color,supporter_until").eq("account_status","ACTIVE").not("nickname","is",null).neq("nickname","");
     if(search.trim())query=query.ilike("nickname","%"+search.trim().replace(/[\\%_]/g,"\\$&")+"%");
     const result=await query.order("nickname").order("id").limit(30);
     if(result.error)throw result.error;
@@ -33,7 +34,7 @@ function ShopAuthorEditor({item,busy,setBusy,onSaved,onCancel}) {
    const {data,error:saveError}=await supabase.rpc("kaufpunkte_set_author_by_id",{p_sku:item.sku,p_author_id:selected.id});
    if(saveError)throw saveError;
    if(!data||data.sku!==item.sku||!data.nickname)throw new Error("Keine Speicherbestätigung erhalten. Bitte erneut versuchen.");
-   onSaved(data);
+   onSaved({...selected,...data});
   }catch(err){setError(err?.message||"Autor konnte nicht gespeichert werden.");}
   finally{setSaving(false);setBusy(false);}
  }
@@ -66,7 +67,7 @@ export default function KaufpunkteMarket({user,profile,canManage=false}) {
  const weeklyPick=weeklyItems.length?weeklyItems[weekNumber%weeklyItems.length]:null;
  async function load(){if(!user)return;setLoading(true);try{const [result,scores]=await Promise.all([supabase.rpc("kaufpunkte_my_marketplace"),loadMemberScores([user.id])]);if(scores.has(String(user.id)))setScore(scores.get(String(user.id)));if(!result.error){setMarket(result.data);setError("");return;}const [catalog,account]=await Promise.all([supabase.from("kaufpunkte_catalog").select("sku,title,description,price,kind,active,image_url").eq("active",true).order("price"),supabase.from("profiles").select("points,purchase_points").eq("id",user.id).maybeSingle()]);if(catalog.error)throw result.error;setMarket(current=>({catalog:catalog.data||[],balance:account.data?.purchase_points??profile?.purchase_points??0,normal_points:account.data?.points??profile?.points??0,owned:current?.owned||[],wishlist:current?.wishlist||[],purchase_history:current?.purchase_history||[]}));setError("Die vollständigen Kontodaten konnten nicht geladen werden. Die Angebote werden angezeigt; bitte bei Problemen erneut laden.");}catch(err){setError(err?.message||"Marktplatz konnte nicht geladen werden.");}finally{setLoading(false);}}
  useEffect(()=>{void load();},[user?.id]);
- useEffect(()=>{if(!user)return;let live=true;supabase.rpc("kaufpunkte_catalog_authors").then(({data,error})=>{if(live&&!error)setAuthors(Object.fromEntries((data||[]).map(row=>[row.sku,row])));});return()=>{live=false;};},[user?.id,market?.catalog?.length]);
+ useEffect(()=>{if(!user)return;let live=true;supabase.rpc("kaufpunkte_catalog_authors_v2").then(({data,error})=>{if(live&&!error)setAuthors(Object.fromEntries((data||[]).map(row=>[row.sku,row])));});return()=>{live=false;};},[user?.id,market?.catalog?.length]);
  function authorSaved(author){setAuthors(current=>({...current,[author.sku]:author}));setAuthorNotice({sku:author.sku,nickname:author.nickname});setEditingSku(null);}
 
  async function buy(sku,title,price){if(!window.confirm(title+" für "+price+" [k] Kaufpunkte kaufen?"))return;setBusy(true);const {error}=await supabase.rpc("kaufpunkte_buy",{p_sku:sku});if(error)setError(error.message);else {await load();window.dispatchEvent(new CustomEvent("ec:points-updated"));}setBusy(false);}

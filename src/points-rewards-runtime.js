@@ -9,9 +9,10 @@ let loading = null;
 function starForRoleLabel(label = '', actor = null) {
   if (isOperatorProfile(actor) || String(label).toLowerCase().includes('betreiber')) return operatorStarSrc;
   const text = String(label).toLowerCase();
-  if (text.includes('betreiber') || text.includes('hauptadmin') || text.includes('regional admin') || text.includes('community admin') || text === 'admin') return '/role-star-red.svg';
-  if (text.includes('supporter')) return '/supporter-star.svg';
-  if (text.includes('unternehmenskonto') || text.includes('business')) return '/role-star-blue.svg';
+  if (text.includes('betreiber')) return '/role-star-red.svg';
+  if (text.includes('hauptadmin') || text.includes('community admin') || text === 'admin') return '/role-star-admin.svg';
+  if ((text.includes('supporter') || text.includes('community plus'))) return '/supporter-star.svg';
+  if (text.includes('unternehmenskonto') || text.includes('business')) return '/role-star-business.svg';
   return '';
 }
 

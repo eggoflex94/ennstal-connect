@@ -23,7 +23,7 @@ export function appendEditStamp(host,row) {
  const date=new Date(row.updated_at).toLocaleString('de-AT',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Vienna'});
  stamp.append(document.createTextNode(`Zuletzt bearbeitet am ${date} von `));
  const p=row.editor_profile||{};
- const img=document.createElement('img');img.src=p.is_primary_head_admin?'/role-star-red.svg':['HEAD_ADMIN','ADMIN'].includes(p.role)?'/role-star-red.svg':'/supporter-star.svg';img.alt=p.is_primary_head_admin?'Betreiber':'Rollenabzeichen';stamp.append(img,document.createTextNode(p.nickname||'Betreiber'));host.append(stamp);
+ const img=document.createElement('img');img.src=p.is_primary_head_admin?'/role-star-red.svg':['HEAD_ADMIN','ADMIN'].includes(p.role)?'/role-star-admin.svg':'/supporter-star.svg';img.alt=p.is_primary_head_admin?'Betreiber':'Rollenabzeichen';stamp.append(img,document.createTextNode(p.nickname||'Betreiber'));host.append(stamp);
 }
 
 export async function deletePageBlock(page,region,key,previous) {

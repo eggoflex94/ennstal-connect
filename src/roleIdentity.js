@@ -2,14 +2,14 @@ import { isOperatorProfile, operatorStarSrc } from './operator-identity.js';
 export const ROLE_ORDER = { HEAD_ADMIN: 1, ADMIN: 2, MUNICIPALITY: 3, SUPPORTER: 4, MEMBER: 5 };
 
 export function roleIdentity(profile = {}) {
+  profile = profile || {};
   const role = String(profile.role || "MEMBER").toUpperCase();
   const badge = String(profile.account_badge || "").toUpperCase();
   if (isOperatorProfile(profile)) return { key:"admin", label:"Betreiber", mark:"", icon:operatorStarSrc, color:"#ef4444" };
-  if (role === "HEAD_ADMIN") return { key:"head-admin", label:"Hauptadmin", mark:"", icon:"/role-star-red.svg", color:"#ef4444" };
-  if (role === "ADMIN") return { key:"admin", label:"Admin", mark:"", icon:"/role-star-red.svg", color:"#ef4444" };
-  if (role === "SUPPORTER") return { key:"supporter", label:"Supporter", mark:"", icon:"/supporter-star.svg", color:"#ffd400" };
+  if (["HEAD_ADMIN","ADMIN","GLOBAL_ADMIN"].includes(role)) return { key:"admin", label:"Admin", mark:"", icon:"/role-star-admin.svg", color:"#65a7ed" };
+  if (role === "SUPPORTER" || (role === "MEMBER" && !badge && profile.supporter_until && Date.parse(profile.supporter_until)>Date.now())) return { key:"supporter", label:"Community Plus", mark:"", icon:"/supporter-star.svg", color:"#bca3ed" };
   if (role === "MUNICIPALITY") { const identity={ key:"municipality", label:"Gemeinde", mark:"", icon:"/role-star-green.svg", color:"#20a866" }; identity.label=profile.role_display_label||identity.label; identity.icon=profile.role_star_url||identity.icon; identity.color=profile.role_accent_color||identity.color; return identity; }
-  if (badge === "BUSINESS" || badge.includes("UNTERNEHM")) return { key:"business", label:"Unternehmenskonto", mark:"", icon:"/role-star-blue.svg", color:"#45c7ff" };
+  if (badge === "BUSINESS" || badge.includes("UNTERNEHM")) return { key:"business", label:"Unternehmenskonto", mark:"", icon:"/role-star-business.svg", color:"#dfa470" };
   return { key:"member", label:"Mitglied", mark:"", icon:null, color:profile.nickname_color || "#f7fbff" };
 }
 export const roleClass=p=>roleIdentity(typeof p==="string"?{role:p}:p).key;

@@ -9,7 +9,7 @@ const unlockedCount=s=>{const h=hours(s);return LAYOUTS.filter(([,need])=>h>=nee
 const nextLayout=s=>{const h=hours(s);const next=LAYOUTS.find(([,need])=>h<need);return next?`${next[0]} ab ${next[1]} h`:'Alle Designs frei'};
 const inactivityLabel=date=>{if(!date)return'Noch keine Aktivität';const days=Math.max(0,Math.floor((Date.now()-new Date(date).getTime())/86400000));if(days===0)return'Heute aktiv';if(days===1)return'Seit 1 Tag inaktiv';return`Seit ${days} Tagen inaktiv`};
 const inactivityClass=date=>{if(!date)return'is-critical';const days=(Date.now()-new Date(date).getTime())/86400000;if(days>=30)return'is-critical';if(days>=14)return'is-warning';if(days>=7)return'is-watch';return'is-ok'};
-const roleStar=profile=>isOperatorProfile(profile)?operatorStarSrc:['HEAD_ADMIN','ADMIN'].includes(String(profile?.role||'').toUpperCase())?'/role-star-red.svg':String(profile?.role||'').toUpperCase()==='SUPPORTER'?'/supporter-star.svg':'';
+const roleStar=profile=>isOperatorProfile(profile)?operatorStarSrc:['HEAD_ADMIN','ADMIN'].includes(String(profile?.role||'').toUpperCase())?'/role-star-admin.svg':String(profile?.role||'').toUpperCase()==='SUPPORTER'?'/supporter-star.svg':'';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 async function getViewer(){

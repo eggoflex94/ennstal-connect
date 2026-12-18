@@ -92,7 +92,7 @@ async function reportReel(reelId){
   if(!currentUser)return;const reason=prompt('Warum möchtest du dieses Reel melden?');if(reason===null)return;if(reason.trim().length<3){alert('Bitte einen kurzen Grund angeben.');return;}const {error}=await supabase.from('community_reel_reports').upsert({reel_id:reelId,reporter_id:currentUser.id,reason:reason.trim(),status:'OPEN'},{onConflict:'reel_id,reporter_id'});alert(error?error.message:'Danke. Das Reel wurde zur Prüfung gemeldet.');
 }
 
-function roleStar(profile){if(isOperatorProfile(profile))return operatorStarSrc;const r=String(profile?.role||'').toUpperCase();if(['HEAD_ADMIN','ADMIN','GLOBAL_ADMIN','REGIONAL_ADMIN'].includes(r))return'/role-star-red.svg';if(r==='SUPPORTER')return'/supporter-star.svg';return'/role-star-member.svg';}
+function roleStar(profile){if(isOperatorProfile(profile))return operatorStarSrc;const r=String(profile?.role||'').toUpperCase();if(['HEAD_ADMIN','ADMIN','GLOBAL_ADMIN','REGIONAL_ADMIN'].includes(r))return'/role-star-admin.svg';if(r==='SUPPORTER')return'/supporter-star.svg';return'/role-star-member.svg';}
 
 function makeReelCard(reel,data){
   const author=data.profiles.get(reel.author_id)||{};const reelLikes=data.likes.filter(x=>x.reel_id===reel.id);const liked=reelLikes.some(x=>x.user_id===currentUser?.id);const comments=data.comments.filter(x=>x.reel_id===reel.id);

@@ -6,7 +6,7 @@ const ACTIONS={
  NOTIFICATION_CLEANUP:["Benachrichtigungen bereinigt","OTHER"],
  SYSTEM_DIAGNOSTICS:["Systemdiagnose ausgeführt","SECURITY"],
  ROLE_ASSIGNED:["Mitgliedsrolle vergeben","ROLES"],ROLE_REMOVED:["Mitgliedsrolle entfernt","ROLES"],ROLE_CHANGED:["Mitgliedsrolle geändert","ROLES"],SET_ROLE:["Mitgliedsrolle geändert","ROLES"],
- REGIONAL_ADMIN_ENTFERNT:["Regional-Admin-Rechte entfernt","ROLES"],REGIONAL_ADMIN_ZU_SUPPORTER:["Regional Admin zu Supporter zurückgestuft","ROLES"],GLOBAL_ADMIN_ZU_REGIONAL_ADMIN:["Global Admin zum Regional Admin zurückgestuft","ROLES"],
+ REGIONAL_ADMIN_ENTFERNT:["Regional-Admin-Rechte entfernt","ROLES"],REGIONAL_ADMIN_ZU_SUPPORTER:["Regional Admin zu Community Plus zurückgestuft","ROLES"],GLOBAL_ADMIN_ZU_REGIONAL_ADMIN:["Global Admin zum Regional Admin zurückgestuft","ROLES"],
  POINTS_AWARDED:["Punkte vergeben","POINTS"],SYSTEM_POINTS_AWARDED:["Automatische Aktivitätspunkte vergeben","POINTS"],COMMUNITY_PHOTOGRAPHER_ASSIGNED:["Community-Fotograf-Berechtigung geändert","ROLES"],
  KONTO_GESPERRT:["Mitglied gesperrt","MODERATION"],ACCOUNT_SUSPENDED:["Mitglied gesperrt","MODERATION"],KONTO_FREIGEGEBEN:["Mitglied freigeschaltet","MODERATION"],ADMIN_DENIED:["Admin-Aktion abgelehnt","SECURITY"]
 };
@@ -17,7 +17,7 @@ const AREAS={
 const FIELDS={role:"Rolle",account_status:"Kontostatus",status:"Status",account_badge:"Kontoart",is_verified:"Verifizierung",verification_required_at:"Verifizierungsanforderung",verification_due_at:"Verifizierungsfrist",verified_at:"Verifizierungszeitpunkt",avatar_url:"Profilbild",profile_background:"Titelbild",bio_image_url:"Über-mich-Bild",nickname:"Nickname",first_name:"Vorname",last_name:"Nachname",birth_date:"Geburtsdatum",gender:"Geschlecht",home_region_id:"Heimatregion",community_points:"Community-Punkte",purchase_points:"Kaufpunkte",points:"Punkte",is_read:"Lesestatus",is_suspended:"Kontosperre",suspended_at:"Sperrzeitpunkt",suspension_reason:"Sperrgrund",active:"Aktivstatus",permissions:"Berechtigungen",is_test_account:"Testkonto",last_seen:"Letzte Aktivität",last_seen_at:"Letzte Aktivität",last_active_at:"Letzte Aktivität",last_online_at:"Letzte Aktivität",online_seconds:"Onlinezeit",total_online_seconds:"Onlinezeit",is_online:"Onlinestatus"};
 const ROUTINE=new Set(["last_seen","last_seen_at","last_active_at","last_online_at","online_seconds","total_online_seconds","is_online"]);
 const unique=a=>[...new Set(a.filter(Boolean))];
-export const roleText=v=>({HEAD_ADMIN:"Hauptadmin",ADMIN:"Global Admin",SUPPORTER:"Supporter",MEMBER:"Mitglied",MUNICIPALITY:"Gemeinde",REGIONAL_ADMIN:"Regional Admin"})[String(v||"").toUpperCase()]||"";
+export const roleText=v=>({HEAD_ADMIN:"Hauptadmin",ADMIN:"Global Admin",SUPPORTER:"Community Plus",MEMBER:"Mitglied",MUNICIPALITY:"Gemeinde",REGIONAL_ADMIN:"Regional Admin"})[String(v||"").toUpperCase()]||"";
 export const statusText=v=>({ACTIVE:"Aktiv",SUSPENDED:"Gesperrt",PENDING:"Ausstehend",APPROVED:"Freigegeben",REJECTED:"Abgelehnt",RESOLVED:"Gelöst",OPEN:"Offen",CLOSED:"Geschlossen",DENIED:"Abgelehnt"})[String(v||"").toUpperCase()]||String(v||"");
 export const fieldLabel=f=>FIELDS[f]||null;
 const operationLabel=op=>({INSERT:"erstellt",UPDATE:"geändert",DELETE:"gelöscht"})[op]||"bearbeitet";

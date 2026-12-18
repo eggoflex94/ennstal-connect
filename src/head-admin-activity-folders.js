@@ -16,7 +16,7 @@ const roleLabel = (role) => {
   const value = String(role || '').toUpperCase();
   if (value === 'HEAD_ADMIN') return 'Head Admin';
   if (value === 'ADMIN') return 'Community Admin';
-  if (value === 'SUPPORTER') return 'Supporter';
+  if (value === 'SUPPORTER') return 'Community Plus';
   return value || 'Teammitglied';
 };
 
