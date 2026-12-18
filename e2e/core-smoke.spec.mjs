@@ -359,10 +359,43 @@ test("member core functions remain visible and navigable", async ({ page }) => {
   await expect(page.locator(".community-hub-grid")).toBeVisible();
 });
 
+
+async function assertNoGhostDockCells(page) {
+  const grid = page.locator(".ec-right-dock .ec-compact-menu-grid");
+  const notification = grid.locator('[data-ec-page="notifications"]');
+  await expect(notification).toBeVisible();
+  await expect.poll(async () => grid.evaluate(element => {
+    const visible = [...element.children].filter(child => {
+      const style = getComputedStyle(child);
+      return style.display !== "none" && style.visibility !== "hidden" &&
+        child.getBoundingClientRect().width > 0 && child.getBoundingClientRect().height > 0;
+    });
+    const first = visible.sort((a,b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0];
+    const unnamed = visible.filter(child => !child.textContent.trim() && !child.getAttribute("aria-label") && !child.getAttribute("title"));
+    return { first: first?.getAttribute("data-ec-page"), unnamed: unnamed.map(child => child.outerHTML.slice(0,200)) };
+  })).toEqual({ first: "notifications", unnamed: [] });
+  // Reproduce legacy placeholders and force a styled box on each one.
+  await grid.evaluate(element => {
+    for (const [id, attr] of [["ec-test-empty-cell", null], ["ec-test-hidden-cell", "hidden"], ["ec-test-aria-cell", "aria-hidden"]]) {
+      const ghost = document.createElement("button");
+      ghost.id = id;
+      ghost.className = "ec-compact-menu-item";
+      if (attr) { ghost.setAttribute(attr, attr === "hidden" ? "" : "true"); ghost.textContent = "Ausgeblendet"; }
+      element.prepend(ghost);
+    }
+  });
+  for (const id of ["ec-test-empty-cell", "ec-test-hidden-cell", "ec-test-aria-cell"]) {
+    await expect(grid.locator("#" + id)).toHaveCSS("display", "none");
+  }
+  await grid.evaluate(element => element.querySelectorAll('[id^="ec-test-"]').forEach(child => child.remove()));
+  await expect(notification).toBeVisible();
+}
+
 test("head admin keeps all admin entry points visible and usable", async ({ page }) => {
   await login(page, "HEAD_ADMIN");
 
   await openPersonalDock(page);
+  await assertNoGhostDockCells(page);
   const adminEntry = page.locator('.ec-right-dock [data-ec-admin-central-hub="1"]');
   await expect(adminEntry).toHaveCount(1);
   await expect(adminEntry).toBeVisible();
@@ -769,6 +802,7 @@ test("Alpine Standard keeps the real navigation in one readable row and existing
   await page.screenshot({ path: testInfo.outputPath("alpine-home.png"), animations: "disabled" });
   await page.screenshot({ path: testInfo.outputPath("alpine-home-full.png"), fullPage: true, animations: "disabled" });
   await openPersonalDock(page);
+  await assertNoGhostDockCells(page);
   await expect(page.locator(".ec-right-dock > .ec-dock-head")).toHaveCSS("background-image", /sideboard-mountain-sketch\.webp/);
   await page.screenshot({ path: testInfo.outputPath("alpine-dock.png"), animations: "disabled" });
   const dockAction = page.locator('.ec-right-dock [data-ec-page="profile"] .ec-compact-menu-label').first();
