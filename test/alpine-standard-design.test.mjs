@@ -29,3 +29,10 @@ test('Alpine Edition does not hide, reorder or disable existing actions', async 
   assert.match(css, /\.ec-compact-menu-item/);
   assert.match(css, /\.ec-sidebar-ads/);
 });
+
+
+test('existing release announcement retains its original stylesheet', async () => {
+  const main = await read('src/main.jsx');
+  assert.match(main, /import "\.\/today-updates-popup\.css";/);
+  assert.match(main, /import "\.\/today-updates-popup\.js";/);
+});

@@ -61,6 +61,7 @@ import "./community-engagement-upgrade.js";
 import "./forum-helpful.css";
 import "./forum-helpful.js";
 import "./event-editor-enhancement.js";
+import "./today-updates-popup.css";
 import "./today-updates-popup.js";
 import "./sidebar-friends-newsfeed.js";
 import "./clean-profile-runtime.js";

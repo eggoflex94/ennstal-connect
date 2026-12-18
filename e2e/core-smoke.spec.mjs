@@ -238,6 +238,13 @@ async function installSupabaseMock(page, role, options = {}) {
 
 async function login(page, role = "MEMBER", options = {}) {
   const mock = await installSupabaseMock(page, role, options);
+  // Ordinary navigation checks model a returning member who has acknowledged
+  // the existing release dialog. A dedicated test exercises the first visit.
+  if (!options.showReleasePopup) {
+    await page.addInitScript(({ memberId, releaseVersion }) => {
+      localStorage.setItem(`ec-release-seen:${memberId}:${releaseVersion}`, "1");
+    }, { memberId: MEMBER_ID, releaseVersion: "2026-09-10-community-update-v2" });
+  }
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Anmelden" })).toBeVisible();
   await page.locator('input[name="email"]').fill(role === "HEAD_ADMIN" ? "head-admin@example.test" : role === "ADMIN" ? "admin@example.test" : "member@example.test");
@@ -752,4 +759,17 @@ test("Alpine Standard keeps the real navigation in one readable row and existing
   await assertDockNavigationWorks(page, "Mein Profil");
   await assertTopNavigationWorks(page, "Startseite");
   await expect(page.locator(".app-recovery")).toHaveCount(0);
+});
+
+
+test("existing release announcement opens as a fixed dialog and remains dismissible", async ({ page }) => {
+  await login(page, "MEMBER", { showReleasePopup: true });
+  const dialog = page.getByRole("dialog", { name: "Neu bei Ennstal Connect" });
+  await expect(dialog).toBeVisible();
+  expect(await dialog.evaluate(element => getComputedStyle(element).position)).toBe("fixed");
+  await expect(dialog.getByText("Globale Suche", { exact: true })).toBeVisible();
+  await dialog.getByRole("button", { name: "Alles klar" }).click();
+  await expect(dialog).toHaveCount(0);
+  await assertTopNavigationWorks(page, "Mitglieder");
+  expect(await page.evaluate(({ memberId, releaseVersion }) => localStorage.getItem(`ec-release-seen:${memberId}:${releaseVersion}`), { memberId: MEMBER_ID, releaseVersion: "2026-09-10-community-update-v2" })).toBe("1");
 });
