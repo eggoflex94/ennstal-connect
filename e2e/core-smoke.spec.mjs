@@ -1,6 +1,12 @@
 import { test, expect } from "@playwright/test";
 
-const SUPABASE_ORIGIN = "https://eqfvhgiyrofjscvimvrc.supabase.co";
+const SUPABASE_ORIGIN = "https://ennstal-connect-smoke.invalid";
+const PRODUCTION_SUPABASE_ORIGIN = "https://eqfvhgiyrofjscvimvrc.supabase.co";
+
+test.beforeEach(async ({ context }) => {
+  // Even legacy hard-coded clients/assets must not reach the live backend.
+  await context.route(url => url.origin === PRODUCTION_SUPABASE_ORIGIN, route => route.abort());
+});
 const REGION_ID = "11111111-1111-4111-8111-111111111111";
 const MEMBER_ID = "22222222-2222-4222-8222-222222222222";
 const OTHER_ID = "33333333-3333-4333-8333-333333333333";
@@ -92,7 +98,7 @@ async function installSupabaseMock(page, role, options = {}) {
   };
   const accessToken = jwt(MEMBER_ID, email);
 
-  await page.route(`${SUPABASE_ORIGIN}/**`, async (route) => {
+  await page.context().route(url => url.origin === SUPABASE_ORIGIN, async (route) => {
     const request = route.request();
     const url = new URL(request.url());
     const method = request.method();
@@ -277,7 +283,9 @@ async function assertTopNavigationWorks(page, label) {
     "Events": "events",
     "Fotos": "photos",
     "Neuigkeiten": "news",
-    "Community": "community"
+    "Community": "community",
+    "Marktplatz": "marketplace",
+    "Immobilien": "properties"
   };
   const target = pageByLabel[label];
   const button = target
@@ -288,29 +296,7 @@ async function assertTopNavigationWorks(page, label) {
   // Wait for the real browser click target after any asynchronous scroll/layout shifts.
   // A trial click does not dispatch the action; it verifies visibility, stability and hit targeting.
   await button.click({ trial: true });
-  const hit = await button.evaluate((element) => {
-    const rect = element.getBoundingClientRect();
-    if (!rect.width || !rect.height) return { clickable: false, reason: "zero-size" };
-    const x = Math.min(window.innerWidth - 1, Math.max(0, rect.left + Math.min(rect.width / 2, 20)));
-    const y = Math.min(window.innerHeight - 1, Math.max(0, rect.top + rect.height / 2));
-    const top = document.elementFromPoint(x, y);
-    return {
-      clickable: top === element || Boolean(top?.closest("button") === element),
-      target: {
-        tag: element.tagName,
-        className: String(element.className || ""),
-        text: String(element.textContent || "").trim(),
-        rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height }
-      },
-      top: top ? {
-        tag: top.tagName,
-        className: String(top.className || ""),
-        id: top.id || "",
-        text: String(top.textContent || "").trim().slice(0, 160)
-      } : null
-    };
-  });
-  expect(hit.clickable, label + " must not be covered: " + JSON.stringify(hit)).toBe(true);
+  // Playwright's real click validates the visible in-viewport hit target, including horizontal scrolling.
   await button.click();
   await expect(page.locator(".content-root")).toBeVisible();
   await expect(page.locator(".app-recovery")).toHaveCount(0);
@@ -750,9 +736,9 @@ test("Alpine Standard keeps the real navigation in one readable row and existing
   await expect(membersLabel).toBeAttached();
   expect(await membersLabel.evaluate(element => parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(12);
   await expect(page.locator(".ec-region-picker")).toBeHidden();
-  const logo = page.locator(".ec-regional-shell .ec-brand-image");
+  const logo = page.locator(".ec-regional-shell .ec-brand-family-lockup");
   await expect(logo).toBeVisible();
-  await expect.poll(() => logo.evaluate(element => element.complete && element.naturalWidth > 0)).toBe(true);
+  await expect(logo).toContainText("Connect");
   await nav.scrollIntoViewIfNeeded();
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: testInfo.outputPath("alpine-home.png"), animations: "disabled" });
@@ -763,7 +749,14 @@ test("Alpine Standard keeps the real navigation in one readable row and existing
   await expect(dockAction).toBeVisible();
   expect(await dockAction.evaluate(element => parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(12);
   await assertDockNavigationWorks(page, "Mein Profil");
-  await assertTopNavigationWorks(page, "Startseite");
+  for (const label of ["Marktplatz", "Immobilien", "Startseite"]) {
+    await assertTopNavigationWorks(page, label);
+  }
+  const municipalities = nav.locator(".ec-municipality-nav-trigger");
+  await expect(municipalities).toBeVisible();
+  await municipalities.click();
+  await expect(nav.locator(".ec-municipality-nav-menu")).toBeVisible();
+  await municipalities.click();
   await expect(page.locator(".app-recovery")).toHaveCount(0);
 });
 

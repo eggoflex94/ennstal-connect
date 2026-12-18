@@ -11,6 +11,8 @@ export default defineConfig({
     : "list",
   use: {
     baseURL: "http://127.0.0.1:4173",
+    // Route interception must never be bypassed by an installed service worker.
+    serviceWorkers: "block",
     viewport: { width: 1600, height: 1000 },
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
@@ -45,9 +47,14 @@ export default defineConfig({
     }
   ],
   webServer: {
-    command: "npm run build && npm run preview -- --host 127.0.0.1",
+    // Build an isolated browser-test bundle. The verified production dist stays untouched.
+    command: "npm run build -- --outDir dist-smoke && npm run preview -- --host 127.0.0.1 --outDir dist-smoke",
+    env: {
+      VITE_SUPABASE_URL: "https://ennstal-connect-smoke.invalid",
+      VITE_SUPABASE_ANON_KEY: "test-only-not-a-real-key"
+    },
     url: "http://127.0.0.1:4173",
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     timeout: 120_000
   }
 });
