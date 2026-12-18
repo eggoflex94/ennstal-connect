@@ -1,3 +1,4 @@
+import { roleStarDisplaySrc } from './roleIdentity.js';
 import { isOperatorProfile, operatorStarSrc } from './operator-identity.js';
 import { supabase } from './supabaseClient';
 
@@ -165,10 +166,10 @@ async function build(root){
       card.insertAdjacentHTML('afterbegin',coverMarkup(target));
     }
     const left=document.createElement('div');left.className='ec-mp-left';
-    const photoTheme=isOperatorProfile(target)||role.star==='/role-star-admin.svg'?'admin':role.star==='/supporter-star.svg'?'supporter':role.star==='/role-star-business.svg'?'business':'member';
-    const photo=document.createElement('div');photo.className='ec-mp-photo';photo.dataset.roleTheme=photoTheme;if(avatar)photo.appendChild(avatar);left.appendChild(photo);
+    const photoTheme=isOperatorProfile(target)||role.star==='/role-star-admin.svg'?'admin':role.star==='/supporter-star.svg'?'supporter':role.star==='/role-star-business.svg'?'business':String(target.role).toUpperCase()==='MUNICIPALITY'?'municipality':'member';
+    const photo=document.createElement('div');photo.className='ec-mp-photo';photo.dataset.roleTheme=photoTheme;photo.dataset.operator=String(isOperatorProfile(target));if(avatar)photo.appendChild(avatar);left.appendChild(photo);
     const functionBox=document.createElement('div');functionBox.className='ec-mp-function';
-    const roleMarkup=role.star?`<span class="ec-mp-function-role"><img class="ec-mp-role-star" src="${role.star}" alt="" aria-hidden="true"><strong>${esc(role.label)}</strong></span>`:`<span class="ec-mp-function-role"><strong>${esc(role.label)}</strong></span>`;
+    const roleMarkup=role.star?`<span class="ec-mp-function-role"><img class="ec-mp-role-star" src="${roleStarDisplaySrc(role.star)}" alt="" aria-hidden="true"><strong>${esc(role.label)}</strong></span>`:`<span class="ec-mp-function-role"><strong>${esc(role.label)}</strong></span>`;
     const photographerRegionNames=photographer.regionIds.map(id=>regions.find(r=>r.id===id)?.name).filter(Boolean);
     const photographerScope=photographer.global
       ? 'Alle Regionen'

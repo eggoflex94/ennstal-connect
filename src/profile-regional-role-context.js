@@ -1,3 +1,4 @@
+import { roleStarDisplaySrc } from './roleIdentity.js';
 import { isOperatorProfile, operatorStarSrc } from './operator-identity.js';
 import { supabase } from './supabaseClient';
 import './profile-legacy-cleanup.css';
@@ -39,7 +40,7 @@ function setFunctionPresentation(box, label, star) {
   if (star) {
     const img = document.createElement('img');
     img.className = 'ec-mp-role-star';
-    img.src = star;
+    img.src = roleStarDisplaySrc(star);
     img.alt = '';
     img.setAttribute('aria-hidden', 'true');
     role.appendChild(img);

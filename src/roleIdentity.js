@@ -29,7 +29,7 @@ function eagerImage(src,alt,title,className){
 }
 export function makeRoleIcon(profile,size="normal"){
   const ident=roleIdentity(profile); if(!ident.icon)return null;
-  return eagerImage(ident.icon,ident.label,ident.label,`ec-role-star ec-role-star-${size}`);
+  return eagerImage(roleStarDisplaySrc(ident.icon),ident.label,ident.label,`ec-role-star ec-role-star-${size}`);
 }
 export function makeVerifiedBadge(profile,size="small"){
   if(!verifiedState(profile))return null;
@@ -37,4 +37,9 @@ export function makeVerifiedBadge(profile,size="small"){
 }
 export function makeFriendBadge(size="normal"){
   return eagerImage("/badge-friendship.png","Befreundet","Befreundet",`ec-status-badge ec-status-badge-${size}`);
+}
+
+// Distinct URL so clients never reuse the previous gold supporter artwork.
+export function roleStarDisplaySrc(src) {
+  return src === "/supporter-star.svg" ? "/supporter-star.svg?v=20261219-violet" : src;
 }

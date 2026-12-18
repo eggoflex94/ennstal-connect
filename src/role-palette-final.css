@@ -44,3 +44,12 @@ img:is([src*="role-star-admin.svg"],[src*="role-star-business.svg"],[src*="suppo
 .ec-rf-person:has(img[src*="role-star-admin.svg"]),.ec-dock-detail-row:has(img[src*="role-star-admin.svg"]){border-color:#65a7ed!important}
 .ec-rf-person:has(img[src*="supporter-star.svg"]),.ec-dock-detail-row:has(img[src*="supporter-star.svg"]){border-color:#c8b3f2!important}
 .ec-rf-person:has(img[src*="role-star-business.svg"]),.ec-dock-detail-row:has(img[src*="role-star-business.svg"]){border-color:#e1ac79!important}
+
+/* Match the more specific legacy directory rules on desktop and hover previews. */
+:is(.modern-main,.ec-member-hover-preview) article.member-card[data-role-theme="supporter"],
+:is(.modern-main,.ec-member-hover-preview) article.member-card[data-role-theme="business"]{
+  border-color:var(--ec-card-border)!important;
+  outline-color:var(--ec-card-border)!important;
+}
+article.member-card[data-role-theme="supporter"][data-role-frame],
+article.member-card[data-role-theme="business"][data-role-frame]{outline-color:var(--ec-card-border)!important}

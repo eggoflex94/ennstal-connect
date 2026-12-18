@@ -1,3 +1,4 @@
+import { roleIdentity, roleStarDisplaySrc } from './roleIdentity.js';
 import { isOperatorProfile, operatorStarSrc } from './operator-identity.js';
 import { supabase } from "./supabaseClient";
 import "./profile-preview-parity.css";
@@ -41,6 +42,7 @@ function roleInfo(profile) {
   const role = String(profile?.role || "MEMBER").toUpperCase();
   if (role === "HEAD_ADMIN") return { label: "Hauptadmin", star: "/role-star-admin.svg" };
   if (role === "ADMIN") return { label: "Global Admin", star: "/role-star-admin.svg" };
+  if (role === "MUNICIPALITY") return { label: "Gemeinde", star: "/role-star-green.svg" };
   if (role === "SUPPORTER") return { label: "Community Plus", star: "/supporter-star.svg" };
   if (profile?.account_badge === "BUSINESS") return { label: "Unternehmenskonto", star: "/role-star-business.svg" };
   return { label: "Mitglied", star: "" };
@@ -166,12 +168,14 @@ async function buildExactPreview(page) {
     left.className = "ec-mp-left";
     const photo = document.createElement("div");
     photo.className = "ec-mp-photo";
+    photo.dataset.roleTheme = roleIdentity(profile).key;
+    photo.dataset.operator = String(isOperatorProfile(profile));
     if (avatar) photo.appendChild(avatar);
     left.appendChild(photo);
 
     const functionBox = document.createElement("div");
     functionBox.className = "ec-mp-function";
-    functionBox.innerHTML = `<span>Funktion</span><span class="ec-mp-function-role">${role.star ? `<img class="ec-mp-role-star" src="${role.star}" alt="" aria-hidden="true">` : ""}<strong>${esc(role.label)}</strong></span>`;
+    functionBox.innerHTML = `<span>Funktion</span><span class="ec-mp-function-role">${role.star ? `<img class="ec-mp-role-star" src="${roleStarDisplaySrc(role.star)}" alt="" aria-hidden="true">` : ""}<strong>${esc(role.label)}</strong></span>`;
     left.appendChild(functionBox);
 
     const data = document.createElement("div");

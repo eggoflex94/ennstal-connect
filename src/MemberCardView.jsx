@@ -2,7 +2,7 @@ import { isOperatorProfile, operatorStarSrc } from './operator-identity.js';
 import { roleIdentity } from './roleIdentity.js';
 import { publicImageVariant } from './imageDelivery.js';
 const DEFAULT_AVATAR = "/community-default-avatar-fast.svg";
-const ROLE_STAR_VERSION = "20260922a";
+const ROLE_STAR_VERSION = "20261219-violet";
 const roleStarAsset = (path) => `${path}?v=${ROLE_STAR_VERSION}`;
 
 function getAge(date) {
