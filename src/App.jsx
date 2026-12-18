@@ -3335,7 +3335,7 @@ function LegalPage({ type }) {
     {privacy ? <>
       <p className="legal-notice">Stand: 5. September 2026 · Diese Datenschutzerklärung gilt für Ennstal Connect und richtet sich nach der Datenschutz-Grundverordnung (DSGVO) sowie dem österreichischen Datenschutzgesetz (DSG).</p>
       <h2>1. Verantwortlicher</h2>
-      <p>Verantwortlicher Betreiber: Marco Egger, Ennstal Connect<br/>Waidbachstraße 2, 8700 Leoben, Österreich<br/>E-Mail: ennstal.connect@gmx.at</p>
+      <p>Verantwortlicher Betreiber: Marco Egger, Ennstal Connect<br/>Obere Dorfstraße 35, 8713 St. Stefan ob Leoben, Österreich<br/>E-Mail: ennstal.connect@gmx.at</p>
       <h2>2. Welche Daten verarbeitet werden</h2>
       <p>Verarbeitet werden jene Daten, die für den Betrieb der Community erforderlich sind. Dazu gehören insbesondere Registrierungs- und Kontaktdaten, Profildaten, Geburtsdatum, freiwillige Profilangaben, Profil- und Hintergrundbilder, Beiträge, Kommentare, Gruppen, Veranstaltungen, Freundschaften, private Nachrichten, hochgeladene Medien, Moderations- und Sicherheitsdaten, Online-Status, Geräteart sowie technische Protokolldaten.</p>
       <h2>3. Zwecke und Rechtsgrundlagen</h2>
@@ -3359,7 +3359,7 @@ function LegalPage({ type }) {
       <p>Diese Datenschutzerklärung kann angepasst werden, wenn sich Funktionen, eingesetzte Dienste oder rechtliche Anforderungen ändern. Die jeweils aktuelle Fassung wird auf Ennstal Connect veröffentlicht.</p>
     </> : <>
       <p><strong>Ennstal Connect</strong></p>
-      <p>Verantwortlicher Betreiber: Marco Egger<br/>Waidbachstraße 2<br/>8700 Leoben, Österreich<br/>E-Mail: ennstal.connect@gmx.at</p>
+      <p>Verantwortlicher Betreiber: Marco Egger<br/>Obere Dorfstraße 35<br/>8713 St. Stefan ob Leoben, Österreich<br/>E-Mail: ennstal.connect@gmx.at</p>
       <h2>Zweck und anwendbares Recht</h2>
       <p>Ennstal Connect ist eine regionale Community für Vernetzung, Kommunikation und Austausch im Ennstal und Umgebung. Es gilt österreichisches Recht unter Beachtung des zwingend anwendbaren Rechts der Europäischen Union, insbesondere der DSGVO und des Digital Services Act.</p>
       <h2>Privater und unentgeltlicher Betrieb</h2>

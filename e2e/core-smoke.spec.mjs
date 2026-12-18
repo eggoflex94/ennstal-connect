@@ -507,6 +507,10 @@ test("legal and rules pages remain visible from the footer", async ({ page }) =>
     await expect(button).toBeVisible();
     await button.click();
     await expect(page.locator(".content-root")).toBeVisible();
+    if (label !== "Community-Regeln") {
+      await expect(page.getByText("Obere Dorfstraße 35", { exact: false }).first()).toBeVisible();
+      await expect(page.getByText("8713 St. Stefan ob Leoben", { exact: false }).first()).toBeVisible();
+    }
     await expect(page.locator(".app-recovery")).toHaveCount(0);
   }
 });
@@ -747,6 +751,7 @@ test("Alpine Standard keeps the real navigation in one readable row and existing
   await page.screenshot({ path: testInfo.outputPath("alpine-home.png"), animations: "disabled" });
   await page.screenshot({ path: testInfo.outputPath("alpine-home-full.png"), fullPage: true, animations: "disabled" });
   await openPersonalDock(page);
+  await expect(page.locator(".ec-right-dock > .ec-dock-head")).toHaveCSS("background-image", /hero\.jpg/);
   await page.screenshot({ path: testInfo.outputPath("alpine-dock.png"), animations: "disabled" });
   const dockAction = page.locator('.ec-right-dock [data-ec-page="profile"] .ec-compact-menu-label').first();
   await expect(dockAction).toBeVisible();
