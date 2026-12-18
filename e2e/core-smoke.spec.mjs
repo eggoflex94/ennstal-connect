@@ -750,7 +750,13 @@ test("Alpine Standard keeps the real navigation in one readable row and existing
   await expect(membersLabel).toBeAttached();
   expect(await membersLabel.evaluate(element => parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(12);
   await expect(page.locator(".ec-region-picker")).toBeHidden();
-  await page.screenshot({ path: testInfo.outputPath("alpine-home.png"), fullPage: true, animations: "disabled" });
+  const logo = page.locator(".ec-regional-shell .ec-brand-image");
+  await expect(logo).toBeVisible();
+  await expect.poll(() => logo.evaluate(element => element.complete && element.naturalWidth > 0)).toBe(true);
+  await nav.scrollIntoViewIfNeeded();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: testInfo.outputPath("alpine-home.png"), animations: "disabled" });
+  await page.screenshot({ path: testInfo.outputPath("alpine-home-full.png"), fullPage: true, animations: "disabled" });
   await openPersonalDock(page);
   await page.screenshot({ path: testInfo.outputPath("alpine-dock.png"), animations: "disabled" });
   const dockAction = page.locator('.ec-right-dock [data-ec-page="profile"] .ec-compact-menu-label').first();

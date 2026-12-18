@@ -56,8 +56,8 @@ html[data-ec-theme="standard"] .app.layout-standard {
 }
 html[data-ec-theme="standard"] .app.layout-standard .modern-main {
   background-color: #edf2ed !important;
-  background-image: linear-gradient(180deg, rgba(237,242,237,.89) 0%, #edf2ed 100%), url('/hero.jpg') !important;
-  background-size: 100% 720px, 100% auto !important;
+  background-image: linear-gradient(180deg, rgba(237,242,237,.89) 0%, #edf2ed 820px), url('/hero.jpg') !important;
+  background-size: 100% 100%, 100% auto !important;
   background-position: center top !important;
   background-repeat: no-repeat !important;
   background-attachment: scroll !important;
@@ -215,6 +215,12 @@ html[data-ec-theme="standard"] .app.layout-standard .ec-hm-modern .ec-magazine-h
   border-radius: 20px !important;
   box-shadow: 0 9px 28px rgba(24,62,54,.16) !important;
 }
+/* Purely visual fallback when no individually configured cover image is present. */
+html[data-ec-theme="standard"] .app.layout-standard .ec-hm-modern .ec-magazine-hero:not(:has(>img)) {
+  background-image: linear-gradient(90deg, rgba(10,32,28,.91), rgba(12,40,33,.73) 37%, rgba(16,43,33,.22) 78%), url('/hero.jpg') !important;
+  background-size: cover !important;
+  background-position: center center !important;
+}
 html[data-ec-theme="standard"] .app.layout-standard .ec-hm-modern .ec-magazine-hero:has(>img)::before {
   background: linear-gradient(90deg, rgba(10,32,28,.91), rgba(12,40,33,.73) 37%, rgba(16,43,33,.32) 73%, rgba(16,43,33,.08)), linear-gradient(0deg,#11362c44,transparent 70%) !important;
 }
@@ -307,8 +313,18 @@ html[data-ec-theme="standard"] .app.layout-standard .ec-hm-modern .ec-magazine-e
   font-size: 14px !important;
 }
 @media (max-width: 680px) {
+  html[data-ec-theme="standard"] .app.layout-standard .ec-hm-modern .ec-hm-shortcut-grid > button {
+    gap: 7px !important;
+    padding-inline: 8px !important;
+  }
+  html[data-ec-theme="standard"] .app.layout-standard .ec-hm-modern .ec-hm-shortcut-grid .ec-hm-link-icon {
+    width: 30px !important;
+    height: 30px !important;
+  }
   html[data-ec-theme="standard"] .app.layout-standard .ec-hm-modern .ec-hm-shortcut-grid strong {
-    font-size: 13px !important;
+    font-size: 12px !important;
+    overflow-wrap: normal !important;
+    hyphens: auto !important;
   }
   html[data-ec-theme="standard"] .app.layout-standard .ec-hm-modern .ec-hm-pulse-grid span {
     font-size: 12px !important;
@@ -342,6 +358,8 @@ html[data-ec-theme="standard"] body .ec-right-dock.ec-compact-personal-dock > .e
   color: #fff !important;
   font-size: 17px !important;
   line-height: 1.25 !important;
+  min-width: 0 !important;
+  white-space: normal !important;
   overflow-wrap: anywhere !important;
 }
 html[data-ec-theme="standard"] body .ec-right-dock.ec-compact-personal-dock > .ec-dock-head > .ec-dock-role-line {
@@ -464,7 +482,7 @@ html[data-ec-theme="standard"] body .ec-right-dock.ec-compact-personal-dock .ec-
 html[data-ec-theme="standard"] .auth-page {
   background-color: #edf2ed !important;
   background-image: linear-gradient(180deg,#edf2edea,#edf2ed 650px),url('/hero.jpg') !important;
-  background-size: 100% 750px, 100% auto !important;
+  background-size: 100% 100%, 100% auto !important;
   background-position: center top !important;
   background-repeat: no-repeat !important;
   color: var(--ec-alpine-ink) !important;
