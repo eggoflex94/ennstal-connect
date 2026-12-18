@@ -1,0 +1,13 @@
+.ec-sideboard-editor{display:grid;gap:10px;padding:12px;border:1px solid #d5e1d7;border-radius:12px;margin:12px 0 0;background:#f9fbf8;color:#183e36;min-width:0}
+.ec-sideboard-editor h3,.ec-sideboard-editor p{margin:0;color:#183e36;line-height:1.45}
+.ec-sideboard-editor p{font-size:13px}
+.ec-sideboard-preview{display:grid;gap:8px;align-content:center;min-height:145px;background:#f8f6ef url('/sideboard-mountain-sketch.webp') center / cover no-repeat;border:1px solid #d8e2d8;border-radius:10px;padding:12px}
+.ec-sideboard-preview strong,.ec-sideboard-preview span{background:rgba(255,255,255,.84);border-radius:8px;padding:8px;color:#183e36}
+.ec-sideboard-preview span{font-size:13px}
+.ec-sideboard-upload,.ec-sideboard-range{display:grid;gap:5px;font-size:13px;font-weight:650;min-width:0}
+.ec-sideboard-upload input{width:100%;max-width:100%;font-size:13px}
+.ec-sideboard-check{display:flex;align-items:center;gap:7px;font-size:13px}
+.ec-sideboard-check input{width:18px;height:18px;flex:0 0 18px}
+.ec-sideboard-range{grid-template-columns:1fr auto}
+.ec-sideboard-range input{grid-column:1/-1;width:100%;accent-color:#31594d}
+.ec-sideboard-range output{color:#31594d}
