@@ -34,9 +34,13 @@ html[data-ec-theme="standard"] {
   --ec-topbar-accent-strong: var(--ec-alpine-orange);
   --ec-topbar-soft: var(--ec-alpine-orange-soft);
   --ec-logo-panel: #fff;
-  --ec-logo-region: #f04c19;
-  --ec-logo-connect: #ff7c0a;
-  --ec-logo-tagline: #334556;
+  --ec-logo-region: #183e36;
+  --ec-logo-connect: #47745b;
+  --ec-logo-mark-1: #547d65;
+  --ec-logo-mark-2: #183e36;
+  --ec-logo-mark-border: #183e36;
+  --ec-logo-star: #fff;
+  --ec-logo-tagline: #4e625a;
 }
 html[data-ec-theme="standard"] body {
   background: #edf2ed !important;
@@ -67,7 +71,7 @@ html[data-ec-theme="standard"] .app.layout-standard .modern-main::before {
   background: transparent !important;
 }
 
-/* Original brand artwork: only the enclosing surface changes. */
+/* Original brand lockup and star, recolored exclusively for Alpine Standard. */
 html[data-ec-theme="standard"] body .ec-regional-shell .ec-brand-masthead {
   background: linear-gradient(110deg, #fff, #f8faf6) !important;
   border-bottom-color: var(--ec-alpine-line) !important;
@@ -80,10 +84,10 @@ html[data-ec-theme="standard"] body .ec-regional-shell .ec-brand-logo {
   border-radius: 12px !important;
 }
 html[data-ec-theme="standard"] .ec-regional-shell .ec-brand-family-region {
-  color: #f04c19 !important;
+  color: var(--ec-logo-region) !important;
 }
 html[data-ec-theme="standard"] .ec-regional-shell .ec-brand-family-connect {
-  color: #ff7c0a !important;
+  color: var(--ec-logo-connect) !important;
 }
 html[data-ec-theme="standard"] body .ec-regional-shell .ec-brand-claim {
   color: var(--ec-alpine-muted) !important;
@@ -510,4 +514,166 @@ html[data-ec-theme="standard"] .auth-page :is(.auth-box,.ec-auth-brand-shell,.ec
 html[data-ec-theme="standard"] .auth-page :is(.primary-button,.ec-auth-benefits-cta) {
   background: var(--ec-alpine-orange) !important;
   color: #fff !important;
+}
+
+
+/* Compact Alpine sideboard: keep the actual drawer and disclosure logic,
+   but replace the tall tile stack with a flat, icon-and-label action grid. */
+html[data-ec-theme="standard"] body .ec-right-dock.ec-compact-personal-dock {
+  padding: 9px !important;
+  gap: 5px !important;
+  border-radius: 14px !important;
+  box-shadow: 0 4px 18px rgba(24,62,54,.08) !important;
+}
+html[data-ec-theme="standard"] body .ec-right-dock.ec-compact-personal-dock > .ec-dock-head {
+  background: linear-gradient(115deg,#183e36,#31594d) !important;
+  padding: 10px !important;
+  grid-template-columns: 38px minmax(0,1fr) !important;
+  gap: 3px 8px !important;
+  margin-bottom: 0 !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+}
+html[data-ec-theme="standard"] body .ec-right-dock.ec-compact-personal-dock > .ec-dock-head > .ec-dock-head-avatar {
+  width: 38px !important;
+  min-width: 38px !important;
+  height: 38px !important;
+  border-radius: 9px !important;
+}
+html[data-ec-theme="standard"] body .ec-right-dock.ec-compact-personal-dock > .ec-dock-head > strong {
+  font-size: 15px !important;
+}
+html[data-ec-theme="standard"] body .ec-right-dock.ec-compact-personal-dock > .ec-dock-head > .ec-dock-role-line {
+  color: #e4eee2 !important;
+  font-size: 11px !important;
+}
+html[data-ec-theme="standard"] body .ec-right-dock.ec-compact-personal-dock .ec-top-points-wallet {
+  margin: 3px 0 !important;
+  padding: 6px 7px !important;
+  border-radius: 8px !important;
+}
+html[data-ec-theme="standard"] body .ec-right-dock.ec-compact-personal-dock .ec-top-points-wallet :is(.ec-wallet-points strong,.ec-wallet-buy) {
+  font-size: 14px !important;
+}
+html[data-ec-theme="standard"] body .ec-right-dock.ec-compact-personal-dock > :is(.ec-dock-quick-label,.ec-dock-section-label) {
+  margin: 7px 2px 3px !important;
+  padding: 0 !important;
+  font-size: 11px !important;
+  letter-spacing: .045em !important;
+}
+html[data-ec-theme="standard"] body .ec-right-dock.ec-compact-personal-dock > .ec-compact-menu-grid {
+  background: transparent !important;
+  border: 0 !important;
+  padding: 0 !important;
+  gap: 4px !important;
+}
+html[data-ec-theme="standard"] body .ec-right-dock.ec-compact-personal-dock > .ec-compact-menu-grid > .ec-compact-menu-item {
+  grid-template-columns: 18px minmax(0,1fr) !important;
+  grid-template-rows: auto !important;
+  place-items: center start !important;
+  gap: 5px !important;
+  padding: 6px !important;
+  min-height: 44px !important;
+  background: #f5f8f4 !important;
+  border: 1px solid transparent !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+  transform: none !important;
+  color: var(--ec-alpine-forest) !important;
+}
+html[data-ec-theme="standard"] body .ec-right-dock.ec-compact-personal-dock > .ec-compact-menu-grid > .ec-compact-menu-item > .ec-compact-menu-icon {
+  width: 18px !important;
+  height: 18px !important;
+  min-width: 18px !important;
+  color: inherit !important;
+}
+html[data-ec-theme="standard"] body .ec-right-dock.ec-compact-personal-dock > .ec-compact-menu-grid > .ec-compact-menu-item > .ec-compact-menu-icon :is(svg,img) {
+  width: 18px !important;
+  height: 18px !important;
+}
+html[data-ec-theme="standard"] body .ec-right-dock.ec-compact-personal-dock > .ec-compact-menu-grid > .ec-compact-menu-item > .ec-compact-menu-label {
+  min-height: 0 !important;
+  font-size: 12px !important;
+  line-height: 1.3 !important;
+  font-weight: 650 !important;
+  justify-content: flex-start !important;
+  text-align: left !important;
+  overflow-wrap: break-word !important;
+}
+html[data-ec-theme="standard"] body .ec-right-dock.ec-compact-personal-dock > .ec-compact-menu-grid > [data-ec-page="notifications"] {
+  background: #e9f1e8 !important;
+  border-color: #d7e4d7 !important;
+  padding-right: 28px !important;
+}
+html[data-ec-theme="standard"] body .ec-right-dock.ec-compact-personal-dock > .ec-compact-menu-grid > [data-ec-admin-central-hub="1"] {
+  background: #e1ece1 !important;
+  border-color: #ccdccc !important;
+  margin-top: 3px !important;
+}
+html[data-ec-theme="standard"] body .ec-right-dock.ec-compact-personal-dock > .ec-compact-menu-grid > .ec-compact-menu-item:is(:hover,:focus-visible,.is-active,[aria-current="page"]) {
+  background: #e3eee2 !important;
+  border-color: #adc8af !important;
+}
+html[data-ec-theme="standard"] body .ec-right-dock.ec-compact-personal-dock .ec-dock-admin-toggle {
+  min-height: 40px !important;
+  padding: 6px 8px !important;
+  border-radius: 8px !important;
+}
+html[data-ec-theme="standard"] body .ec-right-dock.ec-compact-personal-dock .ec-dock-admin-toggle span {
+  font-size: 12px !important;
+}
+html[data-ec-theme="standard"] body .ec-right-dock.ec-compact-personal-dock > .ec-online-friends-panel {
+  margin: 5px 0 0 !important;
+  padding: 8px !important;
+  border-radius: 8px !important;
+}
+html[data-ec-theme="standard"] body .ec-right-dock.ec-compact-personal-dock > [data-ec-detail] {
+  margin-bottom: 2px !important;
+  padding: 6px 8px !important;
+  min-height: 40px !important;
+  border-radius: 8px !important;
+}
+html[data-ec-theme="standard"] body .ec-right-dock.ec-compact-personal-dock > [data-panel="visits"].is-open {
+  max-height: 200px !important;
+  padding: 3px 5px !important;
+  border-radius: 8px !important;
+}
+html[data-ec-theme="standard"] body .ec-right-dock.ec-compact-personal-dock > [data-panel="visits"] .ec-profile-visitor-link {
+  padding: 5px 4px !important;
+  gap: 4px !important;
+  min-height: 36px !important;
+}
+html[data-ec-theme="standard"] body .ec-right-dock.ec-compact-personal-dock .ec-sidebar-ads {
+  border-radius: 9px !important;
+  margin-top: 5px !important;
+}
+/* Desktop only: compact the rail and its reserved content/footer gutter.
+   Mobile drawer width, positioning and scroll remain under native authority. */
+@media (min-width: 901px) {
+  html[data-ec-theme="standard"] body.ec-regional-ui > .ec-regional-shell > .ec-right-dock.ec-compact-personal-dock {
+    width: 264px !important;
+    min-width: 264px !important;
+    max-width: 264px !important;
+    right: 16px !important;
+    box-sizing: border-box !important;
+  }
+  html[data-ec-theme="standard"] body.ec-regional-ui .app.layout-standard .dashboard-layout > .modern-main {
+    padding-right: 300px !important;
+  }
+  html[data-ec-theme="standard"] body.ec-regional-ui .app.layout-standard > .site-footer {
+    margin-right: 300px !important;
+  }
+}
+@media (min-width: 1181px) {
+  html[data-ec-theme="standard"] body.ec-regional-ui > .ec-regional-shell > .ec-right-dock.ec-compact-personal-dock {
+    width: 280px !important;
+    min-width: 280px !important;
+    max-width: 280px !important;
+  }
+  html[data-ec-theme="standard"] body.ec-regional-ui .app.layout-standard .dashboard-layout > .modern-main {
+    padding-right: 316px !important;
+  }
+  html[data-ec-theme="standard"] body.ec-regional-ui .app.layout-standard > .site-footer {
+    margin-right: 316px !important;
+  }
 }

@@ -25,8 +25,8 @@ test('Alpine Edition does not hide, reorder or disable existing actions', async 
   assert.doesNotMatch(css, /(?:^|[;{}])\s*(?:visibility|pointer-events|opacity|position|order|z-index|content|overflow)\s*:/m);
   assert.deepEqual([...css.matchAll(/(?:^|[;{}])\s*display\s*:\s*([^;]+);/gm)].map(match => match[1].trim()), ['block !important']);
   assert.match(css, /\.ec-top-nav > button\[data-ec-page\] > span\s*\{\s*display: block !important;/);
-  assert.match(css, /--ec-logo-region:\s*#f04c19/);
-  assert.match(css, /--ec-logo-connect:\s*#ff7c0a/);
+  assert.match(css, /--ec-logo-region:\s*#183e36/);
+  assert.match(css, /--ec-logo-connect:\s*#47745b/);
   assert.match(css, /\.ec-magazine-hero:has\(>img\)::before/);
   assert.match(css, /\.ec-compact-menu-item/);
   assert.match(css, /\.ec-sidebar-ads/);
@@ -37,4 +37,13 @@ test('existing release announcement retains its original stylesheet', async () =
   const main = await read('src/main.jsx');
   assert.match(main, /import "\.\/today-updates-popup\.css";/);
   assert.match(main, /import "\.\/today-updates-popup\.js";/);
+});
+
+test('compact Alpine dock retains readable horizontal actions and matched desktop gutters', async () => {
+  const css = await read('src/alpine-standard.css');
+  assert.match(css, /grid-template-columns: 18px minmax\(0,1fr\) !important/);
+  assert.match(css, /min-height: 44px !important/);
+  assert.match(css, /--ec-logo-mark-2: #183e36/);
+  assert.match(css, /padding-right: 300px !important/);
+  assert.match(css, /padding-right: 316px !important/);
 });

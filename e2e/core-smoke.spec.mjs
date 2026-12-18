@@ -739,6 +739,8 @@ test("Alpine Standard keeps the real navigation in one readable row and existing
   const logo = page.locator(".ec-regional-shell .ec-brand-family-lockup");
   await expect(logo).toBeVisible();
   await expect(logo).toContainText("Connect");
+  await expect(logo.locator(".ec-brand-family-region")).toHaveCSS("color", "rgb(24, 62, 54)");
+  await expect(logo.locator(".ec-brand-family-connect")).toHaveCSS("color", "rgb(71, 116, 91)");
   await expect(page.locator(".ec-right-dock .ec-dock-head > strong")).toHaveText("Smoke Mitglied");
   await nav.scrollIntoViewIfNeeded();
   await page.evaluate(() => window.scrollTo(0, 0));
@@ -748,6 +750,19 @@ test("Alpine Standard keeps the real navigation in one readable row and existing
   await page.screenshot({ path: testInfo.outputPath("alpine-dock.png"), animations: "disabled" });
   const dockAction = page.locator('.ec-right-dock [data-ec-page="profile"] .ec-compact-menu-label').first();
   await expect(dockAction).toBeVisible();
+  const dockActionButton = dockAction.locator("..");
+  const actionRect = await dockActionButton.boundingBox();
+  expect(actionRect.height).toBeGreaterThanOrEqual(44);
+  expect(actionRect.height).toBeLessThanOrEqual(60);
+  const iconRect = await dockActionButton.locator(".ec-compact-menu-icon").boundingBox();
+  const labelRect = await dockAction.boundingBox();
+  expect(labelRect.x).toBeGreaterThan(iconRect.x);
+  if (page.viewportSize().width > 900) {
+    const dockRect = await page.locator(".ec-right-dock").boundingBox();
+    const contentRect = await page.locator(".modern-main > .content-root").boundingBox();
+    expect(dockRect.width).toBeLessThanOrEqual(280);
+    expect(contentRect.x + contentRect.width).toBeLessThanOrEqual(dockRect.x);
+  }
   expect(await dockAction.evaluate(element => parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(12);
   await assertDockNavigationWorks(page, "Mein Profil");
   for (const label of ["Marktplatz", "Immobilien", "Startseite"]) {
