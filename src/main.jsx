@@ -367,6 +367,8 @@ import "./member-role-visibility.css";
 /* Group directory owns its responsive layout after all legacy styles. */
 /* Final personal dock readability and admin disclosure. */
 import "./personal-dock-modern.css";
+/* Scoped seasonal cards: independent from member and group layout rules. */
+import "./home-seasonal-card-fix.css";
 /* Free Standard only: Alpine visual layer; group layout retains final authority. */
 import "./role-palette-final.css";
 import "./nickname-color-final.css";
@@ -374,6 +376,3 @@ import "./alpine-standard.css";
 import "./sideboard-background-runtime.js";
 import "./groups-modern.css";
 
-
-/* Scoped final home cards: legacy mobile form and theme overrides must not interfere. */
-import "./home-seasonal-card-fix.css";
