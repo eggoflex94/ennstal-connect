@@ -16,6 +16,7 @@ function makeVisualLink(container,profileId,selector){
   const link=document.createElement('a');
   link.className='ec-profile-native-link';
   link.textContent=current.textContent.trim();
+  if(current.dataset.ecNickColor)link.dataset.ecNickColor=current.dataset.ecNickColor;
   bindLink(link,profileId);
   if(current.matches('.ec-online-friend-name'))current.replaceWith(link);else current.replaceChildren(link);
 }
@@ -51,6 +52,7 @@ function normalizeOnlineFriends(){
         const strong=document.createElement('strong');
         strong.className='ec-online-friend-name';
         strong.textContent=nestedLink.textContent.trim()||'Mitglied';
+        if(nestedLink.dataset.ecNickColor)strong.dataset.ecNickColor=nestedLink.dataset.ecNickColor;
         nestedLink.replaceWith(strong);
       }
 

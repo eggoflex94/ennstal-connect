@@ -1,3 +1,4 @@
+import { applyNickColor } from "./market-nickname-color.js";
 import { supabase } from './supabaseClient';
 import { isOperatorProfile, operatorStarSrc } from './operator-identity.js';
 
@@ -28,7 +29,7 @@ async function load(){
     const uid=auth?.session?.user?.id||null;
     if(!uid)return;
     const [{data:profile},{data:regions},{data:assignments}]=await Promise.all([
-      supabase.from('profiles').select('id,nickname,role,account_badge,home_region_id,role_display_label,role_star_url,role_accent_color').eq('id',uid).maybeSingle(),
+      supabase.from('profiles').select('id,nickname,role,account_badge,home_region_id,role_display_label,role_star_url,role_accent_color,market_nickname_color').eq('id',uid).maybeSingle(),
       supabase.from('regions').select('id,slug,name,is_active').eq('is_active',true),
       supabase.from('regional_admin_assignments').select('user_id,region_id,active').eq('user_id',uid).eq('active',true)
     ]);
@@ -53,6 +54,7 @@ function apply(){
   const existing=[...heading.querySelectorAll('img.ec-sidebar-role-star,img.ec-global-role-star,img.ec-role-person-star')];
   existing.forEach(img=>img.remove());
   const label=heading.querySelector('span')||heading;
+  applyNickColor(label,profile);
   if(label!==heading&&label.textContent!==(profile.nickname||'Mitglied'))label.textContent=profile.nickname||'Mitglied';
   if(label===heading&&heading.textContent!==(profile.nickname||'Mitglied'))heading.textContent=profile.nickname||'Mitglied';
 
@@ -63,6 +65,7 @@ function apply(){
 
 function boot(){
   void load();
+  window.addEventListener('ec:points-updated',()=>void load());
   window.addEventListener('ec:region-change',()=>setTimeout(()=>{apply();void load();},40));
   const observer=new MutationObserver(()=>{clearTimeout(window.__ecSidebarRolePin);window.__ecSidebarRolePin=setTimeout(apply,60)});
   observer.observe(document.documentElement,{childList:true,subtree:true});

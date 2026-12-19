@@ -154,11 +154,31 @@ article.member-card:is([data-role-theme="supporter"],[data-role-theme="business"
   text-shadow:0 1px 1px rgba(var(--ec-role-highlight),.55)!important;
 }
 
-/* Three curated nickname colors, independent of role stars and frames. */
-[data-ec-nick-color="nick-petrol"]{--ec-nickname-ink:#175568}
-[data-ec-nick-color="nick-fir"]{--ec-nickname-ink:#28543c}
-[data-ec-nick-color="nick-plum"]{--ec-nickname-ink:#633e69}
-[data-ec-nick-color][data-ec-nick-color],article.member-card[data-role-theme][data-operator]>.member-nickname[data-ec-nick-color][data-ec-nick-color]{color:var(--ec-nickname-ink)!important;-webkit-text-fill-color:var(--ec-nickname-ink)!important;text-shadow:none!important;background:#f5f6f7!important;border-radius:6px;padding:.08em .35em}
-article.member-card[data-role-theme]>.member-nickname[data-ec-nick-color]{max-width:85%;overflow-wrap:anywhere;width:fit-content;margin-inline:auto;}
-.ec-shop-nick-preview{display:grid;place-items:center;align-content:center;gap:8px;min-height:112px;border-radius:12px;border:1px solid #dfe5e7;padding:12px;text-align:center}
-.ec-shop-nick-preview>span{font-size:clamp(17px,2vw,24px);font-weight:800;overflow-wrap:anywhere;max-width:100%}.ec-shop-nick-preview small{color:#53606b;font-weight:600}
+/* Accent only the nickname, never the existing card/role surface. */
+[data-ec-nick-color="nick-petrol"]{--ec-nickname-ink:#007f92;--ec-nickname-neon:#45f5ff;--ec-nickname-glow:#42f5ff;--ec-nickname-outline:#003d48}
+[data-ec-nick-color="nick-fir"]{--ec-nickname-ink:#537600;--ec-nickname-neon:#c2ff59;--ec-nickname-glow:#b4ff47;--ec-nickname-outline:#304400}
+[data-ec-nick-color="nick-plum"]{--ec-nickname-ink:#bc087b;--ec-nickname-neon:#ff87e0;--ec-nickname-glow:#ff51d0;--ec-nickname-outline:#650041}
+/* Light surfaces: vivid, readable ink with a matching luminous halo. */
+[data-ec-nick-color][data-ec-nick-color][data-ec-nick-color],
+article.member-card[data-role-theme="member"]>.member-nickname[data-ec-nick-color][data-ec-nick-color],
+.ec-online-friend .ec-online-nickname[data-ec-nick-color][data-ec-nick-color],
+.ec-dock-detail-row .ec-profile-visitor-name [data-ec-nick-color][data-ec-nick-color],
+.ec-member-profile-final h1 [data-ec-nick-color][data-ec-nick-color]{
+ color:var(--ec-nickname-ink)!important;
+ -webkit-text-fill-color:var(--ec-nickname-ink)!important;
+ text-shadow:0 0 5px color-mix(in srgb,var(--ec-nickname-glow) 70%,transparent),0 0 11px color-mix(in srgb,var(--ec-nickname-glow) 38%,transparent)!important;
+ background:transparent!important;
+}
+/* Colored role cards: the same hue in luminous form, with a precise dark contour
+   for legibility on orange, yellow, green, copper and violet gradients. */
+article.member-card[data-role-theme]:not([data-role-theme="member"])>.member-nickname[data-ec-nick-color][data-ec-nick-color],
+article.member-card[data-role-theme][data-operator="true"]>.member-nickname[data-ec-nick-color][data-ec-nick-color],
+.ec-shop-nick-preview-neon [data-ec-nick-color][data-ec-nick-color]{
+ color:var(--ec-nickname-neon)!important;
+ -webkit-text-fill-color:var(--ec-nickname-neon)!important;
+ -webkit-text-stroke:.55px var(--ec-nickname-outline)!important;
+ text-shadow:0 1px 2px var(--ec-nickname-outline),0 0 7px var(--ec-nickname-glow),0 0 13px color-mix(in srgb,var(--ec-nickname-glow) 65%,transparent)!important;
+ background:transparent!important;
+}
+.ec-shop-nick-preview{display:grid;place-items:center;align-content:center;gap:8px;min-height:112px;border-radius:12px;border:1px solid #dfe5e7;padding:12px;text-align:center;background:linear-gradient(145deg,#172e3b,#081a25)!important}
+.ec-shop-nick-preview>span{font-size:clamp(17px,2vw,24px);font-weight:800;overflow-wrap:anywhere;max-width:100%}.ec-shop-nick-preview small{color:#d3dfe7;font-weight:600}

@@ -1,3 +1,4 @@
+import { nickColorProps } from "./market-nickname-color.js";
 import React, { useEffect, useState } from "react";
 import { supabase } from "./supabaseClient";
 import "./app.css";
@@ -503,7 +504,7 @@ export default function Friends({ user, openProfile }) {
                   />
 
                   <h3>
-                    {profile.nickname || "Mitglied"}
+                    <span {...nickColorProps(profile)}>{profile.nickname || "Mitglied"}</span>
                   </h3>
 
                   {roleLabel(profile)}
@@ -576,7 +577,7 @@ export default function Friends({ user, openProfile }) {
                   />
 
                   <h3>
-                    {profile.nickname || "Mitglied"}
+                    <span {...nickColorProps(profile)}>{profile.nickname || "Mitglied"}</span>
                   </h3>
 
                   {roleLabel(profile)}
@@ -645,7 +646,7 @@ export default function Friends({ user, openProfile }) {
                 />
 
                 <h3>
-                  {profile.nickname || "Mitglied"}
+                  <span {...nickColorProps(profile)}>{profile.nickname || "Mitglied"}</span>
                 </h3>
 
                 {roleLabel(profile)}
@@ -714,7 +715,7 @@ export default function Friends({ user, openProfile }) {
                 />
 
                 <h3>
-                  {profile.nickname || "Mitglied"}
+                  <span {...nickColorProps(profile)}>{profile.nickname || "Mitglied"}</span>
                 </h3>
 
                 <button
