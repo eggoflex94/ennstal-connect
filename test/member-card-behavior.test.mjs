@@ -6,6 +6,7 @@ import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {transform} from 'esbuild';
 import { publicImageVariant } from '../src/imageDelivery.js';
+import * as nickColors from '../src/market-nickname-color.js';
 import * as roleIdentity from '../src/roleIdentity.js';
 import * as operatorIdentity from '../src/operator-identity.js';
 const source=await fs.readFile(new URL('../src/MemberCardView.jsx',import.meta.url),'utf8');
@@ -18,6 +19,7 @@ const context={
     if(name==='react') return React;
     if(name==='./operator-identity.js') return operatorIdentity;
     if(name==='./roleIdentity.js') return roleIdentity;
+    if(name==='./market-nickname-color.js') return nickColors;
     if(name.includes('imageDelivery')) return { publicImageVariant };
     if(name.includes('memberProfileLoader')) return {loadMemberProfile:async(member)=>member};
     throw new Error(`Unexpected require: ${name}`);
@@ -81,4 +83,12 @@ test('operator card keeps age and status and uses the ordinary role line',()=>{
  assert.ok(html.includes('Jahre'));
  assert.ok(html.includes('Online'));
  assert.ok(html.includes('ec-member-responsibility'));
+});
+
+test('only the three approved nickname colors render without replacing the role star',()=>{
+ for(const sku of ['nick-petrol','nick-fir','nick-plum','unapproved']){
+  const html=renderToStaticMarkup(React.createElement(Card,{member:{id:'a',nickname:'Test',role:'ADMIN',market_nickname_color:sku},profile:{id:'b'},friendships:[],onOpen(){}}));
+  assert.ok(html.includes('role-star-admin.svg'));
+  assert.equal(html.includes('data-ec-nick-color="'+sku+'"'),sku!=='unapproved');
+ }
 });
