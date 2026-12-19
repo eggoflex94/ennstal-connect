@@ -1,4 +1,5 @@
 import { supabase } from './supabaseClient';
+import { COMMUNITY_TIME_ZONE } from './community-calendar.js';
 
 const escapeHtml = (value) => String(value ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
 let overlay;
@@ -19,7 +20,7 @@ async function load() {
     const article = document.createElement('article');
     article.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 2px;border-bottom:1px solid #374151;flex-wrap:wrap';
     const name = document.createElement('div');
-    name.innerHTML = '<strong>' + escapeHtml(member.nickname || 'Mitglied') + '</strong><div style="font-size:13px;color:#aeb8c8">' + escapeHtml(member.inactive_days) + ' Tage inaktiv · Zuletzt: ' + escapeHtml(member.last_active_at ? new Date(member.last_active_at).toLocaleDateString('de-AT') : 'unbekannt') + '</div>';
+    name.innerHTML = '<strong>' + escapeHtml(member.nickname || 'Mitglied') + '</strong><div style="font-size:13px;color:#aeb8c8">' + escapeHtml(member.inactive_days) + ' Tage inaktiv · Zuletzt: ' + escapeHtml(member.last_active_at ? new Date(member.last_active_at).toLocaleDateString('de-AT',{timeZone:COMMUNITY_TIME_ZONE}) : 'unbekannt') + '</div>';
     const button = document.createElement('button');
     button.textContent = 'Sperren';
     button.type = 'button';

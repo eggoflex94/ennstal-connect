@@ -1,4 +1,5 @@
 import { supabase } from './supabaseClient';
+import { COMMUNITY_TIME_ZONE, activityDaysAgo } from './community-calendar.js';
 
 const ROOT_CLASS = 'ec-team-activity-shell';
 let refreshTimer = null;
@@ -74,19 +75,16 @@ const formatLastUse = (value) => {
   if (!value) return 'Noch keine protokollierte Nutzung';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return 'Zeitpunkt unbekannt';
-  const now = new Date();
-  const sameDay = date.getFullYear() === now.getFullYear()
-    && date.getMonth() === now.getMonth()
-    && date.getDate() === now.getDate();
-  const time = date.toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' });
-  return sameDay ? `Heute, ${time} Uhr` : `${date.toLocaleDateString('de-AT')}, ${time} Uhr`;
+  const days = activityDaysAgo(date);
+  const time = date.toLocaleTimeString('de-AT', { timeZone: COMMUNITY_TIME_ZONE, hour: '2-digit', minute: '2-digit' });
+  return days === 0 ? `Heute, ${time} Uhr` : days === 1 ? `Gestern, ${time} Uhr` : `${date.toLocaleDateString('de-AT',{timeZone:COMMUNITY_TIME_ZONE})}, ${time} Uhr`;
 };
 
 const formatExactTime = (value) => {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return 'Zeitpunkt unbekannt';
   return date.toLocaleString('de-AT', {
-    day: '2-digit', month: '2-digit', year: 'numeric',
+    timeZone: COMMUNITY_TIME_ZONE, day: '2-digit', month: '2-digit', year: 'numeric',
     hour: '2-digit', minute: '2-digit', second: '2-digit'
   });
 };
@@ -307,7 +305,7 @@ async function loadFolders(root, { quiet = false } = {}) {
   }
   renderFolders(root, Array.isArray(data) ? data : []);
   const stamp = root.querySelector('.ec-activity-refreshed');
-  if (stamp) stamp.textContent = `Aktualisiert: ${new Date().toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' })} Uhr`;
+  if (stamp) stamp.textContent = `Aktualisiert: ${new Date().toLocaleTimeString('de-AT', { timeZone: COMMUNITY_TIME_ZONE, hour: '2-digit', minute: '2-digit' })} Uhr`;
 }
 
 function mountActivityFolders() {
