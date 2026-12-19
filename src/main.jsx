@@ -369,9 +369,8 @@ import "./member-role-visibility.css";
 import "./personal-dock-modern.css";
 /* Free Standard only: Alpine visual layer; group layout retains final authority. */
 import "./role-palette-final.css";
+import "./nickname-color-final.css";
 import "./alpine-standard.css";
 import "./sideboard-background-runtime.js";
 import "./groups-modern.css";
 
-
-import "./nickname-color-final.css";
