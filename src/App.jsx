@@ -3118,6 +3118,13 @@ function EventsPage({ members, showNotice, events, eventRsvps, user, profile, ac
   const [awardingEventId, setAwardingEventId] = useState("");
   const [awardErrors, setAwardErrors] = useState({});
   const canAwardEventPoints = ["HEAD_ADMIN", "ADMIN"].includes(String(profile?.role || "").toUpperCase());
+  const ownEventPointsAllowed = profile?.id === user?.id && profile?.role === "HEAD_ADMIN" && profile?.is_primary_head_admin === true && profile?.account_status === "ACTIVE";
+  const eventPointRecipients = useMemo(() => {
+    const candidates = ownEventPointsAllowed && !members.some(member => member.id === user?.id) ? [profile, ...members] : members;
+    return candidates.filter(member => (member.id === user?.id ? ownEventPointsAllowed : !member.is_primary_head_admin) && (!member.account_status || member.account_status === "ACTIVE"));
+  }, [members, profile, user?.id, ownEventPointsAllowed]);
+  const eventAwardRecipient = (draft, event) => draft.recipientId ?? (eventPointRecipients.some(member => member.id === event.created_by) ? event.created_by : "");
+
   const memberById = useMemo(() => new Map(members.map((member) => [member.id, member])), [members]);
   const visibleEvents = useMemo(() => events.filter((event) =>
     String(event?.status || "ACTIVE").toUpperCase() !== "CANCELLED"
@@ -3190,7 +3197,7 @@ function EventsPage({ members, showNotice, events, eventRsvps, user, profile, ac
   const awardEventPoints = async (event) => {
     if (!canAwardEventPoints) return;
     const draft = awardDrafts[event.id] || {};
-    const recipientId = draft.recipientId || event.created_by || "";
+    const recipientId = eventAwardRecipient(draft, event);
     const amount = Math.max(1, Math.min(100, Number(draft.amount || 5) || 5));
     setAwardErrors((current) => ({ ...current, [event.id]: "" }));
     if (!recipientId) {
@@ -3198,9 +3205,9 @@ function EventsPage({ members, showNotice, events, eventRsvps, user, profile, ac
       setAwardErrors((current) => ({ ...current, [event.id]: message }));
       return showNotice?.(message);
     }
-    const recipient = memberById.get(recipientId);
-    if (recipient?.is_primary_head_admin) {
-      const message = "Der primäre Head Admin kann keine Eventpunkte erhalten. Bitte wähle ein anderes Mitglied.";
+    const recipient = recipientId === user?.id ? profile : memberById.get(recipientId);
+    if ((recipient?.is_primary_head_admin || recipientId === user?.id) && !(ownEventPointsAllowed && recipientId === user?.id)) {
+      const message = "Nur der Betreiber darf sich selbst Eventpunkte vergeben. Das Betreiberkonto bleibt für andere Admins geschützt.";
       setAwardErrors((current) => ({ ...current, [event.id]: message }));
       return showNotice?.(message);
     }
@@ -3274,7 +3281,7 @@ function EventsPage({ members, showNotice, events, eventRsvps, user, profile, ac
         const hasNewPhotos = photos.some((photo) => Date.now() - new Date(photo.created_at).getTime() < 72 * 3600000);
         const totalPoints = awards.reduce((sum, award) => sum + Number(award.amount || 0), 0);
         const draft = awardDrafts[event.id] || {};
-        const recipientId = draft.recipientId || event.created_by || "";
+        const recipientId = eventAwardRecipient(draft, event);
         return <article className={`event-modern-card ${event.is_featured ? `is-featured featured-${event.featured_color || "gold"}` : ""} ${hasNewPhotos ? "has-new-photos" : ""} ${event.status === "CANCELLED" ? "is-cancelled" : ""}`} key={event.id}>
           <div className="event-modern-visual">
             {event.image_url ? <img src={event.image_url} alt=""/> : latestPhoto ? <img src={publicPhotoUrl(latestPhoto.storage_path)} alt=""/> : <div className="event-modern-placeholder">EVENT</div>}
@@ -3315,7 +3322,7 @@ function EventsPage({ members, showNotice, events, eventRsvps, user, profile, ac
               {canAwardEventPoints && <div className="event-points-award-form">
                 <select value={recipientId} onChange={(e) => setAwardDrafts((current) => ({ ...current, [event.id]: { ...current[event.id], recipientId: e.target.value } }))}>
                   <option value="">Empfänger wählen</option>
-                  {members.filter((member) => member.id !== user?.id && !member.is_primary_head_admin).map((member) => <option key={member.id} value={member.id}>{getName(member)}</option>)}
+                  {eventPointRecipients.map((member) => <option key={member.id} value={member.id}>{getName(member)}{member.id === user?.id ? " (du – Betreiber)" : ""}</option>)}
                 </select>
                 <input type="number" min="1" max="100" value={draft.amount ?? 5} onChange={(e) => setAwardDrafts((current) => ({ ...current, [event.id]: { ...current[event.id], amount: e.target.value } }))}/>
                 <button type="button" disabled={awardingEventId === event.id} onClick={() => void awardEventPoints(event)}>{awardingEventId === event.id ? "Vergibt …" : "★ Eventpunkte vergeben"}</button>
