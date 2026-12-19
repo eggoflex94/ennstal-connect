@@ -21,7 +21,7 @@ export default function ChristmasPost(){
     <div className="ec-christmas-body">
       <p>Liebe Ennstal-Connect-Community,</p>
       <p>ich wünsche euch und euren Liebsten von Herzen ein wunderschönes Weihnachtsfest, entspannte Feiertage, viel Gesundheit und viele besondere Momente miteinander. Danke, dass ihr unsere Community mit Leben füllt und das Ennstal ein Stück näher zusammenbringt.</p>
-      <p>Als kleines Dankeschön gibt es heuer für jedes aktive Mitglied ein persönliches Weihnachtsgeschenk von mir: <strong>20 Community-Punkte!</strong> 🎁</p>
+      <p>Als kleines Dankeschön gibt es heuer für jedes aktive Mitglied ein persönliches Weihnachtsgeschenk von mir: <strong>20 Community-Punkte!</strong> 🎁 Auch neu registrierte Mitglieder erhalten das Geschenk, wenn ihr Konto bis einschließlich 26. Dezember freigeschaltet wird.</p>
       <p className="ec-christmas-signature"><img src="/role-star-red.svg" alt="Betreiber" width="26" height="26"/> Frohe Weihnachten, euer egga ❤️</p>
     </div>
   </article>;
