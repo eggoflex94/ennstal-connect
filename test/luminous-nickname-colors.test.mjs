@@ -18,7 +18,7 @@ test('online friends and all visitor renderers read and render the same purchase
  }
 });
 test('nickname styling does not introduce a tinted or white background on cards',()=>{
- const css=source('role-palette-final.css').split('/* Accent only the nickname')[1];
+ const css=source('nickname-color-final.css').split('/* Accent only the nickname')[1];
  assert.match(css,/background:transparent!important/);
  assert.match(css,/--ec-nickname-neon/);
  assert.doesNotMatch(css,/background:#f5f6f7/);
