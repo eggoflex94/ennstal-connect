@@ -153,3 +153,12 @@ article.member-card:is([data-role-theme="supporter"],[data-role-theme="business"
   -webkit-text-fill-color:var(--ec-role-ink)!important;
   text-shadow:0 1px 1px rgba(var(--ec-role-highlight),.55)!important;
 }
+
+/* Three curated nickname colors, independent of role stars and frames. */
+[data-ec-nick-color="nick-petrol"]{--ec-nickname-ink:#175568}
+[data-ec-nick-color="nick-fir"]{--ec-nickname-ink:#28543c}
+[data-ec-nick-color="nick-plum"]{--ec-nickname-ink:#633e69}
+[data-ec-nick-color][data-ec-nick-color],article.member-card[data-role-theme][data-operator]>.member-nickname[data-ec-nick-color][data-ec-nick-color]{color:var(--ec-nickname-ink)!important;-webkit-text-fill-color:var(--ec-nickname-ink)!important;text-shadow:none!important;background:#f5f6f7!important;border-radius:6px;padding:.08em .35em}
+article.member-card[data-role-theme]>.member-nickname[data-ec-nick-color]{max-width:85%;overflow-wrap:anywhere;width:fit-content;margin-inline:auto;}
+.ec-shop-nick-preview{display:grid;place-items:center;align-content:center;gap:8px;min-height:112px;border-radius:12px;border:1px solid #dfe5e7;padding:12px;text-align:center}
+.ec-shop-nick-preview>span{font-size:clamp(17px,2vw,24px);font-weight:800;overflow-wrap:anywhere;max-width:100%}.ec-shop-nick-preview small{color:#53606b;font-weight:600}

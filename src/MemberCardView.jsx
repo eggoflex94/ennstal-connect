@@ -1,3 +1,4 @@
+import { nickColorProps } from "./market-nickname-color.js";
 import { isOperatorProfile, operatorStarSrc } from './operator-identity.js';
 import { roleIdentity } from './roleIdentity.js';
 import { publicImageVariant } from './imageDelivery.js';
@@ -98,7 +99,7 @@ export default function MemberCardView({ member, profile, friendships, onOpen, i
         )}
       </div>
 
-      <strong className={`member-nickname ec-native-nickname ${presentation.theme}`}>
+      <strong className={`member-nickname ec-native-nickname ${presentation.theme}`} {...nickColorProps(member)}>
         {getName(member)}
       </strong>
 

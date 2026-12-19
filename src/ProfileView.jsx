@@ -1,3 +1,4 @@
+import { nickColorProps } from "./market-nickname-color.js";
 import { isOperatorProfile, operatorStarSrc } from './operator-identity.js';
 import { STYRIAN_DISTRICTS, publicDistrict } from "./regions.js";
 import React, { useEffect, useMemo, useState } from "react";
@@ -336,7 +337,7 @@ export default function ProfileView({
         <header className="profile-original-heading">
           <div className="profile-original-heading-main">
             <span>MITGLIEDSPROFIL</span>
-            <h1>{displayName(member)}</h1>
+            <h1><span {...nickColorProps(member)}>{displayName(member)}</span></h1>
           </div>
           <b className={`profile-verified-badge ${member.is_verified ? "verified" : "unverified"}`}>
             {member.is_verified ? "✓ Verifiziert" : "Nicht verifiziert"}
