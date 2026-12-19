@@ -112,7 +112,10 @@ async function refreshData() {
   const updatesPanel = document.querySelector('.ec-dock-detail[data-panel="updates"]');
   if (updatesPanel && !updatesResult.error) {
     const rows = updatesResult.data || [];
-    updatesPanel.innerHTML = rows.length ? rows.map((row) => `<button type="button" class="ec-dock-detail-row" data-profile-id="${esc(row.profile_id)}"><span><strong>${esc(row.nickname || 'Mitglied')}</strong><small>${esc(row.activity_type || 'Profil aktualisiert')}</small></span><time>${esc(fmt(row.created_at))}</time></button>`).join('') : '<div class="ec-dock-empty">Noch keine Einträge.</div>';
+    const updateIds=[...new Set(rows.map(row=>row.profile_id).filter(Boolean))];
+    const lookup=updateIds.length?await supabase.from('profiles').select('id,market_nickname_color').in('id',updateIds):{data:[]};
+    const updatePeople=new Map((lookup.data||[]).map(person=>[person.id,person]));
+    updatesPanel.innerHTML = rows.length ? rows.map((row) => `<button type="button" class="ec-dock-detail-row" data-profile-id="${esc(row.profile_id)}"><span><strong${nickColorAttr(updatePeople.get(row.profile_id))}>${esc(row.nickname || 'Mitglied')}</strong><small>${esc(row.activity_type || 'Profil aktualisiert')}</small></span><time>${esc(fmt(row.created_at))}</time></button>`).join('') : '<div class="ec-dock-empty">Noch keine Einträge.</div>';
     bindProfileRows(updatesPanel);
   }
 

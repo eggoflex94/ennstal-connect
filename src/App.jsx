@@ -3246,7 +3246,7 @@ function EventsPage({ members, showNotice, events, eventRsvps, user, profile, ac
               {canAwardEventPoints && <div className="event-points-award-form">
                 <select value={recipientId} onChange={(e) => setAwardDrafts((current) => ({ ...current, [event.id]: { ...current[event.id], recipientId: e.target.value } }))}>
                   <option value="">Empfänger wählen</option>
-                  {members.filter((member) => member.id !== user?.id && !member.is_primary_head_admin).map((member) => <option key={member.id} value={member.id}><span {...nickColorProps(member)}>{getName(member)}</span></option>)}
+                  {members.filter((member) => member.id !== user?.id && !member.is_primary_head_admin).map((member) => <option key={member.id} value={member.id}>{getName(member)}</option>)}
                 </select>
                 <input type="number" min="1" max="100" value={draft.amount ?? 5} onChange={(e) => setAwardDrafts((current) => ({ ...current, [event.id]: { ...current[event.id], amount: e.target.value } }))}/>
                 <button type="button" disabled={awardingEventId === event.id} onClick={() => void awardEventPoints(event)}>{awardingEventId === event.id ? "Vergibt …" : "★ Eventpunkte vergeben"}</button>
