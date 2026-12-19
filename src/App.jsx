@@ -2032,8 +2032,7 @@ function HomeBirthdays({ user, onOpenMember }) {
     window.addEventListener("focus", refresh);
     return () => { ++requestId.current; window.clearInterval(timer); window.removeEventListener("focus", refresh); };
   }, [user?.id]);
-  async function changeVisibility(event) {
-    const next = event.target.checked;
+  async function changeVisibility(next) {
     saving.current = true;
     setBirthdaySaving(true);
     ++requestId.current;
@@ -2060,8 +2059,8 @@ function HomeBirthdays({ user, onOpenMember }) {
       </button>)}
     </div> : <p>Heute sind keine freigegebenen Geburtstage vorhanden.</p>)}
     <div style={{borderTop:"1px solid #94a3b844",paddingTop:12,marginTop:12}}>
-      <label style={{display:"flex",alignItems:"center",gap:8,cursor:"pointer"}}><input type="checkbox" checked={birthdayData?.visible === true} disabled={!birthdayData || birthdaySaving} onChange={changeVisibility} style={{width:18,height:18,flexShrink:0}}/><strong>Meinen Geburtstag anzeigen</strong></label>
-      <small style={{display:"block",marginTop:6}}>Nur am Geburtstag sichtbar – ohne Geburtsjahr oder Alter. Dein jährliches Geschenk von 15 Community-Punkten erhältst du auch, wenn du die Anzeige deaktiviert lässt.</small>
+      <button type="button" className="ec-birthday-switch" role="switch" aria-checked={birthdayData?.visible === true} aria-describedby="ec-birthday-privacy-help" disabled={!birthdayData || birthdaySaving} onClick={() => changeVisibility(birthdayData?.visible !== true)}><span className="ec-birthday-switch-track" aria-hidden="true"><span/></span><span className="ec-birthday-switch-label">Meinen Geburtstag anzeigen</span></button>
+      <small id="ec-birthday-privacy-help" className="ec-birthday-privacy-help">Nur am Geburtstag sichtbar, ohne Geburtsjahr oder Alter. Die 15 Geburtstags-Punkte bekommst du auch bei deaktivierter Anzeige.</small>
     </div>
   </section>;
 }

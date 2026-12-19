@@ -374,3 +374,6 @@ import "./alpine-standard.css";
 import "./sideboard-background-runtime.js";
 import "./groups-modern.css";
 
+
+/* Scoped final home cards: legacy mobile form and theme overrides must not interfere. */
+import "./home-seasonal-card-fix.css";
