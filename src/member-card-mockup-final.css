@@ -70,8 +70,63 @@ article.member-card[data-role-theme="supporter"]{
   --ec-card-bg:linear-gradient(145deg,#e9bd14 0%,#ca9800 46%,#956d00 76%,#543b00 100%);
 }
 article.member-card[data-role-theme="business"]{
-  --ec-card-border:#159fff;
-  --ec-card-bg:linear-gradient(145deg,#0765be 0%,#07509a 44%,#043873 73%,#021d45 100%);
+  --ec-card-border:#20bfe8;
+  --ec-card-text:#0b2942;
+  --ec-card-muted:#45677d;
+  --ec-card-bg:
+    radial-gradient(circle at 82% 12%,rgba(65,216,255,.30) 0 12%,transparent 34%),
+    linear-gradient(145deg,#ffffff 0%,#edfaff 34%,#d9f4fb 68%,#c7eaf6 100%);
+  box-shadow:
+    0 0 0 1px rgba(32,191,232,.16),
+    0 10px 24px rgba(24,128,168,.18)!important;
+}
+article.member-card[data-role-theme="business"]>.ec-role-surface{
+  background:
+    radial-gradient(circle at 86% 10%,rgba(47,207,244,.34) 0 10%,transparent 32%),
+    linear-gradient(145deg,#ffffff 0%,#edfaff 34%,#d9f4fb 68%,#c7eaf6 100%)!important;
+}
+article.member-card[data-role-theme="business"]>.ec-role-surface::after{
+  content:""!important;
+  position:absolute!important;
+  inset:0!important;
+  display:block!important;
+  background:linear-gradient(115deg,rgba(255,255,255,.76) 0 15%,rgba(255,255,255,0) 37%)!important;
+  pointer-events:none!important;
+}
+article.member-card[data-role-theme="business"]>.member-nickname,
+article.member-card[data-role-theme="business"] .ec-member-realname{
+  color:#0a314d!important;
+  -webkit-text-fill-color:#0a314d!important;
+  text-shadow:none!important;
+}
+article.member-card[data-role-theme="business"] .ec-member-responsibility,
+article.member-card[data-role-theme="business"] .ec-member-age,
+article.member-card[data-role-theme="business"] .member-status{
+  color:#335f78!important;
+}
+article.member-card[data-role-theme="business"] .ec-native-avatar,
+article.member-card[data-role-theme="business"] .member-avatar{
+  border-color:#ffffff!important;
+  box-shadow:
+    0 0 0 3px rgba(32,191,232,.38),
+    0 8px 18px rgba(25,112,148,.18)!important;
+}
+article.member-card[data-role-theme="business"] .ec-card-badge-role{
+  background:linear-gradient(145deg,#e9fbff,#ffffff)!important;
+  border:1px solid rgba(32,191,232,.38)!important;
+  box-shadow:
+    0 0 0 2px rgba(255,255,255,.85),
+    0 0 15px rgba(26,192,232,.34)!important;
+}
+article.member-card[data-role-theme="business"] .ec-card-badge-role-img{
+  filter:drop-shadow(0 2px 3px rgba(14,79,118,.18)) drop-shadow(0 0 5px rgba(36,204,238,.32))!important;
+  transform:scale(1.08)!important;
+}
+article.member-card[data-role-theme="business"]:hover{
+  border-color:#05add9!important;
+  box-shadow:
+    0 0 0 1px rgba(32,191,232,.20),
+    0 14px 28px rgba(24,128,168,.23)!important;
 }
 article.member-card[data-role-theme="member"]{
   --ec-card-border:#c8cdd2;
