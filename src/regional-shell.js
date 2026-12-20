@@ -33,7 +33,7 @@ const pageNames={home:['Startseite'],members:['Mitglieder'],forum:['Startseite']
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const regionName=id=>regions.find(r=>r.id===id)?.name||'Nicht festgelegt';
 const assignmentsFor=p=>regionalAssignments.filter(a=>a.user_id===p?.id&&a.active);
-function roleLabel(p,context=true){const base=String(p?.role||'MEMBER').toUpperCase(),assigned=assignmentsFor(p),here=activeRegion&&p?.home_region_id===activeRegion.id&&assigned.some(a=>a.region_id===activeRegion.id),home=regionName(p?.home_region_id);if(base==='HEAD_ADMIN')return isOperatorProfile(p)?'Betreiber':'Hauptadmin';if(base==='ADMIN')return'Global Admin';if(context&&here)return'Regional Admin';if(assigned.length)return'Regional Admin';if(base==='MUNICIPALITY')return'Gemeinde';if(base==='SUPPORTER')return'Community Plus';if(p?.account_badge==='BUSINESS')return'Unternehmenskonto';return'Mitglied'}
+function roleLabel(p){return roleIdentity(p).label}
 function clickPage(page){
   const special=page==='adminTools'?document.querySelector('.ec-admin-workspace-entry'):page==='legal'?document.querySelector('.ec-legal-entry'):null;
   if(special){special.click();return true}

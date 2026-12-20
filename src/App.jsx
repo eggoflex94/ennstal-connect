@@ -592,7 +592,10 @@ export default function App() {
         { name: "Gruppe der Woche", load: () => read(activeRegionId ? supabase.rpc("ec_region_featured_community_group", { p_region: activeRegionId }) : supabase.rpc("featured_community_group"), null), commit: data => setFeaturedGroup(Array.isArray(data) ? data[0] || null : data) },
         { name: "Community-Aufrufe", load: () => read(activeRegionId ? supabase.from("community_requests").select("*").eq("status", "ACTIVE").eq("region_id", activeRegionId).order("created_at", { ascending: false }).limit(30) : supabase.from("community_requests").select("*").eq("status", "ACTIVE").order("created_at", { ascending: false }).limit(30)), commit: setCommunityRequests },
       ];
-      if (p.role === "ADMIN" || p.is_primary_head_admin || (p.role === "HEAD_ADMIN" && PERMISSIONS.some(([key]) => loadedAdminPermissions?.[key]))) {
+      // Admin title alone never grants access to the protected member directory.
+      const canLoadAdminDirectory = p.is_primary_head_admin || (["ADMIN", "HEAD_ADMIN"].includes(p.role) && await readOptional(supabase.rpc("ec_has_admin_central_access"), false, "Admin-Zentralen-Zugriff"));
+      if (!isCurrent()) return;
+      if (canLoadAdminDirectory) {
         tasks.push(
           { name: "Admin-Mitglieder", load: () => read(supabase.rpc("admin_full_member_directory")), commit: data => setAdminMembers(data.map(summary => personalDataAllowed ? ({ ...(membersRef.current.find(member => member.id === summary.id) || {}), ...summary }) : summary)) },
           { name: "Admin-Logbuch", load: () => isHeadAdmin(p.role) ? read(supabase.rpc("get_admin_log", { p_limit: 500 })) : Promise.resolve([]), commit: setAdminLog }
