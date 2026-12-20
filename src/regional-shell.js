@@ -33,7 +33,14 @@ const pageNames={home:['Startseite'],members:['Mitglieder'],forum:['Startseite']
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const regionName=id=>regions.find(r=>r.id===id)?.name||'Nicht festgelegt';
 const assignmentsFor=p=>regionalAssignments.filter(a=>a.user_id===p?.id&&a.active);
-function roleLabel(p){return roleIdentity(p).label}
+const regionalAdminHere=p=>Boolean(activeRegion?.id&&assignmentsFor(p).some(a=>a.region_id===activeRegion.id));
+function roleLabel(p){
+  const base=String(p?.role||'MEMBER').toUpperCase();
+  if(base==='HEAD_ADMIN'||base==='ADMIN')return roleIdentity(p).label;
+  if(regionalAdminHere(p))return `Regional Admin · ${activeRegion?.short_name||activeRegion?.name||'Region'}`;
+  if(assignmentsFor(p).length)return 'Community Plus';
+  return roleIdentity(p).label;
+}
 function clickPage(page){
   const special=page==='adminTools'?document.querySelector('.ec-admin-workspace-entry'):page==='legal'?document.querySelector('.ec-legal-entry'):null;
   if(special){special.click();return true}
@@ -92,7 +99,13 @@ async function loadDockDetail(type){
 }
 
 function personName(row){const id=row?.visitor_id||row?.actor_id||row?.user_id||row?.profile_id;return profiles.find(p=>p.id===id)?.nickname||row?.nickname||row?.title||row?.action||'Community'}
-function roleStar(person){return roleIdentity(person).icon}
+function roleStar(person){
+  const base=String(person?.role||'MEMBER').toUpperCase();
+  if(base==='HEAD_ADMIN'||base==='ADMIN')return roleIdentity(person).icon;
+  if(regionalAdminHere(person))return '/role-star-admin.svg';
+  if(assignmentsFor(person).length)return '/supporter-star.svg';
+  return roleIdentity(person).icon;
+}
 function roleStarMarkup(person){const star=roleStarDisplaySrc(roleStar(person));return star?`<img class="ec-inline-role-star" src="${esc(star)}" alt="${esc(roleLabel(person))}">`:''}
 function visitStamp(value){if(!value)return'';const time=new Date(value).getTime();if(!Number.isFinite(time))return'';const diff=Math.max(0,Date.now()-time),mins=Math.floor(diff/60000);if(mins<1)return'gerade eben';if(mins<60)return`vor ${mins} Min.`;const hours=Math.floor(mins/60);if(hours<24)return`vor ${hours} Std.`;const days=Math.floor(hours/24);if(days<7)return days===1?'gestern':`vor ${days} Tagen`;return new Date(value).toLocaleDateString('de-AT',{day:'2-digit',month:'2-digit'})}
 function renderDetail(rows,type){
@@ -184,7 +197,7 @@ async function changeHomeRegion(){if(!currentProfile||regions.length<2)return;co
 async function loadRegionalContext(){if(!supabase)return;try{const {data:{session}}=await supabase.auth.getSession();const user=session?.user;if(!user)return;const [{data:rs},{data:assignments},{data:ps}]=await Promise.all([supabase.from('regions').select('id,slug,name,short_name,sort_order').eq('is_active',true).order('sort_order'),supabase.from('regional_admin_assignments').select('user_id,region_id,active').eq('active',true),supabase.from('profiles').select('id,nickname,role,home_region_id,account_badge,avatar_url,points,role_display_label,role_star_url,role_accent_color,is_primary_head_admin,supporter_until,market_nickname_color').eq('account_status','ACTIVE')]);if(rs?.length)regions=rs;regionalAssignments=assignments||[];const scores=await loadMemberScores((ps||[]).map(p=>p.id));profiles=(ps||[]).map(p=>({...p,total_score:scores.get(String(p.id))??Number(p.points||0)}));currentProfile=profiles.find(p=>p.id===user.id)||null;const saved=localStorage.getItem('ec-active-region')||'ennstal';activeRegion=saved==='global'?{id:null,slug:'global',name:'Global',short_name:'Global',isGlobal:true}:regions.find(r=>r.slug===saved)||regions.find(r=>r.id===currentProfile?.home_region_id)||regions[0];if(activeRegion){window.dispatchEvent(new CustomEvent('ec:region-change',{detail:activeRegion}))}renderRegionOptions();renderIdentity();syncRegionUI();renderAdminDock();applyRegionalDirectory();void syncDockCounts();void syncDockDetail('visits')}catch(error){console.warn('Regionen konnten nicht vollständig geladen werden:',error)}}
 function renderRegionOptions(){const picker=document.querySelector('.ec-region-picker select');if(!picker)return;picker.innerHTML='';picker.disabled=true;picker.setAttribute('aria-hidden','true')}
 function renderIdentity(){const box=document.querySelector('.ec-dock-identity');if(!box||!currentProfile)return;const head=document.querySelector('.ec-dock-head');const heading=head?.querySelector('strong');if(head){let avatar=head.querySelector('.ec-dock-head-avatar');if(!avatar){avatar=document.createElement('img');avatar.className='ec-dock-head-avatar';avatar.alt='';head.appendChild(avatar)}avatar.src=publicImageVariant(currentProfile.avatar_url||'/community-default-avatar-fast.svg',128)}if(heading){heading.textContent=currentProfile.nickname||'Mitglied';applyNickColor(heading,currentProfile);let role=head.querySelector('.ec-dock-role-line');if(!role){role=document.createElement('small');role.className='ec-dock-role-line';if(head.isConnected)head.appendChild(role)}role.textContent=roleLabel(currentProfile,false);head.querySelector('.ec-dock-home')?.remove()}box.innerHTML=`${roleStar(currentProfile)?`<img class="ec-dock-role-star" src="${esc(roleStarDisplaySrc(roleStar(currentProfile)))}" alt="${esc(roleLabel(currentProfile))}">`:''}<div><strong${nickColorAttr(currentProfile)}>${esc(currentProfile.nickname||'Mitglied')}</strong><small>${esc(roleLabel(currentProfile,false))}</small></div>`}
-function renderAdminDock(){const slot=document.querySelector('.ec-dock-admin-slot');if(!slot)return;const role=String(currentProfile?.role||'').toUpperCase();if(role==='HEAD_ADMIN')slot.innerHTML=`<div class="ec-dock-divider"></div><div class="ec-dock-section-label">ADMINISTRATION</div><button type="button" data-ec-page="admin"><b>⚙</b><span>Admin-Zentrale</span></button><button type="button" data-ec-page="adminTools"><b>⌘</b><span>Admin Tools</span></button><button type="button" data-ec-page="legal"><b>⚖</b><span>Beweissicherung</span></button>`;else if(role==='ADMIN')slot.innerHTML=`<div class="ec-dock-divider"></div><div class="ec-dock-section-label">ADMINISTRATION</div><button type="button" data-ec-page="admin"><b>⚙</b><span>Admin-Zentrale</span></button>`;else slot.innerHTML='';slot.querySelectorAll('[data-ec-page]').forEach(bindDockButton)}
+function renderAdminDock(){const slot=document.querySelector('.ec-dock-admin-slot');if(!slot)return;const role=String(currentProfile?.role||'').toUpperCase(),regional=regionalAdminHere(currentProfile);if(role==='HEAD_ADMIN')slot.innerHTML=`<div class="ec-dock-divider"></div><div class="ec-dock-section-label">ADMINISTRATION</div><button type="button" data-ec-page="admin"><b>⚙</b><span>Admin-Zentrale</span></button><button type="button" data-ec-page="adminTools"><b>⌘</b><span>Admin Tools</span></button><button type="button" data-ec-page="legal"><b>⚖</b><span>Beweissicherung</span></button>`;else if(role==='ADMIN'||regional)slot.innerHTML=`<div class="ec-dock-divider"></div><div class="ec-dock-section-label">ADMINISTRATION</div><button type="button" data-ec-page="admin"><b>⚙</b><span>${regional&&role!=='ADMIN'?'Regional-Admin-Zentrale':'Admin-Zentrale'}</span></button>`;else slot.innerHTML='';slot.querySelectorAll('[data-ec-page]').forEach(bindDockButton)}
 function bindDockButton(button){
   if(!button||button.dataset.ecDockBound==='1')return;
   button.dataset.ecDockBound='1';
