@@ -6,7 +6,7 @@ test('one community offers three home regions and registration sends the selecte
  assert.equal(DEFAULT_REGION_SLUG,'ennstal');
  assert.deepEqual(COMMUNITY_REGIONS.map(r=>r.slug),['ennstal','leoben-bruck-muerzzuschlag','salzkammergut']);
  const app=readFileSync(new URL('../src/App.jsx',import.meta.url),'utf8');
- assert.match(app,/name="home_region_slug" value=\{selectedRegion\}/);
+ assert.match(app,/name="home_region_slug" value=\{registrationRegion\}/);
  assert.match(app,/home_region_slug: homeRegionSlug/);
  assert.match(app,/Leoben \/ Eisenerz \/ Bruck/);
  assert.match(app,/Salzkammergut/);
