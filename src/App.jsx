@@ -24,6 +24,7 @@ import NativeMembersDirectory from "./NativeMembersDirectory.jsx";
 import MobileQuickNav from "./MobileQuickNav.jsx";
 import KaufpunkteMarket from "./KaufpunkteMarket.jsx";
 import PropertyListings from "./PropertyListings.jsx";
+import GuestRegionPreview from "./GuestRegionPreview.jsx";
 import BusinessProfileManager from "./BusinessProfileManager.jsx";
 import ProfilePhotoEditor from "./ProfilePhotoEditor.jsx";
 import ProfileCoverEditor from "./ProfileCoverEditor.jsx";
@@ -232,6 +233,8 @@ export default function App() {
   const [notice, setNotice] = useState("");
   const [loginPending, setLoginPending] = useState(false);
   const [loginFeedback, setLoginFeedback] = useState("");
+  const [guestRegionSlug, setGuestRegionSlug] = useState("");
+  const [guestRegisterRequested, setGuestRegisterRequested] = useState(false);
   const [sectionStatus, setSectionStatus] = useState({ pending: [], failed: [] });
   const [networkIssue, setNetworkIssue] = useState(() => !globalThis.navigator?.onLine);
   const [messageText, setMessageText] = useState("");
@@ -517,8 +520,28 @@ export default function App() {
   const regionFilter = (entries) => activeRegionId ? entries.filter((entry) => entry.region_id === activeRegionId || entry.region_id == null) : entries;
   const regionalMembers = activeRegionId ? visibleMembers.filter((member) => member.home_region_id === activeRegionId || String(member.role || "").toUpperCase() === "HEAD_ADMIN" || member.is_primary_head_admin) : visibleMembers;
   const isRegionalAdminHere = regionalAssignments.some((assignment) => assignment.user_id === profile?.id && assignment.region_id === activeRegionId && assignment.active);
-  const hasAdminPermission = (key) => Boolean(profile?.is_primary_head_admin || (profile?.role === "ADMIN" && myAdminPermissions?.[key]));
-  const hasAnyAdminPermission = Boolean(profile?.is_primary_head_admin || (profile?.role === "ADMIN" && (profile?.forum_moderator || PERMISSIONS.some(([key]) => key !== "free_marketplace" && myAdminPermissions?.[key]))));
+  const regionalPermissionMap = {
+    manage_members: "MEMBERS",
+    warn_members: "MEMBERS",
+    suspend_accounts: "MEMBERS",
+    restore_accounts: "MEMBERS",
+    edit_member_identity: "MEMBERS",
+    manage_news: "NEWS",
+    manage_events: "EVENTS",
+    manage_homepage: "HOMEPAGE",
+    manage_marketplace: "MARKETPLACE",
+    manage_verifications: "MEMBERS"
+  };
+  const hasAdminPermission = (key) => Boolean(
+    profile?.is_primary_head_admin
+    || (profile?.role === "ADMIN" && myAdminPermissions?.[key])
+    || (isRegionalAdminHere && !activeRegionIsGlobal && regionalPermissionMap[key])
+  );
+  const hasAnyAdminPermission = Boolean(
+    profile?.is_primary_head_admin
+    || (profile?.role === "ADMIN" && (profile?.forum_moderator || PERMISSIONS.some(([key]) => key !== "free_marketplace" && myAdminPermissions?.[key])))
+    || (isRegionalAdminHere && !activeRegionIsGlobal)
+  );
   const canManageNews = hasAdminPermission("manage_news");
   const canManageEvents = hasAdminPermission("manage_events");
   const canPhotographActiveRegion = Boolean(
@@ -1936,7 +1959,21 @@ export default function App() {
     <p><button type="button" className="secondary-button" onClick={leaveSuspendedAccount}>Zurück zur Anmeldung</button></p>
   </section></div>;
   if (passwordRecovery) return <PasswordReset finishPasswordReset={finishPasswordReset} notice={notice}/>;
-  if (!user) return <div className="auth-page"><NewAuth login={login} register={register} loginPending={loginPending} loginFeedback={loginFeedback}/><button className="forgot-password-button" onClick={requestPasswordReset}>Passwort vergessen?</button>{notice && <div className="toast">{notice}</div>}</div>;
+  if (!user) {
+    if (guestRegionSlug) return <div className="auth-page ec-guest-auth-page"><GuestRegionPreview
+      regionSlug={guestRegionSlug}
+      onBack={() => { setGuestRegionSlug(""); setGuestRegisterRequested(false); }}
+      onRegister={() => { setGuestRegionSlug(""); setGuestRegisterRequested(true); }}
+    />{notice && <div className="toast">{notice}</div>}</div>;
+    return <div className="auth-page"><NewAuth
+      login={login}
+      register={register}
+      loginPending={loginPending}
+      loginFeedback={loginFeedback}
+      initialRegister={guestRegisterRequested}
+      onGuest={(slug) => { setGuestRegisterRequested(false); setGuestRegionSlug(slug); window.localStorage.setItem("ec-active-region", slug); }}
+    /><button className="forgot-password-button" onClick={requestPasswordReset}>Passwort vergessen?</button>{notice && <div className="toast">{notice}</div>}</div>;
+  }
 
   const unread = messages.filter((m) => m.receiver_id === user.id && !m.is_read).length;
   const unreadNotifications = notifications.filter((item) => !item.read_at).length;
@@ -1969,7 +2006,7 @@ export default function App() {
       </aside>
       <main className="modern-main"><div className="content-root"><AccountApprovalNotice key={user.id} userId={user.id} onUpdated={() => void loadAll()}/>{networkIssue && <aside className="network-recovery-banner" role="status" aria-live="polite"><div><strong>Verbindung unterbrochen</strong><span>Ennstal Connect bleibt geöffnet. Bereits geladene Inhalte sind weiter sichtbar.</span></div><button type="button" className="secondary-button" onClick={() => { setNetworkIssue(false); void loadAllRef.current?.(); }}>Erneut versuchen</button></aside>}{(sectionStatus.pending.length > 0 || sectionStatus.failed.length > 0) && <aside className="panel" role="status" aria-live="polite">{sectionStatus.pending.length > 0 && <p>Weitere Inhalte werden geladen …</p>}{sectionStatus.failed.length > 0 && <><p>Noch nicht aktualisiert: {sectionStatus.failed.join(", ")}. Bereits geladene Inhalte bleiben verfügbar.</p><button type="button" className="secondary-button" disabled={sectionStatus.pending.length > 0} onClick={() => void loadAllRef.current()}>Erneut laden</button></>}</aside>}{notice && <div className="toast">{notice}</div>}
         {page === "marketplace" && <KaufpunkteMarket user={user} profile={profile} canManage={hasAdminPermission("manage_marketplace")} onNickColorChange={(color,balance)=>{setProfile(current=>current?{...current,market_nickname_color:color,...(Number.isFinite(balance)?{purchase_points:balance}:{})}:current);setMembers(current=>current.map(m=>m.id===user.id?{...m,market_nickname_color:color}:m));}} />}
-        {page === "properties" && <PropertyListings user={user} canManage={hasAdminPermission("manage_marketplace")} />}
+        {page === "properties" && <PropertyListings user={user} profile={profile} activeRegion={activeRegion} regions={regions} canManage={hasAdminPermission("manage_marketplace") || (isRegionalAdminHere && !activeRegionIsGlobal)} />}
         {page === "home" && (
           <Home onDeleteRequest={deleteCommunityRequest} onOpenMember={openMember} saveHomepageMagazine={saveHomepageMagazine} profile={profile} user={user} activeRegion={activeRegion} isHeadAdmin={isHeadAdmin} homepageSections={regionFilter(homepageSections)} canEdit={isHeadAdmin(profile?.role)} createHomepageSection={createHomepageSection} editHomepageSection={editHomepageSection} deleteHomepageSection={deleteHomepageSection} uploadHomepageImage={uploadHomepageImage} weeklyPoll={weeklyPoll?.region_id && weeklyPoll.region_id !== activeRegionId ? null : weeklyPoll} welcomeBadges={welcomeBadges} groups={regionFilter(groups)} featuredGroup={featuredGroup?.region_id && featuredGroup.region_id !== activeRegionId ? null : featuredGroup} communityRequests={regionFilter(communityRequests)} events={regionFilter(communityEvents)} eventRsvps={eventRsvps} forumPosts={regionFilter(forumPosts)} forumReplies={forumReplies} friendships={friendships} members={regionalMembers} welcomeGreetings={welcomeGreetings} onSendWelcome={sendWelcomeGreeting} onReplyForum={createForumReply} onRespondEvent={respondToCommunityEvent} onVote={voteWeeklyPoll} onCreatePoll={createWeeklyPoll} onFeatureGroup={featureCommunityGroup} onCreateRequest={createCommunityRequest} onCloseRequest={closeCommunityRequest} onOpenGroup={(group) => { setSelectedGroup(group); setPage("groups"); }}/>
         )}
@@ -3131,9 +3168,9 @@ function MemberProfile({ member, friends, groups = [], photos = [], onOpenGroup,
 
 function PublicProfileUpdatesPreview() { const [updates, setUpdates] = useState([]); useEffect(() => { if (!supabase) return; supabase.from("public_profile_updates").select("nickname, role, is_verified, avatar_url, activity_type, created_at").order("created_at", { ascending: false }).limit(5).then(({ data }) => setUpdates(data || [])); }, []); if (!updates.length) return null; return <section className="public-auth-updates"><span className="eyebrow">ÖFFENTLICHE AKTUALISIERUNGEN</span><h2>Aus der Community</h2>{updates.map((entry, index) => <div className={`hub-row ${roleClass(entry.role)}`} key={`${entry.nickname}-${entry.created_at}-${index}`}><img src={entry.avatar_url || DEFAULT_AVATAR} alt=""/><div><strong><RoleStar member={entry}/> {entry.nickname}{entry.is_verified ? " ✓" : ""}</strong><span>{entry.activity_type}</span></div></div>)}</section>; }
 function PasswordReset({ finishPasswordReset, notice }) { return <div className="auth-page"><div className="auth-welcome ec-auth-welcome"><section className="auth-intro ec-auth-intro"><img className="ec-auth-logo" src="/ennstal-connect-wordmark.svg" alt="Ennstal Connect"/><span className="eyebrow">KONTO-SICHERHEIT</span><h1>Neues Passwort festlegen.</h1><p>Wähle ein sicheres neues Passwort für dein Ennstal-Connect-Konto.</p></section><div className="auth-box ec-auth-box"><form className="panel" onSubmit={finishPasswordReset}><h2>Passwort zurücksetzen</h2><input name="password" type="password" minLength={6} placeholder="Neues Passwort (mindestens 6 Zeichen)" required/><input name="confirm_password" type="password" minLength={6} placeholder="Passwort wiederholen" required/><button className="primary-button">Passwort speichern</button></form></div></div>{notice && <div className="toast">{notice}</div>}</div>; }
-function NewAuth({ login, register, loginPending = false, loginFeedback = "" }) {
+function NewAuth({ login, register, loginPending = false, loginFeedback = "", initialRegister = false, onGuest }) {
   const inviter = String(new URLSearchParams(location.search).get("ref") || "").trim();
-  const [mode, setMode] = useState(inviter ? "register" : "login");
+  const [mode, setMode] = useState(inviter || initialRegister ? "register" : "login");
   const [selectedRegion, setSelectedRegion] = useState(() => {
     const saved = String(window.localStorage.getItem("ec-active-region") || "ennstal");
     return AUTH_REGION_CHOICES.some((region) => region.slug === saved) ? saved : "ennstal";
@@ -3173,6 +3210,7 @@ function NewAuth({ login, register, loginPending = false, loginFeedback = "" }) 
         </button>)}
       </div>
       <div className="ec-auth-region-selection">Aktiv: <strong>{selectedLabel}</strong>{mode === "login" && <span> · Wechsel erst wieder auf dieser Anmeldeseite</span>}</div>
+      {mode === "login" && <button type="button" className="ec-auth-guest-button" onClick={() => onGuest?.(selectedRegion)}>Als Gast {selectedLabel} ansehen</button>}
     </section>
 
     <section className="auth-intro ec-auth-intro">
