@@ -2401,7 +2401,7 @@ function MemberGrid({ members, profile, friendships, onOpen, onMessage }) {
  const [highlights,setHighlights]=useState({});
  useEffect(()=>{let alive=true;supabase.from("kaufpunkte_highlights").select("user_id,active_until").gt("active_until",new Date().toISOString()).then(({data,error})=>{if(alive&&!error)setHighlights(Object.fromEntries((data||[]).map(row=>[row.user_id,row.active_until])));});return()=>{alive=false;};},[members.length]);
  const staff=m=>["HEAD_ADMIN","ADMIN","MUNICIPALITY","SUPPORTER"].includes(m.role)||m.account_badge==="BUSINESS";
- const sorted=[...members].sort((a,b)=>Number(staff(b))-Number(staff(a))||Number(Boolean(highlights[b.id]))-Number(Boolean(highlights[a.id])));
+ const sorted=[...members].sort((a,b)=>Number(isOperatorProfile(b))-Number(isOperatorProfile(a))||Number(staff(b))-Number(staff(a))||Number(Boolean(highlights[b.id]))-Number(Boolean(highlights[a.id])));
  return <div className="member-grid">{sorted.map(m=><div key={m.id} className={highlights[m.id]&&!staff(m)?"ec-member-highlight":""}><MemberCard member={m} profile={profile} friendships={friendships} onOpen={onOpen} onMessage={onMessage}/>{highlights[m.id]&&!staff(m)&&<small>✨ Hervorgehobenes Mitglied</small>}</div>)}</div>;
 }
 function MemberCard(props) { return <MemberCardView {...props}/>; }
