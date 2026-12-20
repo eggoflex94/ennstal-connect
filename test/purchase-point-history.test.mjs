@@ -28,6 +28,10 @@ test('purchase overview renders balance, permanent items and actual expenditures
   const context = {
     document: { createElement: tag => new Element(tag) },
     supabase: { rpc: async (name, args) => {
+      if(name === 'ec_gift_point_history'){
+        assert.equal(args.p_member,'test-member');
+        return {data:[{amount:15,member:{nickname:'Anna'},date:'2026-12-20'},{amount:-5,member:{nickname:'Ben'},date:'2026-12-20'}]};
+      }
       assert.equal(name, 'kaufpunkte_point_overview');
       assert.equal(args.p_user_id, 'test-member');
       return { data: { member_id: 'test-member', balance: 42, owned: [{title:'Blau',price:20,date:'2026-10-10'}], purchase_history:[{title:'Mitglied hervorheben',price:30,date:'2026-10-11'}],history_count:1 } };
@@ -35,7 +39,7 @@ test('purchase overview renders balance, permanent items and actual expenditures
   };
   await runInNewContext(source + '\nrenderPurchasePointOverview(container, "test-member")', {...context,container});
   const visible = texts(container);
-  for (const expected of ['42 [k]','Blau','20 [k]','Mitglied hervorheben','−30 [k]']) assert.ok(visible.includes(expected), expected);
+  for (const expected of ['42 [k]','Blau','20 [k]','Mitglied hervorheben','−30 [k]','Erhalten von Anna','+15 [k]','Verschenkt an Ben','-5 [k]']) assert.ok(visible.includes(expected), expected);
 });
 
 test('purchase data can only be read by the owner or active primary head admin', async () => {

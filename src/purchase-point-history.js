@@ -32,7 +32,7 @@ export async function renderPurchasePointOverview(container, targetId) {
   container.classList.add('ec-purchase-overview');
   container.replaceChildren(node('h3','','Kaufpunkte & Marktplatz'),node('p','ec-purchase-empty','Kaufpunkte werden geladen …'));
   try {
-    const [{ data, error }, transfers] = await Promise.all([supabase.rpc('kaufpunkte_point_overview', { p_user_id: targetId }),supabase.rpc('ec_gift_point_history',{p_member:targetId})]);
+    const [{ data, error }, transfers] = await Promise.all([supabase.rpc('kaufpunkte_point_overview', { p_user_id: targetId }),Promise.resolve().then(()=>supabase.rpc('ec_gift_point_history',{p_member:targetId})).catch(error=>({error}))]);
     if (error) throw error;
     if (!data || data.member_id !== targetId || !Array.isArray(data.owned) || !Array.isArray(data.purchase_history)) throw new Error('Keine gültige Antwort erhalten.');
     if (!container.isConnected) return;
@@ -47,7 +47,7 @@ export async function renderPurchasePointOverview(container, targetId) {
     if (Number(data.history_count) > data.purchase_history.length) history.append(node('small','', 'Die letzten '+data.purchase_history.length+' von '+data.history_count+' Buchungen werden angezeigt.'));
     const gifted = node('div','ec-purchase-group');
     gifted.append(node('h4','','Kaufpunkte verschenkt & erhalten'));
-    if(transfers.error) gifted.append(node('p','ec-purchase-error','Geschenke konnten nicht geladen werden: '+transfers.error.message));
+    if(transfers.error || !Array.isArray(transfers.data)) gifted.append(node('p','ec-purchase-error','Geschenke konnten nicht geladen werden.'));
     else renderItems(gifted,(transfers.data||[]).map(g=>({title:(g.amount>0?'Erhalten von ':'Verschenkt an ')+(g.member?.nickname||'Ehemaliges Mitglied')+(g.dedication?' · '+g.dedication:''),price:g.amount,date:g.date})),'Keine Kaufpunkte-Geschenke.',false,true);
     container.replaceChildren(node('h3','','Kaufpunkte & Marktplatz'),balance,owned,history,gifted);
   } catch (error) {
