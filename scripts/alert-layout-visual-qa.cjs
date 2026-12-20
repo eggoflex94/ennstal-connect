@@ -41,6 +41,7 @@ const html='<!doctype html><meta name="viewport" content="width=device-width, in
   for(const theme of all){
    const id=++seq;
    await page.evaluate(({theme,width})=>{document.documentElement.dataset.ecTheme=theme;document.querySelector('.app').className='app '+(theme==='standard'?'layout-standard':'layout-theme-'+theme);document.body.classList.toggle('ec-dock-open',width<901);window.scrollTo(0,0);},{theme,width});
+   if(width<901)await page.waitForTimeout(280);
    await page.evaluate(id=>window.__setRows([{id:'msg-'+id}],[{id:'notification-'+id,type:'PHOTO_LIKE'},{id:'mirror-'+id,type:'MESSAGE'}]),id);
    const modal=page.locator('.ec-mandatory-alert');
    await modal.waitFor({state:'visible',timeout:3000});
@@ -82,6 +83,20 @@ const html='<!doctype html><meta name="viewport" content="width=device-width, in
    console.log('PASS',width,theme,'overflow',before.overflow,'label',before.label); if(before.overflow&&theme==='standard')console.log('OVERFLOW DETAILS',JSON.stringify(before));
   }
  }
- console.log('RESULTS',JSON.stringify({cases:results.length,errors,overflow:results.filter(x=>x.overflow)}));
+ await page.setViewportSize({width:390,height:844});
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.evaluate(()=>window.__setRows([],[{id:'notification-only',type:'EVENT_REMINDER'}]));
+ const dialog=page.locator('.ec-mandatory-alert');
+ await dialog.waitFor({state:'visible'});
+ assert.equal(await dialog.locator('h2').textContent(),'Neue Benachrichtigung');
+ await dialog.getByRole('button',{name:'Benachrichtigungen öffnen'}).click();
+ assert.equal(await page.evaluate(()=>window.__events.at(-1)),'notifications');
+ await page.evaluate(()=>window.__setRows([{id:'message-only'}],[]));
+ await dialog.waitFor({state:'visible'});
+ assert.equal(await dialog.locator('h2').textContent(),'Neue Nachricht');
+ assert.equal(await page.locator('.ec-right-dock [data-ec-page="messages"]').evaluate(e=>getComputedStyle(e).animationName),'none');
+ await dialog.getByRole('button',{name:'Nachrichten öffnen'}).click();
+ assert.equal(await page.evaluate(()=>window.__events.at(-1)),'messages');
+ console.log('RESULTS',JSON.stringify({cases:results.length,errors,overflow:results.filter(x=>x.overflow),singleNotifications:true,singleMessages:true,reducedMotion:true}));
  await browser.close();if(errors.length)process.exit(1);
 })().catch(e=>{console.error(e);process.exit(1)});
