@@ -1,0 +1,26 @@
+name: Responsive Alert Visual QA
+on:
+  push:
+    branches: ['qa/alert-layout-check-20261220']
+permissions:
+  contents: read
+jobs:
+  visual-qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright
+      - name: Run browser tests
+        run: |
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium || true)"
+          if [ -z "$CHROME_BIN" ]; then npx playwright install chromium --with-deps; fi
+          node scripts/alert-layout-visual-qa.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: responsive-alert-screenshots
+          path: alert-visual-artifacts/
