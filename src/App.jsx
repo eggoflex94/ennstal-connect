@@ -3170,93 +3170,161 @@ function PublicProfileUpdatesPreview() { const [updates, setUpdates] = useState(
 function PasswordReset({ finishPasswordReset, notice }) { return <div className="auth-page"><div className="auth-welcome ec-auth-welcome"><section className="auth-intro ec-auth-intro"><img className="ec-auth-logo" src="/ennstal-connect-wordmark.svg" alt="Ennstal Connect"/><span className="eyebrow">KONTO-SICHERHEIT</span><h1>Neues Passwort festlegen.</h1><p>Wähle ein sicheres neues Passwort für dein Ennstal-Connect-Konto.</p></section><div className="auth-box ec-auth-box"><form className="panel" onSubmit={finishPasswordReset}><h2>Passwort zurücksetzen</h2><input name="password" type="password" minLength={6} placeholder="Neues Passwort (mindestens 6 Zeichen)" required/><input name="confirm_password" type="password" minLength={6} placeholder="Passwort wiederholen" required/><button className="primary-button">Passwort speichern</button></form></div></div>{notice && <div className="toast">{notice}</div>}</div>; }
 function NewAuth({ login, register, loginPending = false, loginFeedback = "", initialRegister = false, onGuest }) {
   const inviter = String(new URLSearchParams(location.search).get("ref") || "").trim();
-  const [mode, setMode] = useState(inviter || initialRegister ? "register" : "login");
+  const [stage, setStage] = useState(initialRegister || inviter ? "gate" : "gate");
   const [selectedRegion, setSelectedRegion] = useState(() => {
     const saved = String(window.localStorage.getItem("ec-active-region") || "ennstal");
     return AUTH_REGION_CHOICES.some((region) => region.slug === saved) ? saved : "ennstal";
   });
+  const [registrationRegion, setRegistrationRegion] = useState(() => selectedRegion === "global" ? "ennstal" : selectedRegion);
+  const [memberCount, setMemberCount] = useState(null);
+
+  const selected = AUTH_REGION_CHOICES.find((region) => region.slug === selectedRegion) || AUTH_REGION_CHOICES[0];
+  const selectedLabel = selected.name;
+
+  useEffect(() => {
+    let active = true;
+    setMemberCount(null);
+    if (!supabase) return () => { active = false; };
+    supabase.rpc("guest_region_home", { p_region_slug: selectedRegion })
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error) return setMemberCount(null);
+        setMemberCount(Number(data?.member_count || 0));
+      })
+      .catch(() => { if (active) setMemberCount(null); });
+    return () => { active = false; };
+  }, [selectedRegion]);
+
   const chooseRegion = (slug) => {
-    const next = mode === "register" && slug === "global" ? "ennstal" : slug;
-    setSelectedRegion(next);
-    window.localStorage.setItem("ec-active-region", next);
+    setSelectedRegion(slug);
+    if (slug !== "global") setRegistrationRegion(slug);
+    window.localStorage.setItem("ec-active-region", slug);
   };
-  const switchMode = (nextMode) => {
-    if (nextMode === "register" && selectedRegion === "global") chooseRegion("ennstal");
-    setMode(nextMode);
+
+  const openLogin = () => {
+    window.localStorage.setItem("ec-active-region", selectedRegion);
+    setStage("login");
   };
-  const choices = mode === "register" ? AUTH_REGION_CHOICES.filter((region) => !region.global) : AUTH_REGION_CHOICES;
-  const selectedLabel = AUTH_REGION_CHOICES.find((region) => region.slug === selectedRegion)?.name || "Ennstal";
 
-  return <div className="auth-welcome ec-auth-welcome">
-    <section className="ec-auth-region-gate" aria-label="Region auswählen">
-      <div className="ec-auth-mountain-scene" aria-hidden="true"><i/><i/><i/></div>
-      <div className="ec-auth-region-heading">
-        <span className="eyebrow">DEINE COMMUNITY · DEINE REGION</span>
-        <h1>{mode === "register" ? "Wo ist deine Heimat?" : "In welche Region möchtest du?"}</h1>
-        <p>{mode === "register" ? "Wähle deine Heimatregion. Du kannst sie später selbst ändern." : "Die gewählte Region bestimmt deine regionale Startseite, Mitglieder, Termine und Inhalte für diese Sitzung."}</p>
-      </div>
-      <div className="ec-auth-region-grid">
-        {choices.map((region) => <button
-          key={region.slug}
-          type="button"
-          className={`ec-auth-region-card ${selectedRegion === region.slug ? "is-selected" : ""} region-${region.tone}`}
-          onClick={() => chooseRegion(region.slug)}
-          aria-pressed={selectedRegion === region.slug}
-        >
-          <span className="ec-region-peak" aria-hidden="true">⌁</span>
-          <strong>{region.name}</strong>
-          <small>{region.kicker}</small>
-          <em>{selectedRegion === region.slug ? "Ausgewählt" : "Auswählen"}</em>
-        </button>)}
-      </div>
-      <div className="ec-auth-region-selection">Aktiv: <strong>{selectedLabel}</strong>{mode === "login" && <span> · Wechsel erst wieder auf dieser Anmeldeseite</span>}</div>
-      {mode === "login" && <button type="button" className="ec-auth-guest-button" onClick={() => onGuest?.(selectedRegion)}>Als Gast {selectedLabel} ansehen</button>}
-    </section>
+  const openRegister = () => {
+    setRegistrationRegion(selectedRegion === "global" ? "ennstal" : selectedRegion);
+    setStage("register");
+  };
 
-    <section className="auth-intro ec-auth-intro">
-      <img className="ec-auth-logo" src="/ennstal-connect-wordmark.svg" alt="Ennstal Connect"/>
-      <span className="eyebrow">REGIONAL. ECHT. GEMEINSAM.</span>
-      <h2>Eine Community. Drei Regionen.</h2>
-      <p>Ennstal Connect verbindet Menschen regional – mit eigenständigen Startseiten und Inhalten für Ennstal, Leoben/Eisenerz/Bruck und das Salzkammergut. Global führt alle Regionen zusammen.</p>
-      <div className="ec-auth-whats-new"><h3>So funktioniert es</h3><ul><li>Deine Heimatregion gehört dauerhaft zu deinem Profil und kann von dir geändert werden.</li><li>Beim Anmelden entscheidest du, welche Region du für diese Sitzung öffnest.</li><li>Regionaladmins sind nur in ihrer zugewiesenen Region Admin; anderswo und Global erscheinen sie als Community Plus.</li></ul></div>
-      <div className="ec-auth-roles">
-        <article><strong><img src={roleStarDisplaySrc("/role-star-admin.svg")} alt="" className="ec-auth-role-star"/> Admin</strong><span>Regional oder global – abhängig von der vergebenen Zuständigkeit.</span></article>
-        <article><strong><img src="/supporter-star.svg" alt="" className="ec-auth-role-star"/> Community Plus</strong><span>Regionale Admins werden außerhalb ihrer Adminregion als Community Plus angezeigt.</span></article>
-        <article><strong><img src="/role-star-red.svg" alt="" className="ec-auth-role-star"/> Betreiber</strong><span>Verwaltet die gesamte Community über alle Regionen.</span></article>
-        <article><strong><img src="/role-star-business.svg" alt="" className="ec-auth-role-star"/> Unternehmen</strong><span>Lokale und überregionale Unternehmensprofile.</span></article>
-      </div>
-      <small>Profile und private Inhalte sind erst nach der Anmeldung sichtbar.</small>
-      <PublicProfileUpdatesPreview/>
-    </section>
-
-    <div className="auth-box ec-auth-box">
-      {inviter && <div className="auth-referral-note"><strong>Du wurdest eingeladen</strong><span>Ein Mitglied von Ennstal Connect hat dir diesen Registrierungslink geschickt.</span></div>}
-      {mode === "login" ?
-        <form className="panel" onSubmit={login}>
+  if (stage === "login") {
+    return <div className="ec-auth-region-form-page">
+      <div className="ec-auth-region-form-shell">
+        <button type="button" className="ec-auth-back-to-regions" onClick={() => setStage("gate")}>← Andere Region wählen</button>
+        <div className={`ec-auth-form-region-banner region-${selected.tone}`}>
+          <img src="/ennstal-connect-wordmark.svg" alt="Ennstal Connect"/>
+          <span>ANMELDUNG · {selectedLabel.toUpperCase()}</span>
+          <h1>Willkommen in {selectedLabel}</h1>
+          <p>Du öffnest jetzt die Community dieser Region. Wechseln kannst du erst wieder über diese Einstiegsseite.</p>
+          {memberCount !== null && <strong>{memberCount.toLocaleString("de-AT")} registrierte Mitglieder</strong>}
+        </div>
+        <form className="panel ec-auth-region-form" onSubmit={login}>
           <input type="hidden" name="selected_region_slug" value={selectedRegion}/>
-          <span className="eyebrow">{selectedLabel.toUpperCase()}</span><h2>Anmelden</h2>
-          <p className="ec-ennstal-auth-note">Du meldest dich jetzt in <strong>{selectedLabel}</strong> an.</p>
+          <h2>Anmelden</h2>
           <input name="email" type="email" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck="false" autoComplete="email" placeholder="E-Mail *" required/>
           <input name="password" type="password" autoCapitalize="none" autoCorrect="off" spellCheck="false" autoComplete="current-password" placeholder="Passwort *" required/>
           {loginFeedback && <p className="auth-login-feedback" role="status" aria-live="polite">{loginFeedback}</p>}
           <button className="primary-button" type="submit" disabled={loginPending}>{loginPending ? "Anmeldung läuft …" : `In ${selectedLabel} anmelden`}</button>
-          <button type="button" className="text-button" disabled={loginPending} onClick={() => switchMode("register")}>Noch kein Konto? Jetzt registrieren</button>
-        </form> :
-        <form className="panel" onSubmit={register}>
-          <input type="hidden" name="home_region_slug" value={selectedRegion}/>
-          <span className="eyebrow">HEIMATREGION · {selectedLabel.toUpperCase()}</span><h2>Registrieren</h2>
-          <p className="ec-ennstal-auth-note"><strong>{selectedLabel}</strong> wird deine Heimatregion. Du kannst sie später selbst ändern.</p>
+          <button type="button" className="text-button" disabled={loginPending} onClick={openRegister}>Noch kein Konto? Jetzt registrieren</button>
+        </form>
+      </div>
+    </div>;
+  }
+
+  if (stage === "register") {
+    const homeChoice = AUTH_REGION_CHOICES.filter((region) => !region.global).find((region) => region.slug === registrationRegion) || AUTH_REGION_CHOICES[0];
+    return <div className="ec-auth-region-form-page">
+      <div className="ec-auth-region-form-shell">
+        <button type="button" className="ec-auth-back-to-regions" onClick={() => setStage("gate")}>← Zur Regionsauswahl</button>
+        <div className={`ec-auth-form-region-banner region-${homeChoice.tone}`}>
+          <img src="/ennstal-connect-wordmark.svg" alt="Ennstal Connect"/>
+          <span>REGISTRIERUNG</span>
+          <h1>Wähle deine Heimatregion</h1>
+          <p>Deine Heimatregion gehört zu deinem Profil und kann später von dir geändert werden.</p>
+        </div>
+        <form className="panel ec-auth-region-form" onSubmit={register}>
+          <input type="hidden" name="home_region_slug" value={registrationRegion}/>
+          {inviter && <div className="auth-referral-note"><strong>Du wurdest eingeladen</strong><span>Ein Mitglied von Ennstal Connect hat dir diesen Registrierungslink geschickt.</span></div>}
+          <div className="ec-register-home-region">
+            {AUTH_REGION_CHOICES.filter((region) => !region.global).map((region) => <button
+              key={region.slug}
+              type="button"
+              className={registrationRegion === region.slug ? "is-selected" : ""}
+              onClick={() => setRegistrationRegion(region.slug)}
+            ><strong>{region.name}</strong><small>{region.kicker}</small></button>)}
+          </div>
+          <h2>Konto erstellen</h2>
           <p className="auth-form-note">Dein Nickname ist sichtbar. Vor- und Nachname müssen gemäß Community-Regeln vollständig und richtig angegeben werden.</p>
-          <input name="nickname" placeholder="Nickname *" required/><input name="first_name" placeholder="Vorname *" minLength={2} required/><input name="last_name" placeholder="Nachname *" minLength={2} required/>
+          <input name="nickname" placeholder="Nickname *" required/>
+          <input name="first_name" placeholder="Vorname *" minLength={2} required/>
+          <input name="last_name" placeholder="Nachname *" minLength={2} required/>
           <label className="registration-birth-date-field">Geburtsdatum *<input name="birth_date" type="date" aria-label="Geburtsdatum" required/></label>
           <select name="gender" defaultValue="" required><option value="">Geschlecht auswählen *</option><option value="männlich">Männlich</option><option value="weiblich">Weiblich</option><option value="divers">Divers</option></select>
-          <input name="email" type="email" autoComplete="email" placeholder="E-Mail *" required/><input name="password" type="password" autoComplete="new-password" minLength={6} placeholder="Passwort *" required/>
+          <input name="email" type="email" autoComplete="email" placeholder="E-Mail *" required/>
+          <input name="password" type="password" autoComplete="new-password" minLength={6} placeholder="Passwort *" required/>
           <div className="registration-inactivity-warning" role="note"><strong>Wichtig: 30-Tage-Inaktivitätsregel</strong><p>Wenn du länger als 30 Tage nicht aktiv bist, kann dein Konto nach Prüfung durch einen Head Admin gesperrt werden.</p></div>
           <label className="registration-inactivity-consent"><input type="checkbox" name="acknowledge_inactivity_rule" required/> <span>Ich habe die Inaktivitätsregel verstanden.</span></label>
-          <button className="primary-button">Konto für {selectedLabel} erstellen</button>
-          <button type="button" className="text-button" onClick={() => switchMode("login")}>Bereits registriert? Anmelden</button>
-        </form>}
-    </div>
+          <button className="primary-button">Konto für {homeChoice.name} erstellen</button>
+          <button type="button" className="text-button" onClick={() => setStage("login")}>Bereits registriert? Anmelden</button>
+        </form>
+      </div>
+    </div>;
+  }
+
+  return <div className="ec-region-landing">
+    <div className="ec-region-landscape" aria-hidden="true"/>
+    <header className="ec-region-brand">
+      <img src="/ennstal-connect-wordmark.svg" alt="Ennstal Connect"/>
+      <span>Regional. Echt. Gemeinsam.</span>
+    </header>
+
+    <section className="ec-region-hero">
+      <span className="ec-region-mountain-mark" aria-hidden="true">⌃⌃⌃</span>
+      <h1>Wähle deine Region</h1>
+      <p>Eine Community. Drei Regionen. Entdecke deine regionale Startseite als Gast oder melde dich an.</p>
+    </section>
+
+    <section className="ec-region-map" aria-label="Region auswählen">
+      <div className="ec-region-map-mountains" aria-hidden="true"><i/><i/><i/></div>
+
+      <button type="button" className={`ec-region-map-zone zone-salzkammergut ${selectedRegion === "salzkammergut" ? "is-selected" : ""}`} onClick={() => chooseRegion("salzkammergut")} aria-pressed={selectedRegion === "salzkammergut"}>
+        <span className="ec-region-pin" aria-hidden="true">●</span>
+        <strong>Salzkammergut</strong>
+        <small>Seen · Berge · Heimat</small>
+      </button>
+
+      <button type="button" className={`ec-region-map-zone zone-ennstal ${selectedRegion === "ennstal" ? "is-selected" : ""}`} onClick={() => chooseRegion("ennstal")} aria-pressed={selectedRegion === "ennstal"}>
+        <span className="ec-region-pin" aria-hidden="true">●</span>
+        <strong>Ennstal</strong>
+        <small>Täler · Berge · Gemeinschaft</small>
+      </button>
+
+      <button type="button" className={`ec-region-map-zone zone-leoben ${selectedRegion === "leoben-bruck-muerzzuschlag" ? "is-selected" : ""}`} onClick={() => chooseRegion("leoben-bruck-muerzzuschlag")} aria-pressed={selectedRegion === "leoben-bruck-muerzzuschlag"}>
+        <span className="ec-region-pin" aria-hidden="true">●</span>
+        <strong>Leoben / Eisenerz / Bruck</strong>
+        <small>Stadt · Erzberg · Mur</small>
+      </button>
+
+      <button type="button" className={`ec-region-global-choice ${selectedRegion === "global" ? "is-selected" : ""}`} onClick={() => chooseRegion("global")} aria-pressed={selectedRegion === "global"}>
+        <span aria-hidden="true">◎</span><strong>Global</strong><small>Alle Regionen gemeinsam</small>
+      </button>
+    </section>
+
+    <section className="ec-region-actions">
+      <div className="ec-region-selected-summary">
+        <span>Ausgewählt</span>
+        <strong>{selectedLabel}</strong>
+        {memberCount !== null && <small>{memberCount.toLocaleString("de-AT")} registrierte Mitglieder</small>}
+      </div>
+      <button type="button" className="ec-region-action-primary" onClick={() => onGuest?.(selectedRegion)}><span>♙</span><strong>Als Gast entdecken</strong><b>›</b></button>
+      <button type="button" className="ec-region-action-secondary" onClick={openLogin}><span>↪</span><strong>Anmelden</strong><b>›</b></button>
+      <button type="button" className="ec-region-action-secondary" onClick={openRegister}><span>＋</span><strong>Registrieren</strong><b>›</b></button>
+      <p>Mehr sehen? Wir freuen uns auf deine Registrierung.</p>
+    </section>
   </div>;
 }
 
