@@ -70,3 +70,39 @@ export function GiftPointHistory({userId}){
  useEffect(()=>{let live=true;supabase.rpc("ec_gift_point_history",{p_member:userId}).then(({data,error})=>{if(live){if(error)setError(error.message);else setRows(data||[]);}});return()=>{live=false;};},[userId]);
  return <section className="ec-gift-history"><h3>Kaufpunkte verschenkt & erhalten</h3>{error?<p role="alert">{error}</p>:rows===null?<p>Wird geladen …</p>:!rows.length?<p>Noch keine Kaufpunkte-Geschenke.</p>:rows.map(g=><div key={g.id} className="ec-gift-history-row"><div><strong>{g.amount>0?"Erhalten von":"Verschenkt an"}</strong> <Nick member={g.member}/><small>{new Date(g.date).toLocaleString("de-AT",{timeZone:"Europe/Vienna"})}</small>{g.dedication&&<small>{g.dedication}</small>}</div><strong className={g.amount>0?"ec-gift-positive":""}>{g.amount>0?"+":""}{g.amount} [k]</strong></div>)}</section>;
 }
+
+const GIFT_THANKS=[
+ ["thanks","Vielen Dank für dein Geschenk! 😊"],
+ ["happy","Du hast mir eine riesige Freude gemacht! ❤️"],
+ ["sweet","Wie lieb von dir! Danke, dass du an mich gedacht hast. 🥰"],
+ ["surprise","Was für eine schöne Überraschung – herzlichen Dank! 🌟"]
+];
+export function GiftThanks({refId,kind,onSent}){
+ const [gift,setGift]=useState(null),[loading,setLoading]=useState(true),[error,setError]=useState(""),[busy,setBusy]=useState(false);
+ const locked=useRef(false);
+ useEffect(()=>{
+  let live=true;
+  const refresh=async()=>{const {data,error}=await supabase.rpc("ec_gift_notice",{p_ref:refId,p_kind:kind});if(live){setGift(data||null);setError(error?.message||"");setLoading(false);}};
+  void refresh();
+  window.addEventListener("ec:gift-thanked",refresh);
+  return()=>{live=false;window.removeEventListener("ec:gift-thanked",refresh);};
+ },[refId,kind]);
+ async function thank(choice){
+  if(locked.current||!gift?.can_reply||gift.thanked_at)return;
+  locked.current=true;setBusy(true);setError("");
+  try{
+   const {data,error}=await supabase.rpc("ec_gift_thank",{p_gift_id:gift.id,p_choice:choice});
+   if(error)throw error;
+   if(!data?.thanked_at)throw new Error("Keine Versandbestätigung erhalten. Bitte erneut versuchen.");
+   setGift(current=>({...current,...data}));window.dispatchEvent(new CustomEvent("ec:gift-thanked"));onSent?.();
+  }catch(e){setError(e.message||"Dankesnachricht konnte nicht gesendet werden.");}
+  finally{locked.current=false;setBusy(false);}
+ }
+ if(loading)return <div className="ec-gift-thanks"><small>Dankesantworten werden geladen …</small></div>;
+ if(!gift)return error?<p className="ec-gift-error" role="alert">{error}</p>:null;
+ return <div className="ec-gift-thanks">
+  {kind==="notification"&&<div className="ec-gift-thanks-sender">Geschenk von <Nick member={gift.sender}/></div>}
+  {gift.thanked_at?<div className="ec-gift-thank-sent" role="status"><strong>✓ Dein Dank wurde gesendet</strong><small>{gift.thank_text}</small></div>:gift.can_reply?<><strong>Bedanke dich direkt</strong><small>Wähle deine Antwort. Sie wird als private Nachricht verschickt.</small><div className="ec-gift-thank-options">{GIFT_THANKS.map(([id,label])=><button key={id} type="button" disabled={busy} onClick={()=>void thank(id)}>{label}</button>)}</div></>:<small>Eine private Dankesnachricht ist momentan nicht möglich.</small>}
+  {error&&<p role="alert" className="ec-gift-error">{error}</p>}
+ </div>;
+}
