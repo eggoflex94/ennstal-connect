@@ -24,7 +24,7 @@ html body .ec-unread-message-float:not([hidden]) {
 }
 @media (max-width:900px) { html body .ec-unread-message-float:not([hidden]) { bottom: calc(75px + env(safe-area-inset-bottom)) !important; } }
 /* Pulsing glow, not opacity: the text and orange surface never disappear. */
-html[data-ec-theme] body .ec-right-dock.ec-compact-personal-dock > .ec-compact-menu-grid > [data-ec-page="messages"][data-ec-unread],
+html[data-ec-theme] body .ec-right-dock.ec-compact-personal-dock > .ec-compact-menu-grid > [data-ec-page="messages"][data-ec-unread][data-ec-unread],
 html body :is(.modern-nav,.ec-mobile-quicknav-bar,.ec-top-nav) [data-ec-unread],
 html body .ec-unread-message-float:not([hidden]) {
   background: linear-gradient(135deg,#ffdc75,#ff9b30) !important;
@@ -45,5 +45,5 @@ html body .ec-right-dock [data-ec-page="messages"][data-ec-unread]::after {
 @media (prefers-reduced-motion: reduce) { html body [data-ec-unread],html body .ec-unread-message-float { animation: none !important; } }
 
 html body .ec-mandatory-alert:not([open]) { display: none !important; }
-html[data-ec-theme] body .ec-right-dock.ec-compact-personal-dock > .ec-compact-menu-grid > [data-ec-page="messages"][data-ec-unread] { position: relative; padding-right: 23px !important; }
+html[data-ec-theme] body .ec-right-dock.ec-compact-personal-dock > .ec-compact-menu-grid > [data-ec-page="messages"][data-ec-unread][data-ec-unread] { position: relative; padding-right: 23px !important; }
 html body .ec-right-dock [data-ec-page="messages"][data-ec-unread]::after { position:absolute; right:3px; top:3px; min-width:17px; height:17px; box-sizing:border-box; }

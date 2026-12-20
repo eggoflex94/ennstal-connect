@@ -1274,7 +1274,7 @@ test("mandatory activity acknowledgement is account-scoped and never marks messa
   assert.doesNotMatch(app,/incoming-message-popup/);
 });
 test("panorama is confined to Standard while orange alerts support every layout", async () => {
-  const design=await source("src/alpine-panorama.css");
+  const design=await source("src/alpine-standard.css");
   const alert=await source("src/mandatory-alerts.css");
   const main=await source("src/main.jsx");
   assert.match(design,/html\[data-ec-theme="standard"\]/);

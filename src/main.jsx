@@ -374,11 +374,9 @@ import "./role-palette-final.css";
 import "./nickname-color-final.css";
 /* Uniform authenticated shell geometry for every purchased color theme. */
 import "./theme-layout-parity.css";
+import "./mandatory-alerts.css";
+import "./mandatory-alerts.js";
 import "./alpine-standard.css";
 import "./sideboard-background-runtime.js";
 import "./groups-modern.css";
 
-
-import "./alpine-panorama.css";
-import "./mandatory-alerts.css";
-import "./mandatory-alerts.js";
