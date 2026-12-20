@@ -1,4 +1,4 @@
-import { roleStarDisplaySrc } from './roleIdentity.js';
+import { roleIdentity, roleStarDisplaySrc } from './roleIdentity.js';
 import { isOperatorProfile, operatorStarSrc } from './operator-identity.js';
 import { supabase } from './supabaseClient';
 import './profile-legacy-cleanup.css';
@@ -59,44 +59,10 @@ async function applyProfileRoleContext() {
   const profileId = page.dataset.profileId;
   if (!profileId) return;
 
-  await ensureContext();
-  const [{ data: profile }, { data: assignments }] = await Promise.all([
-    supabase.from('profiles').select('id,role,account_badge').eq('id', profileId).maybeSingle(),
-    supabase.from('regional_admin_assignments').select('region_id,active').eq('user_id', profileId).eq('active', true)
-  ]);
+  const {data:profile}=await supabase.from('profiles').select('id,role,account_badge,is_primary_head_admin,role_star_url,role_display_label,role_accent_color,supporter_until').eq('id',profileId).maybeSingle();
   if (!page.isConnected || page.dataset.profileId !== profileId || !profile) return;
-
-  const role = norm(profile.role);
-  if (isOperatorProfile(profile)) return setFunctionPresentation(box, 'Betreiber', operatorStarSrc);
-  if (role === 'HEAD_ADMIN') return setFunctionPresentation(box, 'Hauptadmin', '/role-star-admin.svg');
-  if (role === 'ADMIN' || role === 'GLOBAL_ADMIN') return setFunctionPresentation(box, 'Global Admin', '/role-star-admin.svg');
-
-  // Highest visible role wins. A regional-admin assignment is above
-  // municipality/supporter/business and must never fall back to "Community Plus"
-  // merely because the viewer currently has another region selected.
-  const assignedIds = [...new Set((assignments || []).map((assignment) => assignment.region_id).filter(Boolean))];
-  if (assignedIds.length) {
-    const assignedRegions = assignedIds
-      .map((id) => regions.find((item) => item.id === id))
-      .filter(Boolean);
-    const activeAssigned = activeRegionId
-      ? assignedRegions.find((region) => region.id === activeRegionId)
-      : null;
-    const orderedRegions = activeAssigned
-      ? [activeAssigned, ...assignedRegions.filter((region) => region.id !== activeAssigned.id)]
-      : assignedRegions;
-    const names = orderedRegions.map((region) => region.short_name || region.name).filter(Boolean);
-    return setFunctionPresentation(
-      box,
-      `Regional Admin${names.length ? ` · ${names.join(', ')}` : ''}`,
-      '/role-star-admin.svg'
-    );
-  }
-
-  if (role === 'MUNICIPALITY') return setFunctionPresentation(box, 'Gemeinde', '/role-star-green.svg');
-  if (role === 'SUPPORTER') return setFunctionPresentation(box, 'Community Plus', '/supporter-star.svg');
-  if (profile.account_badge === 'BUSINESS') return setFunctionPresentation(box, 'Unternehmenskonto', '/role-star-business.svg');
-  setFunctionPresentation(box, 'Mitglied', null);
+  const identity=roleIdentity(profile);
+  setFunctionPresentation(box,identity.label,identity.icon);
 }
 
 function schedule(delay = 40) {

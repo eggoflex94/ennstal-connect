@@ -1,3 +1,4 @@
+import { roleIdentity, roleStarDisplaySrc } from "./roleIdentity.js";
 import { isOperatorProfile, operatorStarSrc } from './operator-identity.js';
 import { supabase } from './supabaseClient';
 
@@ -17,15 +18,7 @@ const interestsOf = (value) => {
 };
 const normalize = (value) => clean(value).toLocaleLowerCase('de-AT');
 const displayName = (member) => clean(member?.nickname || member?.first_name || 'Mitglied');
-const roleStar = (member) => {
-  if (isOperatorProfile(member)) return operatorStarSrc;
-  const role = clean(member?.role).toUpperCase();
-  if (role === 'HEAD_ADMIN' || role === 'ADMIN' || (Array.isArray(member?.regional_admin_region_ids) && member.regional_admin_region_ids.length)) return '/role-star-red.svg';
-  if (role === 'MUNICIPALITY') return member?.role_star_url || '/role-star-green.svg';
-  if (clean(member?.account_badge).toUpperCase() === 'BUSINESS') return '/role-star-blue.svg';
-  if (role === 'SUPPORTER') return '/supporter-star.svg';
-  return '';
-};
+const roleStar = member => roleStarDisplaySrc(roleIdentity(member).icon)||'';
 const isNewMember = (member) => {
   const created = new Date(member?.created_at || 0).getTime();
   return created > 0 && Date.now() - created <= 7 * 24 * 60 * 60 * 1000;

@@ -1,3 +1,4 @@
+import { roleIdentity, roleStarDisplaySrc } from "./roleIdentity.js";
 import { nickColorAttr } from "./market-nickname-color.js";
 import {isMemberOnline} from './memberPresence.js';
 import { supabase } from './supabaseClient';
@@ -20,7 +21,7 @@ const role=p=>String(p?.role||'MEMBER').toUpperCase();
 const activeRegion=()=>{const slug=document.documentElement.dataset.ecRegion||localStorage.getItem('ec-active-region')||'';return state.regions.find(r=>r.slug===slug)||state.regions.find(r=>r.id===state.profile?.home_region_id)||state.regions[0]||null};
 const isRegionalAdmin=(p,regionId)=>state.regionalAdmins.some(a=>a.active&&a.user_id===p?.id&&a.region_id===regionId);
 const defaultMunicipalityStar=p=>{if(role(p)==='MUNICIPALITY')return MUNICIPALITY_STAR;return''};
-const starFor=(p,regionId)=>{if(isOperatorProfile(p))return operatorStarSrc;if(['HEAD_ADMIN','ADMIN'].includes(role(p))||isRegionalAdmin(p,regionId))return ADMIN_STAR;if(role(p)==='MUNICIPALITY')return p?.role_star_url||defaultMunicipalityStar(p);if(role(p)==='SUPPORTER')return SUPPORTER_STAR;if(String(p?.account_badge||'').toUpperCase()==='BUSINESS')return BUSINESS_STAR;return''};
+const starFor=(p)=>roleStarDisplaySrc(roleIdentity(p).icon)||'';
 const presenceTime=p=>{const raw=p?.last_active_at||p?.last_seen_at;if(!raw)return 0;const time=new Date(raw).getTime();return Number.isFinite(time)?time:0};
 const isActuallyOnline=profile=>isMemberOnline(profile);
 
@@ -30,15 +31,14 @@ async function load(){
   if(loading||!supabase)return;loading=true;
   try{
     const {data:{session}}=await supabase.auth.getSession();const user=session?.user;if(!user)return;
-    const [{data:profile},{data:regions},{data:assignments},{data:friendships}]=await Promise.all([
-      supabase.from('profiles').select('id,nickname,role,home_region_id,account_badge,account_status,points,purchase_points').eq('id',user.id).maybeSingle(),
+    const [{data:profile},{data:regions},{data:friendships}]=await Promise.all([
+      supabase.from('profiles').select('id,nickname,role,home_region_id,account_badge,account_status,points,purchase_points,is_primary_head_admin,role_star_url,role_display_label,role_accent_color,supporter_until').eq('id',user.id).maybeSingle(),
       supabase.from('regions').select('id,slug,name').eq('is_active',true).order('sort_order'),
-      supabase.from('regional_admin_assignments').select('user_id,region_id,active').eq('active',true),
       supabase.from('friendships').select('requester_id,receiver_id,status').eq('status','ACCEPTED').or(`requester_id.eq.${user.id},receiver_id.eq.${user.id}`)
     ]);
     state.profile=profile||null;
     if(state.profile){const [scores,wallet]=await Promise.all([loadMemberScores([user.id]),supabase.rpc('kaufpunkte_my_marketplace')]);state.profile.display_score=scores.get(String(user.id))??Number(profile.points||0);state.profile.display_buy=wallet.error?Number(profile.purchase_points||0):Number(wallet.data?.balance??profile.purchase_points??0)}
-    state.regions=regions||[];state.regionalAdmins=assignments||[];
+    state.regions=regions||[];state.regionalAdmins=[];
     const friendIds=(friendships||[]).map(f=>f.requester_id===user.id?f.receiver_id:f.requester_id).filter(id=>id&&id!==user.id);
     if(friendIds.length){
       const {data:friends}=await supabase.from('profiles').select('id,nickname,role,account_badge,points,is_online,hide_online_status,last_active_at,last_seen_at,home_region_id,account_status,role_display_label,role_star_url,role_accent_color,market_nickname_color,is_primary_head_admin,supporter_until').in('id',friendIds).eq('account_status','ACTIVE');
@@ -58,7 +58,7 @@ async function load(){
   }catch(error){console.warn('Dashboard-Zusatzdaten konnten nicht geladen werden:',error)}finally{loading=false}
 }
 
-function roleScope(){const region=activeRegion(),p=state.profile,base=role(p);if(base==='HEAD_ADMIN'||base==='ADMIN')return null;if(region&&isRegionalAdmin(p,region.id))return null;if(base==='SUPPORTER')return{label:'COMMUNITY PLUS',kind:'supporter'};return null}
+function roleScope(){const region=activeRegion(),p=state.profile,base=role(p);if(base==='HEAD_ADMIN'||base==='ADMIN')return null;if(roleIdentity(p).key==='supporter')return{label:'COMMUNITY PLUS',kind:'supporter'};return null}
 function ensureRoleScope(dock){const head=dock.querySelector('.ec-dock-head');if(!head)return;let chip=head.querySelector('.ec-dashboard-role-scope');const scope=roleScope();if(!scope){chip?.remove();return}if(!chip){chip=document.createElement('div');chip.className='ec-dashboard-role-scope';head.appendChild(chip)}chip.className=`ec-dashboard-role-scope is-${scope.kind}`;if(chip.textContent!==scope.label)chip.textContent=scope.label}
 function ensureAdminLabel(dock){dock.querySelector('.ec-admin-tools-label')?.remove();dock.querySelectorAll('.ec-admin-visible-label').forEach(node=>node.remove())}
 function ensureAdminBadge(dock){const button=dock.querySelector('.ec-admin-icon-button[data-ec-page="admin"]');if(!button)return;let badge=button.querySelector('.ec-admin-alert-badge');if(!state.adminAlerts){badge?.remove();return}if(!badge){badge=document.createElement('em');badge.className='ec-admin-alert-badge';button.appendChild(badge)}const text=state.adminAlerts>99?'99+':String(state.adminAlerts);if(badge.textContent!==text)badge.textContent=text;button.title=`Admin-Zentrale · ${state.adminAlerts} offene Aufgabe${state.adminAlerts===1?'':'n'}`}

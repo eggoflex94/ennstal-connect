@@ -1,3 +1,4 @@
+import { roleIdentity, roleStarDisplaySrc } from "./roleIdentity.js";
 import { applyNickColor } from "./market-nickname-color.js";
 import { supabase } from './supabaseClient';
 import { isOperatorProfile, operatorStarSrc } from './operator-identity.js';
@@ -11,15 +12,7 @@ const currentRegion=()=>{
   const slug=document.documentElement.dataset.ecRegion||localStorage.getItem('ec-active-region')||'';
   return state.regions.find(r=>r.slug===slug)||state.regions.find(r=>r.id===state.profile?.home_region_id)||state.regions[0]||null;
 };
-const themeFor=(p,regionId)=>{
-  const base=role(p);
-  if(base==='HEAD_ADMIN'||base==='ADMIN')return'admin';
-  if(regionId&&state.regionalAdmins.some(a=>a.user_id===p?.id&&a.region_id===regionId&&a.active))return'admin';
-  if(base==='MUNICIPALITY')return'municipality';
-  if(base==='SUPPORTER')return'supporter';
-  if(String(p?.account_badge||'').toUpperCase()==='BUSINESS')return'business';
-  return'member';
-};
+const themeFor=(p)=>roleIdentity(p).key;
 
 async function load(){
   if(busy||!supabase)return;
@@ -28,12 +21,11 @@ async function load(){
     const {data:auth}=await supabase.auth.getSession();
     const uid=auth?.session?.user?.id||null;
     if(!uid)return;
-    const [{data:profile},{data:regions},{data:assignments}]=await Promise.all([
-      supabase.from('profiles').select('id,nickname,role,account_badge,home_region_id,role_display_label,role_star_url,role_accent_color,market_nickname_color').eq('id',uid).maybeSingle(),
-      supabase.from('regions').select('id,slug,name,is_active').eq('is_active',true),
-      supabase.from('regional_admin_assignments').select('user_id,region_id,active').eq('user_id',uid).eq('active',true)
+    const [{data:profile},{data:regions}]=await Promise.all([
+      supabase.from('profiles').select('id,nickname,role,account_badge,home_region_id,role_display_label,role_star_url,role_accent_color,market_nickname_color,is_primary_head_admin,supporter_until').eq('id',uid).maybeSingle(),
+      supabase.from('regions').select('id,slug,name,is_active').eq('is_active',true)
     ]);
-    state={userId:uid,profile:profile||null,regions:regions||[],regionalAdmins:assignments||[]};
+    state={userId:uid,profile:profile||null,regions:regions||[],regionalAdmins:[]};
     apply();
   }catch(error){console.warn('Sidebar-Rollenanzeige konnte nicht gesetzt werden:',error)}
   finally{busy=false}
@@ -58,7 +50,7 @@ function apply(){
   if(label!==heading&&label.textContent!==(profile.nickname||'Mitglied'))label.textContent=profile.nickname||'Mitglied';
   if(label===heading&&heading.textContent!==(profile.nickname||'Mitglied'))heading.textContent=profile.nickname||'Mitglied';
 
-  const star=isOperatorProfile(profile)?operatorStarSrc:theme==='municipality'?(profile.role_star_url||STAR_BY_THEME.municipality):(STAR_BY_THEME[theme]||'');
+  const star=roleStarDisplaySrc(roleIdentity(profile).icon);
   if(star)dock.style.setProperty('--ec-sidebar-role-star',`url("${star}")`);
   else dock.style.removeProperty('--ec-sidebar-role-star');
 }

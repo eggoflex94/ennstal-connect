@@ -1,3 +1,4 @@
+import { roleIdentity, roleStarDisplaySrc } from "./roleIdentity.js";
 import { isOperatorProfile, operatorStarSrc } from './operator-identity.js';
 import { supabase } from './supabaseClient';
 
@@ -68,13 +69,8 @@ function homeRegionName(profile) {
 }
 
 function roleInfo(profile) {
-  if (isOperatorProfile(profile)) return { label: "Betreiber", star: operatorStarSrc, cls: "admin" };
-  const role = String(profile?.role || 'MEMBER').toUpperCase();
-  if (role === 'HEAD_ADMIN') return { label: 'Betreiber - Hauptadmin', star: '/role-star-red.svg', cls: 'admin' };
-  if (role === 'ADMIN') return { label: 'Admin', star: '/role-star-red.svg', cls: 'admin' };
-  if (role === 'SUPPORTER') return { label: 'Supporter', star: '/supporter-star.svg', cls: 'supporter' };
-  if (profile?.account_badge === 'BUSINESS') return { label: 'Unternehmenskonto', star: '/role-star-blue.svg', cls: 'business' };
-  return { label: 'Mitglied', star: '', cls: 'member' };
+  const identity=roleIdentity(profile);
+  return {label:identity.label,star:identity.icon||"",cls:identity.key};
 }
 
 function card(label, value) {
@@ -102,7 +98,7 @@ function ensureFunctionCard(hero, profile) {
   functionCard.innerHTML = `
     <span class="ec-profile-function-eyebrow">FUNKTION</span>
     <strong class="ec-profile-function-role">
-      ${role.star ? `<img class="ec-profile-function-star" src="${role.star}" alt="" aria-hidden="true">` : ''}
+      ${role.star ? `<img class="ec-profile-function-star" src="${esc(roleStarDisplaySrc(role.star))}" alt="" aria-hidden="true">` : ''}
       <span>${esc(role.label)}</span>
     </strong>
     <small>Heimatregion: ${esc(region)}</small>
@@ -197,7 +193,7 @@ async function syncSummary() {
   try {
     const { data, error } = await supabase
       .from('profiles')
-      .select('id,nickname,first_name,last_name,birth_date,home_region_id,privacy_settings,role,account_badge,last_active_at,last_seen_at,hide_online_status')
+      .select('id,nickname,first_name,last_name,birth_date,home_region_id,privacy_settings,role,account_badge,last_active_at,last_seen_at,hide_online_status,is_primary_head_admin,role_star_url,role_display_label,role_accent_color,supporter_until')
       .eq('nickname', nickname)
       .maybeSingle();
     if (error) throw error;

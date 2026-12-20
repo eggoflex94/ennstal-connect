@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {parse} from '@babel/parser';
 import {isOperatorProfile, operatorStarSrc, operatorCrownSrc, OPERATOR_PROFILE_ID} from '../src/operator-identity.js';
-import {roleIdentity} from '../src/roleIdentity.js';
+import {roleIdentity,roleStarDisplaySrc} from '../src/roleIdentity.js';
 
 function selector(file, name, context={}) {
  const source=readFileSync(new URL(`../src/${file}`,import.meta.url),'utf8');
@@ -17,7 +17,7 @@ function selector(file, name, context={}) {
   for(const value of Object.values(node))if(Array.isArray(value))value.forEach(visit);else if(value&&typeof value==='object')visit(value);
  }
  visit(ast.program);assert.ok(found,`${file}: ${name} exists`);
- return vm.runInNewContext(`(${source.slice(found.start,found.end)})`,{isOperatorProfile,operatorStarSrc,roleIdentity,...context});
+ return vm.runInNewContext(`(${source.slice(found.start,found.end)})`,{isOperatorProfile,operatorStarSrc,roleIdentity,roleStarDisplaySrc,...context});
 }
 
 const surfaces=[

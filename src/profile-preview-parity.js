@@ -38,14 +38,8 @@ function row(label, value) {
 }
 
 function roleInfo(profile) {
-  if (isOperatorProfile(profile)) return { label: "Betreiber", star: operatorStarSrc };
-  const role = String(profile?.role || "MEMBER").toUpperCase();
-  if (role === "HEAD_ADMIN") return { label: "Hauptadmin", star: "/role-star-admin.svg" };
-  if (role === "ADMIN") return { label: "Global Admin", star: "/role-star-admin.svg" };
-  if (role === "MUNICIPALITY") return { label: "Gemeinde", star: "/role-star-green.svg" };
-  if (role === "SUPPORTER") return { label: "Community Plus", star: "/supporter-star.svg" };
-  if (profile?.account_badge === "BUSINESS") return { label: "Unternehmenskonto", star: "/role-star-business.svg" };
-  return { label: "Mitglied", star: "" };
+  const identity=roleIdentity(profile);
+  return {label:identity.label,star:identity.icon||""};
 }
 
 function ensurePreviewBanner(page) {

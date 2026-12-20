@@ -1,5 +1,5 @@
 import { nickColorFor } from "./market-nickname-color.js";
-import { roleStarDisplaySrc } from './roleIdentity.js';
+import { roleIdentity, roleStarDisplaySrc } from './roleIdentity.js';
 import { isOperatorProfile, operatorStarSrc } from './operator-identity.js';
 import { supabase } from './supabaseClient';
 
@@ -61,24 +61,8 @@ function visible(target,field,isFriend){
   return setting==='PUBLIC'||(setting==='FRIENDS'&&isFriend);
 }
 async function functionInfo(target){
-  if(isOperatorProfile(target))return{label:"Betreiber",star:operatorStarSrc};
-  const role=String(target.role||'MEMBER').toUpperCase();
-  if(role==='HEAD_ADMIN')return{label:'Hauptadmin',star:'/role-star-admin.svg'};
-  if(role==='ADMIN'||role==='GLOBAL_ADMIN')return{label:'Global Admin',star:'/role-star-admin.svg'};
-
-  const {data}=await supabase.from('regional_admin_assignments').select('region_id,active').eq('user_id',target.id).eq('active',true);
-  if(data?.length){
-    const names=[...new Set(data.map(a=>regions.find(r=>r.id===a.region_id)?.name).filter(Boolean))];
-    return{label:`Regional Admin${names.length?` · ${names.join(', ')}`:''}`,star:'/role-star-admin.svg'};
-  }
-
-  if(role==='MUNICIPALITY')return{
-    label:target.role_display_label||'Gemeinde',
-    star:target.role_star_url||'/role-star-green.svg'
-  };
-  if(role==='SUPPORTER')return{label:'Community Plus',star:'/supporter-star.svg'};
-  if(target.account_badge==='BUSINESS')return{label:'Unternehmenskonto',star:'/role-star-business.svg'};
-  return{label:'Mitglied',star:null};
+  const identity=roleIdentity(target);
+  return {label:identity.label,star:identity.icon};
 }
 function row(label,value){if(!value)return'';return `<div class="ec-mp-row"><span>${esc(label)}</span><strong>${esc(value)}</strong></div>`}
 function coverMarkup(target){
