@@ -54,7 +54,8 @@ test("core community write handlers are present", async () => {
 
 test("regional content sources use the active region", async () => {
   const app = await source("src/App.jsx");
-  assert.match(app, /const activeRegionId = activeRegion\?\.id \|\| profile\?\.home_region_id \|\| null/);
+  assert.match(app, /const activeRegionIsGlobal = activeRegion\?\.slug === "global"/);
+  assert.match(app, /const activeRegionId = activeRegionIsGlobal \? null : \(activeRegion\?\.id \|\| profile\?\.home_region_id \|\| null\)/);
   for (const table of ["homepage_sections", "news", "community_events", "community_ads", "forum_posts", "community_requests"]) {
     assert.match(app, new RegExp(`from\\(\\"${table}\\"\\)[\\s\\S]{0,260}eq\\(\\"region_id\\", activeRegionId\\)`));
   }
