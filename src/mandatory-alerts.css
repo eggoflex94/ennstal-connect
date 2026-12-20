@@ -42,7 +42,11 @@ html body .ec-right-dock [data-ec-page="messages"][data-ec-unread]::after {
   0%,100% { outline: 1px solid #ed74094d; outline-offset: 1px; }
   50% { outline: 3px solid #f99125bb; outline-offset: 2px; }
 }
-@media (prefers-reduced-motion: reduce) { html body [data-ec-unread],html body .ec-unread-message-float { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) {
+  html[data-ec-theme] body .ec-right-dock.ec-compact-personal-dock > .ec-compact-menu-grid > [data-ec-page="messages"][data-ec-unread][data-ec-unread],
+  html body :is(.modern-nav,.ec-mobile-quicknav-bar,.ec-top-nav) [data-ec-unread],
+  html body .ec-unread-message-float:not([hidden]) { animation: none !important; }
+}
 
 html body .ec-mandatory-alert:not([open]) { display: none !important; }
 html[data-ec-theme] body .ec-right-dock.ec-compact-personal-dock > .ec-compact-menu-grid > [data-ec-page="messages"][data-ec-unread][data-ec-unread] { position: relative; padding-right: 23px !important; }
