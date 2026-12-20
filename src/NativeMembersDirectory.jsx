@@ -165,8 +165,8 @@ export default function NativeMembersDirectory({ members = [], regions = [], act
     const groupRank = (member) => {
       if (isOperatorProfile(member)) return 0;
       if (isGlobalAdmin(member) || isRegionalAdmin(member)) return 1;
-      if (isBusiness(member)) return 2;
       if (normalized(member?.role) === "MUNICIPALITY") return 3;
+      if (isBusiness(member)) return 2;
       if (normalized(member?.role) === "SUPPORTER") return 4;
       return 5;
     };
