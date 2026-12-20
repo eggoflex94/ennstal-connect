@@ -1,4 +1,8 @@
 import { isOperatorProfile, operatorStarSrc } from './operator-identity.js';
+import { roleIdentity, roleStarDisplaySrc } from "./roleIdentity.js";
+import { resolveChatSender, chatMessagePresentation } from "./chat-message-identity.js";
+import { nickColorAttr } from "./market-nickname-color.js";
+import { renderGiftThanks } from "./gift-thanks-runtime.js";
 import { supabase } from "./supabaseClient";
 import "./chat-modern-media.css";
 
@@ -14,7 +18,7 @@ const AUTOMATED_MESSAGE_TYPES = new Set([
   "ADMIN_FORUM_WELCOME",
   "REGIONAL_ADMIN_FORUM_WELCOME",
   "PHOTO_MODERATION",
-  "AUTO_REPLY"
+  "AUTO_REPLY", "GIFT_RECEIVED", "AUTOMATED", "COMMUNITY_PHOTOGRAPHER_GUIDE", "ADMIN_PROFILE_CHANGE", "ACCOUNT_SUSPENSION", "ACCOUNT_REACTIVATION", "SUSPENSION", "REACTIVATION", "ADMIN_ACTION"
 ]);
 
 let mountedSection = null;
@@ -35,46 +39,23 @@ let threadObjectUrls = [];
 const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
 const getName = (profile) => profile?.nickname || [profile?.first_name, profile?.last_name].filter(Boolean).join(" ") || "Mitglied";
 const peerFor = (message) => message.sender_id === currentUser?.id ? message.receiver_id : message.sender_id;
-const starFor = (profile) => {
-  if (isOperatorProfile(profile)) return operatorStarSrc;
-  const role = String(profile?.role || "MEMBER").toUpperCase();
-  if (["HEAD_ADMIN", "ADMIN", "GLOBAL_ADMIN", "REGIONAL_ADMIN"].includes(role)) return "/role-star-admin.svg";
-  if (role === "SUPPORTER") return "/supporter-star.svg";
-  if (profile?.account_badge === "BUSINESS") return "/role-star-business.svg";
-  return "/role-star-member.svg";
-};
-const roleLabel = (profile) => {
-  const role = String(profile?.role || "MEMBER").toUpperCase();
-  if (role === "HEAD_ADMIN") return "Hauptadmin";
-  if (role === "ADMIN" || role === "GLOBAL_ADMIN") return "Admin";
-  if (role === "REGIONAL_ADMIN") return "Regional Admin";
-  if (role === "SUPPORTER") return "Community Plus";
-  return "Mitglied";
-};
+const starFor = (profile) => roleStarDisplaySrc(isOperatorProfile(profile) ? operatorStarSrc : roleIdentity(profile).icon);
+const roleLabel = profile => roleIdentity(profile).label;
+function roleStarHtml(profile,className="ec-chat-inline-role-star"){
+  const src=starFor(profile);
+  if(!src)return "";
+  return `<img class="${className}" src="${esc(src)}" alt="${esc(roleLabel(profile))}" title="${esc(roleLabel(profile))}">`;
+}
+function identityHtml(profile,className="ec-chat-inline-role-identity"){
+  return `<span class="${className}">${roleStarHtml(profile)}<strong${nickColorAttr(profile)}>${esc(getName(profile))}</strong></span>`;
+}
 const isAutomated = (message) => AUTOMATED_MESSAGE_TYPES.has(String(message?.message_type || "").toUpperCase());
 
 function profileById(id) { return profiles.find((profile) => profile.id === id) || null; }
 function currentIsHeadAdmin() { return String(profileById(currentUser?.id)?.role || "").toUpperCase() === "HEAD_ADMIN"; }
-function profileByName(name) {
-  const wanted = String(name || "").replace(/^★\s*/, "").trim().toLocaleLowerCase("de-AT");
-  if (!wanted) return null;
-  return profiles.find((profile) => String(profile?.nickname || "").trim().toLocaleLowerCase("de-AT") === wanted)
-    || profiles.find((profile) => [profile?.first_name, profile?.last_name].filter(Boolean).join(" ").trim().toLocaleLowerCase("de-AT") === wanted)
-    || null;
-}
-function automatedActorName(message) {
-  const raw = String(message?.content || "");
-  const matches = [
-    raw.match(/du hast soeben von\s+★?\s*([^\n(]{1,80}?)(?=\s+(?:eine\s+bestätigung|[+-]?\d+\s+punkte|die\s+rolle|das\s+recht|die\s+rechte|die\s+regionalen|moderationsrechte|forum.?moderator|eine\s+nachricht))/i),
-    raw.match(/^★?\s*([^\n:]{1,80}?)\s+hat\b/i),
-    raw.match(/^★?\s*([^\n:]{1,80}?)\s+bittet\b/i),
-    raw.match(/von\s+★?\s*([^\n(]{1,80}?)(?=\s+(?:eine|[+-]?\d+|die|das|den|dem))/i)
-  ];
-  return String(matches.find((match) => match?.[1])?.[1] || "").trim();
-}
-function automatedActorProfile(message, peer) {
-  const actorName = automatedActorName(message);
-  return profileByName(actorName) || profileById(message?.sender_id) || peer || null;
+// Every message uses its stored sender_id, even old or unknown message types.
+function messageSender(message) {
+  return resolveChatSender(message,profiles);
 }
 
 function clearThreadUrls() {
@@ -140,7 +121,7 @@ async function loadData() {
   const previousUserId = currentUser?.id || null;
   const [{ data: auth }, { data: people, error: peopleError }] = await Promise.all([
     supabase.auth.getUser(),
-    supabase.from("profiles").select("id,nickname,first_name,last_name,avatar_url,role,account_badge")
+    supabase.from("profiles").select("id,nickname,first_name,last_name,avatar_url,role,account_badge,is_primary_head_admin,role_star_url,role_display_label,role_accent_color,supporter_until,market_nickname_color")
   ]);
   if (peopleError) throw peopleError;
   currentUser = auth?.user || null;
@@ -183,38 +164,39 @@ function renderOverview(shell) {
     button.type = "button";
     button.className = "ec-chat-modern-conversation";
     const preview = row.latest.media_path ? (row.latest.content || "📷 Bild") : (row.latest.content || "");
-    button.innerHTML = `<img src="${esc(peer.avatar_url || "/community-default-avatar.png")}" alt=""><span class="ec-chat-modern-conversation-copy"><strong>${esc(getName(peer))}</strong><small>${esc(preview)}</small></span><span class="ec-chat-modern-conversation-meta"><time>${esc(formatStamp(row.latest.created_at))}</time>${row.unread ? `<span class="ec-chat-modern-unread">${row.unread}</span>` : ""}</span>`;
+    button.innerHTML = `<img src="${esc(peer.avatar_url || "/community-default-avatar.png")}" alt=""><span class="ec-chat-modern-conversation-copy">${identityHtml(peer)}<small>${esc(preview)}</small></span><span class="ec-chat-modern-conversation-meta"><time>${esc(formatStamp(row.latest.created_at))}</time>${row.unread ? `<span class="ec-chat-modern-unread">${row.unread}</span>` : ""}</span>`;
     button.addEventListener("click", () => void openThread(row.peerId));
     list.append(button);
   });
 }
 
-function automatedHeader(message, peer) {
-  const sender = automatedActorProfile(message, peer);
+function automatedHeader(message, sender) {
   const invite = String(message?.message_type || "").toUpperCase() === "GROUP_INVITE";
-  return `<div class="ec-chat-modern-auto-head"><span class="ec-chat-modern-auto-label">${invite ? "GRUPPENEINLADUNG" : "AUTOMATISCHE NACHRICHT"}</span><span class="ec-chat-modern-auto-actor"><img src="${esc(starFor(sender))}" alt="Rollenabzeichen"><strong>${esc(getName(sender))}</strong></span></div>`;
+  return `<div class="ec-chat-modern-auto-head"><span class="ec-chat-modern-auto-label">${invite ? "GRUPPENEINLADUNG" : "AUTOMATISCHE NACHRICHT"}</span>${identityHtml(sender,"ec-chat-modern-auto-actor")}</div>`;
 }
-
-function automatedMessageContent(message, peer) {
-  const raw = String(message?.content || "");
-  const sender = automatedActorProfile(message, peer);
-  const senderName = getName(sender);
-  const actorFromText = automatedActorName(message);
-  const aliases = [actorFromText, sender?.nickname, [sender?.first_name, sender?.last_name].filter(Boolean).join(" "), senderName]
-    .map((value) => String(value || "").trim())
-    .filter(Boolean)
-    .sort((a, b) => b.length - a.length);
-  const star = `<img class="ec-chat-inline-role-star" src="${esc(starFor(sender))}" alt="" aria-hidden="true">`;
-  for (const alias of aliases) {
-    const index = raw.toLocaleLowerCase("de-AT").indexOf(alias.toLocaleLowerCase("de-AT"));
-    if (index < 0) continue;
-    const before = raw.slice(0, index);
-    const actor = raw.slice(index, index + alias.length).replace(/^★\s*/, "");
-    const beforeWithoutLegacyStar = before.replace(/★\s*$/, "");
-    const after = raw.slice(index + alias.length);
-    return `<p>${esc(beforeWithoutLegacyStar)}<span class="ec-chat-inline-role-identity">${star}<strong>${esc(actor)}</strong></span>${esc(after)}</p>`;
+function messageRoleHeader(message,sender) {
+  if(isAutomated(message))return automatedHeader(message,sender);
+  return starFor(sender) ? `<div class="ec-chat-modern-sender-head">${identityHtml(sender,"ec-chat-modern-auto-actor")}</div>` : "";
+}
+function messageContent(message,sender) {
+  const presentation=chatMessagePresentation(message,sender);
+  if(presentation.inline)return `<p>${identityHtml(sender)}${esc(presentation.body)}</p>`;
+  const raw=presentation.body;
+  if(!isAutomated(message)||!starFor(sender))return `<p>${esc(raw)}</p>`;
+  // Only decorate the actual sender's exact nickname, never infer an actor from prose.
+  const name=String(sender?.nickname||"").trim();
+  if(name){
+    const lower=raw.toLocaleLowerCase("de-AT"),needle=name.toLocaleLowerCase("de-AT");
+    let index=lower.indexOf(needle);
+    while(index>=0){
+      const before=raw.slice(0,index),after=raw.slice(index+name.length);
+      if(!/[\p{L}\p{N}_]$/u.test(before)&&!/^[\p{L}\p{N}_]/u.test(after)){
+        return `<p>${esc(before.replace(/[♛♕♚♔★⭐]\s*$/u,""))}${identityHtml(sender)}${esc(after)}</p>`;
+      }
+      index=lower.indexOf(needle,index+name.length);
+    }
   }
-  return `<p><span class="ec-chat-inline-role-identity">${star}<strong>${esc(senderName)}</strong></span> ${esc(raw)}</p>`;
+  return `<p>${esc(raw)}</p>`;
 }
 
 function linkifyGroupInvite(text) {
@@ -239,12 +221,13 @@ async function openThread(peerId, options = {}) {
   await supabase.rpc("mark_messages_read", { from_user: peerId });
   const thread = data || [];
   const headAdmin = currentIsHeadAdmin();
-  shell.innerHTML = `<div class="ec-chat-modern-thread"><header class="ec-chat-modern-thread-header"><button type="button" class="ec-chat-modern-back">← Chats</button><div class="ec-chat-modern-thread-person"><img src="${esc(peer.avatar_url || "/community-default-avatar.png")}" alt=""><span><strong>${esc(getName(peer))}</strong><small>${esc(roleLabel(peer))}</small></span></div></header><div class="ec-chat-modern-messages"></div><form class="ec-chat-modern-form"><div class="ec-chat-modern-composer"><textarea name="message" placeholder="Nachricht schreiben …"></textarea><label class="ec-chat-modern-image-button" title="Bild senden"><span>📷 Bild</span><input type="file" name="image" accept="image/jpeg,image/png,image/webp,image/gif"></label><button class="ec-chat-modern-send" type="submit">Senden</button></div><div class="ec-chat-modern-image-preview" hidden></div></form></div>`;
+  shell.innerHTML = `<div class="ec-chat-modern-thread"><header class="ec-chat-modern-thread-header"><button type="button" class="ec-chat-modern-back">← Chats</button><div class="ec-chat-modern-thread-person"><img src="${esc(peer.avatar_url || "/community-default-avatar.png")}" alt=""><span>${identityHtml(peer)}<small>${esc(roleLabel(peer))}</small></span></div></header><div class="ec-chat-modern-messages"></div><form class="ec-chat-modern-form"><div class="ec-chat-modern-composer"><textarea name="message" placeholder="Nachricht schreiben …"></textarea><label class="ec-chat-modern-image-button" title="Bild senden"><span>📷 Bild</span><input type="file" name="image" accept="image/jpeg,image/png,image/webp,image/gif"></label><button class="ec-chat-modern-send" type="submit">Senden</button></div><div class="ec-chat-modern-image-preview" hidden></div></form></div>`;
   shell.querySelector(".ec-chat-modern-back").onclick = async () => { activePeerId = null; clearThreadUrls(); await loadData(); renderOverview(shell); };
   const list = shell.querySelector(".ec-chat-modern-messages");
   for (const message of thread) {
     const bubble = document.createElement("article");
     const mine = message.sender_id === currentUser.id;
+    const sender = messageSender(message);
     const automatic = isAutomated(message);
     const invite = String(message.message_type || "").toUpperCase() === "GROUP_INVITE";
     bubble.className = `ec-chat-modern-bubble${mine ? " mine" : ""}${automatic ? " auto-role" : ""}${invite ? " group-invite" : ""}`;
@@ -253,9 +236,9 @@ async function openThread(peerId, options = {}) {
       const url = await messageImageUrl(message.media_path);
       if (url) media = `<a class="ec-chat-modern-media-link" href="${esc(url)}" target="_blank" rel="noopener"><img class="ec-chat-modern-media" src="${esc(url)}" alt="Gesendetes Bild"></a>`;
     }
-    const textBody = message.content ? (invite ? linkifyGroupInvite(message.content) : automatic ? automatedMessageContent(message, peer) : `<p>${esc(message.content)}</p>`) : "";
+    const textBody = message.content ? (invite ? linkifyGroupInvite(message.content) : messageContent(message,sender)) : "";
     const receipt = headAdmin && mine ? `<small class="ec-chat-modern-read-state ${message.is_read ? 'is-read' : 'is-sent'}">${message.is_read ? '✓ Gelesen' : '○ Gesendet'}</small>` : "";
-    bubble.innerHTML = `${automatic ? automatedHeader(message, peer) : ""}${media}${textBody}<div class="ec-chat-modern-bubble-meta"><time>${esc(formatStamp(message.created_at, true))}</time>${receipt}</div><button type="button" class="ec-chat-modern-delete" aria-label="Nachricht löschen">×</button>`;
+    bubble.innerHTML = `${messageRoleHeader(message,sender)}${media}${textBody}<div class="ec-chat-modern-bubble-meta"><time>${esc(formatStamp(message.created_at, true))}</time>${receipt}</div><button type="button" class="ec-chat-modern-delete" aria-label="Nachricht löschen">×</button>`;
     bubble.querySelector(".ec-chat-modern-delete").onclick = async () => {
       if (!confirm("Diese Nachricht für beide Gesprächspartner endgültig löschen?")) return;
       const { error: deleteError } = await supabase.rpc("delete_private_message", { p_message_id: message.id });
@@ -266,6 +249,7 @@ async function openThread(peerId, options = {}) {
       bubble.remove();
     };
     list.append(bubble);
+    if(message.message_type==="GIFT_RECEIVED"&&!mine){const actions=document.createElement("div");bubble.insertBefore(actions,bubble.querySelector(".ec-chat-modern-bubble-meta"));void renderGiftThanks(actions,{refId:message.id,kind:"message",onSent:()=>scheduleThreadRefresh()});}
   }
   requestAnimationFrame(() => { list.scrollTop = list.scrollHeight; });
   const form = shell.querySelector(".ec-chat-modern-form");

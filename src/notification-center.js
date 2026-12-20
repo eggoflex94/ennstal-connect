@@ -1,10 +1,11 @@
+import { renderGiftThanks } from "./gift-thanks-runtime.js";
 import { supabase } from "./supabaseClient";
 
 let uid=null,mounted=false,channel=null,opening=false,badgeTimer=null;
 const el=(t,c,x)=>{const n=document.createElement(t);if(c)n.className=c;if(x!==undefined)n.textContent=x;return n;};
 const fmt=v=>{try{return new Date(v).toLocaleString("de-AT",{day:"2-digit",month:"2-digit",year:"2-digit",hour:"2-digit",minute:"2-digit"})}catch{return""}};
-const icon=t=>t==="MESSAGE"?"💬":t==="FRIEND_REQUEST"?"👥":t==="FORUM_REPLY"?"💭":t==="POKE"||t==="NUDGE"?"👋":t==="BUSINESS_ACCOUNT"?"★":t==="SYSTEM_ERROR"?"⚠":t==="PHOTO_LIKE"?"♥":t==="PHOTO_COMMENT"?"💬":t==="WELCOME_GREETING"?"👋":t==="RELATIONSHIP_CONFIRMATION"||t==="RELATIONSHIP_ACCEPTED"?"🤝":t==="ADMIN_FORUM_POST"?"▤":t==="ACTIVITY_REWARD"?"✦":"🔔";
-const typeLabel=t=>t==="MESSAGE"?"Nachrichten":t==="FRIEND_REQUEST"?"Freundschaftsanfragen":t==="FORUM_REPLY"?"Forum-Antworten":t==="POKE"||t==="NUDGE"?"Anstupser":t==="BUSINESS_ACCOUNT"?"Unternehmerkonto":t==="SYSTEM_ERROR"?"Systemfehler":t==="PHOTO_LIKE"?"Foto-Likes":t==="PHOTO_COMMENT"?"Fotokommentare":t==="WELCOME_GREETING"?"Willkommensgrüße":t==="RELATIONSHIP_CONFIRMATION"||t==="RELATIONSHIP_ACCEPTED"?"Beziehungen":t==="ADMIN_FORUM_POST"?"Admin-Forum":t==="ACTIVITY_REWARD"?"Aktivitätsbelohnungen":"Benachrichtigungen";
+const icon=t=>t==="GIFT_RECEIVED"?"🎁":t==="MESSAGE"?"💬":t==="FRIEND_REQUEST"?"👥":t==="FORUM_REPLY"?"💭":t==="POKE"||t==="NUDGE"?"👋":t==="BUSINESS_ACCOUNT"?"★":t==="SYSTEM_ERROR"?"⚠":t==="PHOTO_LIKE"?"♥":t==="PHOTO_COMMENT"?"💬":t==="WELCOME_GREETING"?"👋":t==="RELATIONSHIP_CONFIRMATION"||t==="RELATIONSHIP_ACCEPTED"?"🤝":t==="ADMIN_FORUM_POST"?"▤":t==="ACTIVITY_REWARD"?"✦":"🔔";
+const typeLabel=t=>t==="GIFT_RECEIVED"?"Geschenke":t==="MESSAGE"?"Nachrichten":t==="FRIEND_REQUEST"?"Freundschaftsanfragen":t==="FORUM_REPLY"?"Forum-Antworten":t==="POKE"||t==="NUDGE"?"Anstupser":t==="BUSINESS_ACCOUNT"?"Unternehmerkonto":t==="SYSTEM_ERROR"?"Systemfehler":t==="PHOTO_LIKE"?"Foto-Likes":t==="PHOTO_COMMENT"?"Fotokommentare":t==="WELCOME_GREETING"?"Willkommensgrüße":t==="RELATIONSHIP_CONFIRMATION"||t==="RELATIONSHIP_ACCEPTED"?"Beziehungen":t==="ADMIN_FORUM_POST"?"Admin-Forum":t==="ACTIVITY_REWARD"?"Aktivitätsbelohnungen":"Benachrichtigungen";
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const withTimeout=(promise,ms=9000,message="Zeitüberschreitung")=>new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error(message)),ms);Promise.resolve(promise).then(v=>{clearTimeout(timer);resolve(v)},e=>{clearTimeout(timer);reject(e)})});
 const isNetworkError=e=>/failed to fetch|networkerror|network request failed|load failed|timeout|zeitüberschreitung/i.test(String(e?.message||e||""));
@@ -30,7 +31,7 @@ function navigate(type){
     return;
   }
   const isNudge=type==="POKE"||type==="NUDGE";
-  const page=type==="MESSAGE"?"messages":type==="FRIEND_REQUEST"?"requests":type==="FORUM_REPLY"?"home":type==="ADMIN_FORUM_POST"?"admin-forum":isNudge?"notifications":type==="RELATIONSHIP_CONFIRMATION"||type==="RELATIONSHIP_ACCEPTED"?"members":type==="PHOTO_LIKE"||type==="PHOTO_COMMENT"?"photos":"home";
+  const page=type==="GIFT_RECEIVED"?"notifications":type==="MESSAGE"?"messages":type==="FRIEND_REQUEST"?"requests":type==="FORUM_REPLY"?"home":type==="ADMIN_FORUM_POST"?"admin-forum":isNudge?"notifications":type==="RELATIONSHIP_CONFIRMATION"||type==="RELATIONSHIP_ACCEPTED"?"members":type==="PHOTO_LIKE"||type==="PHOTO_COMMENT"?"photos":"home";
   window.dispatchEvent(new CustomEvent("ec:navigate",{detail:{page,focus:isNudge?"nudges":null}}));
   if(isNudge){
     window.setTimeout(()=>{
@@ -59,7 +60,7 @@ async function markRead(id){
 
 async function popup(n){
   const p=await prefs();
-  const socialTypes=new Set(["POKE","NUDGE","PHOTO_LIKE","PHOTO_COMMENT","WELCOME_GREETING","RELATIONSHIP_CONFIRMATION","RELATIONSHIP_ACCEPTED"]);
+  const socialTypes=new Set(["GIFT_RECEIVED","POKE","NUDGE","PHOTO_LIKE","PHOTO_COMMENT","WELCOME_GREETING","RELATIONSHIP_CONFIRMATION","RELATIONSHIP_ACCEPTED"]);
   const adminTypes=new Set(["SYSTEM_ERROR","ADMIN_FORUM_POST","BUSINESS_ACCOUNT"]);
   const allowed=n.type==="MESSAGE"?p.notify_message_popup:n.type==="FRIEND_REQUEST"?p.notify_friend_request_popup:n.type==="FORUM_REPLY"?p.notify_forum_reply_popup:socialTypes.has(n.type)?p.notify_social_popup:adminTypes.has(n.type)?p.notify_admin_popup:n.type==="ACTIVITY_REWARD"?p.notify_reward_popup:true;
   if(!allowed)return;
@@ -142,8 +143,8 @@ async function renderList(root){
     list.replaceChildren();
     if(!data.length){list.append(el("p","ec-notification-empty","Alles ruhig – noch keine Benachrichtigungen."));return}
     const groups=[];
-    for(const n of data){const prev=groups.at(-1);if(prev&&prev.type===n.type&&!prev.read_at&&!n.read_at&&Math.abs(new Date(prev.created_at)-new Date(n.created_at))<3600000)prev.items.push(n);else groups.push({...n,items:[n]})}
-    groups.forEach(g=>{const r=el("button",`ec-notification-row${g.read_at?"":" unread"}`);r.type="button";r.append(el("span","ec-notification-icon",icon(g.type)));const txt=el("span"),many=g.items.length>1;txt.append(el("strong",null,many?`${g.items.length} neue ${typeLabel(g.type)}`:(g.title||typeLabel(g.type))),el("small",null,many?"Mehrere neue Hinweise wurden zusammengefasst.":(g.body||"Neue Aktivität")),el("time",null,fmt(g.created_at)));r.append(txt);r.onclick=async()=>{r.disabled=true;await Promise.all(g.items.map(n=>markRead(n.id)));navigate(g.type);scheduleBadge()};list.append(r)});
+    for(const n of data){const prev=groups.at(-1);if(n.type!=="GIFT_RECEIVED"&&prev&&prev.type===n.type&&!prev.read_at&&!n.read_at&&Math.abs(new Date(prev.created_at)-new Date(n.created_at))<3600000)prev.items.push(n);else groups.push({...n,items:[n]})}
+    groups.forEach(g=>{if(g.type==="GIFT_RECEIVED"){const row=el("article",`ec-notification-row ec-gift-notification${g.read_at?"":" unread"}`);row.append(el("span","ec-notification-icon","🎁"));const txt=el("span","notification-copy");txt.append(el("strong",null,g.title||"Geschenk erhalten"),el("small",null,g.body||""),el("time",null,fmt(g.created_at)));row.append(txt);if(!g.read_at){const read=el("button","ec-gift-read","Als gelesen markieren");read.type="button";read.onclick=async()=>{await markRead(g.id);row.classList.remove("unread");read.remove();scheduleBadge()};txt.append(read);}const thanks=el("div");row.append(thanks);list.append(row);void renderGiftThanks(thanks,{refId:g.id,kind:"notification",onSent:async()=>{await markRead(g.id);row.classList.remove("unread");scheduleBadge()}});return;}const r=el("button",`ec-notification-row${g.read_at?"":" unread"}`);r.type="button";r.append(el("span","ec-notification-icon",icon(g.type)));const txt=el("span"),many=g.items.length>1;txt.append(el("strong",null,many?`${g.items.length} neue ${typeLabel(g.type)}`:(g.title||typeLabel(g.type))),el("small",null,many?"Mehrere neue Hinweise wurden zusammengefasst.":(g.body||"Neue Aktivität")),el("time",null,fmt(g.created_at)));r.append(txt);r.onclick=async()=>{r.disabled=true;await Promise.all(g.items.map(n=>markRead(n.id)));navigate(g.type);scheduleBadge()};list.append(r)});
   }catch(error){
     console.warn("Benachrichtigungen konnten nicht geladen werden:",error?.message||error);
     renderError(list,isNetworkError(error)?"Verbindung zu den Benachrichtigungen unterbrochen.":"Benachrichtigungen konnten nicht geladen werden.",()=>void renderList(root));

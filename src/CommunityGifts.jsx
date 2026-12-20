@@ -71,7 +71,7 @@ export function GiftPointHistory({userId}){
  return <section className="ec-gift-history"><h3>Kaufpunkte verschenkt & erhalten</h3>{error?<p role="alert">{error}</p>:rows===null?<p>Wird geladen …</p>:!rows.length?<p>Noch keine Kaufpunkte-Geschenke.</p>:rows.map(g=><div key={g.id} className="ec-gift-history-row"><div><strong>{g.amount>0?"Erhalten von":"Verschenkt an"}</strong> <Nick member={g.member}/><small>{new Date(g.date).toLocaleString("de-AT",{timeZone:"Europe/Vienna"})}</small>{g.dedication&&<small>{g.dedication}</small>}</div><strong className={g.amount>0?"ec-gift-positive":""}>{g.amount>0?"+":""}{g.amount} [k]</strong></div>)}</section>;
 }
 
-const GIFT_THANKS=[
+export const GIFT_THANKS=[
  ["thanks","Vielen Dank für dein Geschenk! 😊"],
  ["happy","Du hast mir eine riesige Freude gemacht! ❤️"],
  ["sweet","Wie lieb von dir! Danke, dass du an mich gedacht hast. 🥰"],
