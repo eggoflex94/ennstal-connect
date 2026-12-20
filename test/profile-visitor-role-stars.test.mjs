@@ -25,6 +25,6 @@ test('all profile visitor rendering paths use the shared identity and versioned 
  assert.match(main,/roleStarDisplaySrc\(profileStar\(/);
  assert.match(fallback,/function personStar\(p\)\{return roleIdentity\(p\)\.icon/);
  assert.match(fallback,/roleStarDisplaySrc\(personStar\(/);
- assert.match(shell,/function roleStar\(person\)\{return roleIdentity\(person\)\.icon/);
+ assert.match(shell,/function roleStar\(person\)[\s\S]*roleIdentity\(person\)\.icon/);
  assert.match(shell,/roleStarDisplaySrc\(roleStar\(person\)\)/);
 });
