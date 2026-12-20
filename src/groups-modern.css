@@ -254,3 +254,115 @@
   .app .modern-main .groups-page .group-grid { gap: 12px !important; }
   .app .modern-main .groups-page .group-grid > .group-card { padding: 15px !important; }
 }
+
+
+/* Embedded final business/operator authority: keep groups-modern as the last stylesheet. */
+/* Absolute final authority for operator order and business cards.
+   Loaded last so legacy role palettes cannot override these decisions. */
+
+.native-member-grid,
+.member-grid.native-member-grid{
+  display:grid!important;
+}
+
+.native-member-grid > article.member-card[data-operator="true"],
+.member-grid.native-member-grid > article.member-card[data-operator="true"]{
+  order:-1000!important;
+}
+
+/* Every non-operator card stays in the normal flow. */
+.native-member-grid > article.member-card:not([data-operator="true"]),
+.member-grid.native-member-grid > article.member-card:not([data-operator="true"]){
+  order:0!important;
+}
+
+/* Final Business identity: bright cyan/blue/indigo with visible glow. */
+:is(.modern-main,.ec-member-hover-preview) article.member-card[data-role-theme="business"],
+article.member-card[data-role-theme="business"]{
+  --ec-card-border:#80f4ff!important;
+  --ec-card-text:#ffffff!important;
+  --ec-card-muted:rgba(255,255,255,.9)!important;
+  --ec-card-bg:
+    radial-gradient(circle at 16% 6%,rgba(226,253,255,.98) 0 7%,rgba(128,244,255,.52) 18%,transparent 42%),
+    radial-gradient(circle at 88% 12%,rgba(132,92,255,.48) 0 8%,transparent 34%),
+    linear-gradient(145deg,#45e7ff 0%,#16c2e8 26%,#168bdc 52%,#3556c7 76%,#2b2d72 100%)!important;
+  background:var(--ec-card-bg)!important;
+  border-color:#80f4ff!important;
+  outline-color:#80f4ff!important;
+  color:#fff!important;
+  box-shadow:
+    0 0 0 1px rgba(128,244,255,.65),
+    0 0 18px rgba(30,214,255,.82),
+    0 0 36px rgba(78,100,255,.42),
+    0 12px 26px rgba(19,55,117,.30)!important;
+}
+
+article.member-card[data-role-theme="business"]>.ec-role-surface{
+  background:var(--ec-card-bg)!important;
+}
+
+article.member-card[data-role-theme="business"]>.ec-role-surface::after{
+  content:""!important;
+  display:block!important;
+  position:absolute!important;
+  inset:0!important;
+  background:
+    linear-gradient(120deg,rgba(255,255,255,.42) 0%,rgba(255,255,255,.10) 17%,transparent 38%),
+    radial-gradient(circle at 18% 82%,rgba(101,245,255,.18),transparent 30%)!important;
+  pointer-events:none!important;
+}
+
+article.member-card[data-role-theme="business"]>.member-nickname{
+  color:#062d4d!important;
+  -webkit-text-fill-color:#062d4d!important;
+  text-shadow:0 1px 1px rgba(255,255,255,.72)!important;
+}
+
+article.member-card[data-role-theme="business"] :is(.member-name,.ec-member-realname,.ec-member-responsibility,.ec-member-age,.ec-member-presence-label){
+  color:#fff!important;
+  -webkit-text-fill-color:#fff!important;
+  text-shadow:0 1px 2px rgba(3,34,72,.92),0 0 6px rgba(3,34,72,.34)!important;
+}
+
+article.member-card[data-role-theme="business"] .member-avatar,
+article.member-card[data-role-theme="business"] .ec-native-avatar{
+  border-color:#edfeff!important;
+  box-shadow:
+    0 0 0 3px rgba(128,244,255,.82),
+    0 0 18px rgba(30,214,255,.72),
+    0 7px 16px rgba(20,66,131,.30)!important;
+}
+
+article.member-card[data-role-theme="business"]>.member-status{
+  border-color:rgba(230,253,255,.78)!important;
+  background:rgba(4,67,119,.34)!important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.28),
+    0 0 12px rgba(31,205,255,.28)!important;
+}
+
+article.member-card[data-role-theme="business"] .ec-card-badge-role{
+  border-color:#91f7ff!important;
+  background:linear-gradient(145deg,#ffffff,#dffbff)!important;
+  box-shadow:
+    0 0 0 2px rgba(255,255,255,.82),
+    0 0 16px rgba(31,205,255,.74)!important;
+}
+
+article.member-card[data-role-theme="business"] img[src*="role-star-business.svg"],
+img.ec-card-badge-role-img[src*="role-star-business.svg"],
+.ec-auth-role-star[src*="role-star-business.svg"]{
+  filter:
+    drop-shadow(0 0 4px rgba(93,235,255,.98))
+    drop-shadow(0 0 9px rgba(70,87,255,.58))!important;
+}
+
+article.member-card[data-role-theme="business"]:hover{
+  transform:translateY(-2px)!important;
+  box-shadow:
+    0 0 0 1px rgba(162,248,255,.82),
+    0 0 25px rgba(30,214,255,.96),
+    0 0 44px rgba(78,100,255,.52),
+    0 18px 34px rgba(19,55,117,.32)!important;
+}
+
