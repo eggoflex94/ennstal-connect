@@ -1231,3 +1231,21 @@ test("both operator permission editors use unified rights including forum and ac
 
 
 test("admin standard permissions are limited and editable independently",async()=>{const sql=await source("supabase/migrations/20261220165713_operator_admin_default_points_reports_verification_and_market_permissions.sql");const app=await source("src/App.jsx"),tools=await source("src/profile-admin-tools-runtime.js"),market=await source("src/KaufpunkteMarket.jsx"),hub=await source("src/admin-central-hub.js");for(const key of ["award_points","deduct_points","manage_reports","manage_verifications","free_marketplace"]){assert.ok(app.includes(key));assert.ok(tools.includes(key));assert.ok(sql.includes(key));}assert.match(sql,/insert into public\.user_permissions\(user_id,award_points,deduct_points,manage_reports,manage_verifications,free_marketplace\) values\(new\.id,new\.role::text='ADMIN'/);assert.match(sql,/case when point_delta>0 then 'award_points' else 'deduct_points' end/);assert.match(sql,/ec_can_profile_admin_action\(p_user_id,'manage_verifications',null,false\)/);assert.match(sql,/ec_is_head_admin_user\(auth\.uid\(\)\)/);assert.match(sql,/p_manage_roles => false/);assert.match(sql,/p_manage_admins => false/);assert.match(market,/market\.market_free===true/);assert.match(market,/effectivePrice/);assert.match(hub,/r\.verifications && tile\('Profil-Verifizierungen'/);});
+
+
+test("every reward theme inherits the compact Alpine shell geometry without changing Standard", async () => {
+  const [main, runtime, standard, parity] = await Promise.all(["src/main.jsx","src/standard-theme-runtime.js","src/alpine-standard.css","src/theme-layout-parity.css"].map(source));
+  const themes = [...runtime.matchAll(/'layout-theme-([^']+)'\s*:/g)].map(match => match[1]);
+  assert.equal(themes.length, 9);
+  for (const theme of themes) {
+    assert.ok(parity.includes('html[data-ec-theme="' + theme + '"]'), theme + " palette");
+    assert.ok(parity.includes(".layout-theme-" + theme), theme + " geometry");
+  }
+  assert.ok(parity.includes('html[data-ec-theme]:not([data-ec-theme="standard"])'));
+  assert.ok(main.lastIndexOf('import "./theme-layout-parity.css"') > main.lastIndexOf('import "./alpine-standard.css"'));
+  for (const declaration of ["width: 264px !important","width: 280px !important","padding-right: 300px !important","padding-right: 316px !important","grid-template-columns: 38px minmax(0,1fr) !important","grid-template-columns: 18px minmax(0,1fr) !important","min-height: 44px !important","border-radius: 20px !important","@media (min-width: 1181px)"]) {
+    assert.ok(standard.includes(declaration), "standard reference: " + declaration);
+    assert.ok(parity.includes(declaration), "reward theme parity: " + declaration);
+  }
+  for (const component of [".ec-top-nav",".ec-magazine-hero",".ec-hm-shortcut-grid",".ec-top-points-wallet",".ec-online-friends-panel",".ec-profile-visitor-link",".ec-sidebar-ads",".site-footer"]) assert.ok(parity.includes(component));
+});

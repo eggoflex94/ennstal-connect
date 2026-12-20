@@ -1,0 +1,671 @@
+/* Theme layout parity. The geometry below mirrors Alpine Standard, while all
+ * reward skins keep their own colors. This file is loaded last; it does not
+ * alter navigation handlers, role-card styling, paid backgrounds, or visibility. */
+html[data-ec-theme]:not([data-ec-theme="standard"]) {
+  --ec-parity-shadow: 0 6px 20px color-mix(in srgb, var(--ec-parity-deep) 10%, transparent);
+  --ec-parity-orange-soft: var(--ec-parity-soft);
+  --ec-parity-action-ink: #fff;
+  --ec-parity-hero-cta: var(--ec-parity-surface);
+  --ec-parity-hero-cta-hover: var(--ec-parity-soft);
+  --ec-parity-hover: color-mix(in srgb,var(--ec-parity-orange) 80%,var(--ec-parity-deep));
+  --ec-parity-sketch-tint: color-mix(in srgb,var(--ec-parity-bg) 64%,transparent);
+  --ec-ink: var(--ec-parity-ink);
+  --ec-muted: var(--ec-parity-muted);
+  --ec-line: var(--ec-parity-line);
+  --ec-panel: var(--ec-parity-surface);
+  --ec-soft: var(--ec-parity-soft);
+  --ec-bg: var(--ec-parity-bg);
+  --surface: var(--ec-parity-surface);
+  --text: var(--ec-parity-ink);
+  --muted: var(--ec-parity-muted);
+  --ec-logo-region: var(--ec-parity-forest);
+  --ec-logo-connect: var(--ec-parity-orange);
+  --ec-logo-mark-1: var(--ec-parity-bright);
+  --ec-logo-mark-2: var(--ec-parity-deep);
+  --ec-logo-mark-border: var(--ec-parity-line);
+  --ec-logo-star: #fff;
+  --ec-logo-tagline: var(--ec-parity-muted);
+}
+html[data-ec-theme="red"] { --ec-parity-deep: #760018; --ec-parity-header: #ae1838; --ec-parity-ink: #4b0b18; --ec-parity-muted: #7c3949; --ec-parity-surface: #ffedf1; --ec-parity-soft: #ffe1e7; --ec-parity-line: #f2acc0; --ec-parity-orange: #c01d3e; --ec-parity-bright: #ff5a78; --ec-parity-bg: #f6b8c7; --ec-parity-forest: #302028; }
+html[data-ec-theme="blue"] { --ec-parity-deep: #082e6b; --ec-parity-header: #0758b8; --ec-parity-ink: #052c62; --ec-parity-muted: #345a88; --ec-parity-surface: #edf6ff; --ec-parity-soft: #ddecff; --ec-parity-line: #9cc5f7; --ec-parity-orange: #0758c4; --ec-parity-bright: #50a1ff; --ec-parity-bg: #b5d8ff; --ec-parity-forest: #102f56; }
+html[data-ec-theme="alpine"] { --ec-parity-deep: #0b3824; --ec-parity-header: #176744; --ec-parity-ink: #123b26; --ec-parity-muted: #426954; --ec-parity-surface: #f7fcf8; --ec-parity-soft: #e9f8ed; --ec-parity-line: #c1e3cc; --ec-parity-orange: #177a43; --ec-parity-bright: #57bf7f; --ec-parity-bg: #dcefe1; --ec-parity-forest: #163f2a; }
+html[data-ec-theme="teal"] { --ec-parity-deep: #07383e; --ec-parity-header: #0c6471; --ec-parity-ink: #123f46; --ec-parity-muted: #376772; --ec-parity-surface: #f1fbfc; --ec-parity-soft: #e0f6f7; --ec-parity-line: #a9dce1; --ec-parity-orange: #007c8b; --ec-parity-bright: #38d1e0; --ec-parity-bg: #cceef1; --ec-parity-forest: #143f47; }
+html[data-ec-theme="violet"] { --ec-parity-deep: #32214f; --ec-parity-header: #5e3b9b; --ec-parity-ink: #33214f; --ec-parity-muted: #625184; --ec-parity-surface: #faf6ff; --ec-parity-soft: #efe7fc; --ec-parity-line: #d9c4f2; --ec-parity-orange: #6a3cab; --ec-parity-bright: #b49af3; --ec-parity-bg: #e2d4f7; --ec-parity-forest: #32244f; }
+html[data-ec-theme="copper"] { --ec-parity-deep: #2a292c; --ec-parity-header: #73442e; --ec-parity-ink: #482e25; --ec-parity-muted: #765747; --ec-parity-surface: #fff6ee; --ec-parity-soft: #f9e9dc; --ec-parity-line: #e2bfaa; --ec-parity-orange: #9f542d; --ec-parity-bright: #efa16f; --ec-parity-bg: #efd5c0; --ec-parity-forest: #392d28; }
+html[data-ec-theme="aurora"] { --ec-parity-deep: #172e56; --ec-parity-header: #60418b; --ec-parity-ink: #283657; --ec-parity-muted: #4e6087; --ec-parity-surface: #f4f6ff; --ec-parity-soft: #e7ecfa; --ec-parity-line: #bdc9eb; --ec-parity-orange: #4c58ad; --ec-parity-bright: #78d5ed; --ec-parity-bg: #dce3f8; --ec-parity-forest: #24335c; }
+html[data-ec-theme="neon-pink"] { --ec-parity-deep: #71003e; --ec-parity-header: #bd086e; --ec-parity-ink: #49102f; --ec-parity-muted: #8d466d; --ec-parity-surface: #fff3fb; --ec-parity-soft: #ffe0f4; --ec-parity-line: #ff9ad4; --ec-parity-orange: #cd087d; --ec-parity-bright: #ff73cf; --ec-parity-bg: #ffd0ed; --ec-parity-forest: #4a1034; }
+html[data-ec-theme="neon"] { --ec-parity-deep: #031f17; --ec-parity-header: #0a4731; --ec-parity-ink: #efffea; --ec-parity-muted: #b6d5aa; --ec-parity-surface: #08392b; --ec-parity-soft: #0b4634; --ec-parity-line: #34794c; --ec-parity-orange: #2b8a1b; --ec-parity-bright: #92ff45; --ec-parity-bg: #062e22; --ec-parity-forest: #b9ff7a; }
+html[data-ec-theme="neon"] { --ec-parity-sketch-tint: color-mix(in srgb,var(--ec-parity-bg) 90%,transparent); --ec-parity-orange: #92ff45; --ec-parity-action-ink: #07150d; --ec-parity-hero-cta: #e4ffce; --ec-parity-hero-cta-hover: #caff9e; }
+html[data-ec-theme]:not([data-ec-theme="standard"]) body {
+  background: var(--ec-parity-bg) !important;
+  color: var(--ec-parity-ink) !important;
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) .app {
+  background: var(--ec-parity-bg) !important;
+  --ec-ink: var(--ec-parity-ink);
+  --ec-muted: var(--ec-parity-muted);
+  --ec-line: var(--ec-parity-line);
+  --ec-panel: var(--ec-parity-surface);
+  --ec-soft: var(--ec-parity-soft);
+  --surface: var(--ec-parity-surface);
+  --text: var(--ec-parity-ink);
+  --muted: var(--ec-parity-muted);
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) .app .modern-main {
+  background-color: var(--ec-parity-bg) !important;
+  background-image: linear-gradient(180deg,color-mix(in srgb,var(--ec-parity-bg) 89%,transparent) 0%,var(--ec-parity-bg) 820px),url('/hero.jpg') !important;
+  background-size: 100% 100%, 100% auto !important;
+  background-position: center top !important;
+  background-repeat: no-repeat !important;
+  background-attachment: scroll !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) .app .modern-main::before { background: transparent !important; }
+
+/* Original brand lockup and star, recolored for the chosen theme. */
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-regional-shell .ec-brand-masthead {
+  background: linear-gradient(110deg, var(--ec-parity-surface), var(--ec-parity-soft)) !important;
+  border-bottom-color: var(--ec-parity-line) !important;
+  box-shadow: 0 3px 12px color-mix(in srgb,var(--ec-parity-deep) 7%,transparent) !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-regional-shell .ec-brand-logo {
+  background: var(--ec-parity-surface) !important;
+  border-color: var(--ec-parity-line) !important;
+  box-shadow: none !important;
+  border-radius: 12px !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) .ec-regional-shell .ec-brand-family-region {
+  color: var(--ec-logo-region) !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) .ec-regional-shell .ec-brand-family-connect {
+  color: var(--ec-logo-connect) !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-regional-shell .ec-brand-claim {
+  color: var(--ec-parity-muted) !important;
+  font-style: normal !important;
+  font-size: 13px !important;
+  line-height: 1.4 !important;
+}
+
+/* One horizontal navigation row. Keep existing mobile horizontal scroll,
+   menu button, municipality dropdown and all original links and their order. */
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-regional-shell .ec-top-nav {
+  flex-wrap: nowrap !important;
+  background: linear-gradient(110deg, var(--ec-parity-deep), var(--ec-parity-header)) !important;
+  border-bottom-color: var(--ec-parity-bright) !important;
+  color: #fafffa !important;
+  box-shadow: 0 5px 16px color-mix(in srgb,var(--ec-parity-deep) 18%,transparent) !important;
+  scrollbar-color: var(--ec-parity-line) transparent !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-regional-shell .ec-top-nav > button[data-ec-page] {
+  flex-shrink: 0 !important;
+  background: transparent !important;
+  border-color: transparent !important;
+  color: #fafffa !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+  white-space: nowrap !important;
+  font-weight: 650 !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-regional-shell .ec-top-nav > button[data-ec-page] > :is(b,span) {
+  color: inherit !important;
+  font-size: 14px !important;
+  line-height: 1.25 !important;
+  white-space: nowrap !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-regional-shell .ec-top-nav > button[data-ec-page]:hover,
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-regional-shell .ec-top-nav > button[data-ec-page]:focus-visible {
+  background: rgba(255,255,255,.13) !important;
+  border-color: rgba(255,255,255,.23) !important;
+  color: #fff !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-regional-shell .ec-top-nav > button[data-ec-page].active,
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-regional-shell .ec-top-nav > button[data-ec-page][aria-current="page"] {
+  background: rgba(255,255,255,.15) !important;
+  border-color: rgba(255,255,255,.18) !important;
+  box-shadow: inset 0 -3px 0 var(--ec-parity-bright) !important;
+  color: #fff !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-regional-shell .ec-top-nav > .ec-dock-toggle {
+  background: var(--ec-parity-soft) !important;
+  color: var(--ec-parity-ink) !important;
+  border-color: var(--ec-parity-line) !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) .ec-top-nav .ec-municipality-nav-trigger {
+  background: var(--ec-parity-soft) !important;
+  color: var(--ec-parity-ink) !important;
+  border-color: var(--ec-parity-line) !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) .ec-top-nav .ec-municipality-nav-trigger-label {
+  font-size: 13px !important;
+  color: var(--ec-parity-ink) !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) .ec-top-nav .ec-municipality-nav-menu {
+  border-color: var(--ec-parity-line) !important;
+  box-shadow: 0 16px 36px color-mix(in srgb,var(--ec-parity-deep) 18%,transparent) !important;
+}
+@media (min-width: 901px) {
+  html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-regional-shell .ec-top-nav > button[data-ec-page] {
+    padding-inline: clamp(8px, 1vw, 14px) !important;
+  }
+}
+@media (max-width: 900px) {
+  /* Keep every destination named on the existing horizontally scrollable row. */
+  html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-regional-shell .ec-top-nav > button[data-ec-page] {
+    flex: 0 0 auto !important;
+    min-width: max-content !important;
+    padding-inline: 9px !important;
+    gap: 4px !important;
+  }
+  html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-regional-shell .ec-top-nav > button[data-ec-page] > :is(b,span) {
+    font-size: 12px !important;
+  }
+  html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-regional-shell .ec-top-nav > button[data-ec-page] > span {
+    display: block !important;
+  }
+}
+
+/* Common surfaces: preserve custom blocks, role skins, danger states and
+   user-selected content frame colors. Never override member badge styling. */
+html[data-ec-theme]:not([data-ec-theme="standard"]) .app:is(.layout-theme-red,.layout-theme-blue,.layout-theme-neon,.layout-theme-neon-pink,.layout-theme-alpine,.layout-theme-teal,.layout-theme-violet,.layout-theme-copper,.layout-theme-aurora) .content-root .page-heading h1,
+html[data-ec-theme]:not([data-ec-theme="standard"]) .app:is(.layout-theme-red,.layout-theme-blue,.layout-theme-neon,.layout-theme-neon-pink,.layout-theme-alpine,.layout-theme-teal,.layout-theme-violet,.layout-theme-copper,.layout-theme-aurora) .home-page > .ec-home-welcome h1 {
+  color: var(--ec-parity-forest) !important;
+  letter-spacing: -.035em !important;
+  line-height: 1.15 !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) .app:is(.layout-theme-red,.layout-theme-blue,.layout-theme-neon,.layout-theme-neon-pink,.layout-theme-alpine,.layout-theme-teal,.layout-theme-violet,.layout-theme-copper,.layout-theme-aurora) .content-root .page-heading p {
+  color: var(--ec-parity-muted) !important;
+  font-size: 15px !important;
+  line-height: 1.55 !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) .app:is(.layout-theme-red,.layout-theme-blue,.layout-theme-neon,.layout-theme-neon-pink,.layout-theme-alpine,.layout-theme-teal,.layout-theme-violet,.layout-theme-copper,.layout-theme-aurora) .content-root :is(.panel,.empty-card):not(.ec-designed-block,[data-role-theme],[class*="role-theme-"],.is-dark,.danger) {
+  border-color: var(--ec-parity-line) !important;
+  box-shadow: var(--ec-parity-shadow) !important;
+  border-radius: 16px !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) .app:is(.layout-theme-red,.layout-theme-blue,.layout-theme-neon,.layout-theme-neon-pink,.layout-theme-alpine,.layout-theme-teal,.layout-theme-violet,.layout-theme-copper,.layout-theme-aurora) .content-root .primary-button:not(.danger,.danger-button,[data-role-theme]) {
+  background: var(--ec-parity-orange) !important;
+  border-color: var(--ec-parity-orange) !important;
+  color: var(--ec-parity-action-ink) !important;
+  border-radius: 11px !important;
+  font-weight: 700 !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) .app:is(.layout-theme-red,.layout-theme-blue,.layout-theme-neon,.layout-theme-neon-pink,.layout-theme-alpine,.layout-theme-teal,.layout-theme-violet,.layout-theme-copper,.layout-theme-aurora) .content-root .primary-button:not(:disabled,.danger,.danger-button):hover {
+  background: var(--ec-parity-hover) !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) .app:is(.layout-theme-red,.layout-theme-blue,.layout-theme-neon,.layout-theme-neon-pink,.layout-theme-alpine,.layout-theme-teal,.layout-theme-violet,.layout-theme-copper,.layout-theme-aurora) .content-root .secondary-button:not(.danger,.danger-button,[data-role-theme]) {
+  border-color: var(--ec-parity-line) !important;
+  border-radius: 11px !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) .app:is(.layout-theme-red,.layout-theme-blue,.layout-theme-neon,.layout-theme-neon-pink,.layout-theme-alpine,.layout-theme-teal,.layout-theme-violet,.layout-theme-copper,.layout-theme-aurora) .site-footer {
+  border-color: var(--ec-parity-line) !important;
+  background: var(--ec-parity-surface) !important;
+  color: var(--ec-parity-muted) !important;
+  border-radius: 14px !important;
+}
+
+/* Existing start-page magazine. The chosen photography, cover text/font/
+   position, custom order, enabled sections, data and editor stay as they are. */
+html[data-ec-theme]:not([data-ec-theme="standard"]) .app:is(.layout-theme-red,.layout-theme-blue,.layout-theme-neon,.layout-theme-neon-pink,.layout-theme-alpine,.layout-theme-teal,.layout-theme-violet,.layout-theme-copper,.layout-theme-aurora) .ec-home-magazine.ec-hm-modern {
+  --hm-card: var(--ec-parity-surface);
+  --hm-text: var(--ec-parity-ink);
+  --hm-sub: var(--ec-parity-muted);
+  --hm-edge: var(--ec-parity-line);
+  --hm-forest: var(--ec-parity-forest);
+  --hm-leaf: var(--ec-parity-orange);
+  --ec-magazine-ink: var(--ec-parity-ink);
+  --ec-magazine-muted: var(--ec-parity-muted);
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) .app:is(.layout-theme-red,.layout-theme-blue,.layout-theme-neon,.layout-theme-neon-pink,.layout-theme-alpine,.layout-theme-teal,.layout-theme-violet,.layout-theme-copper,.layout-theme-aurora) .ec-hm-modern .ec-magazine-hero {
+  border-radius: 20px !important;
+  box-shadow: 0 9px 28px color-mix(in srgb,var(--ec-parity-deep) 16%,transparent) !important;
+}
+/* Purely visual fallback when no individually configured cover image is present. */
+html[data-ec-theme]:not([data-ec-theme="standard"]) .app:is(.layout-theme-red,.layout-theme-blue,.layout-theme-neon,.layout-theme-neon-pink,.layout-theme-alpine,.layout-theme-teal,.layout-theme-violet,.layout-theme-copper,.layout-theme-aurora) .ec-hm-modern .ec-magazine-hero:not(:has(>img)) {
+  background-image: linear-gradient(90deg, color-mix(in srgb,var(--ec-parity-deep) 91%,transparent), color-mix(in srgb,var(--ec-parity-deep) 73%,transparent) 37%, color-mix(in srgb,var(--ec-parity-deep) 22%,transparent) 78%), url('/hero.jpg') !important;
+  background-size: cover !important;
+  background-position: center center !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) .app:is(.layout-theme-red,.layout-theme-blue,.layout-theme-neon,.layout-theme-neon-pink,.layout-theme-alpine,.layout-theme-teal,.layout-theme-violet,.layout-theme-copper,.layout-theme-aurora) .ec-hm-modern .ec-magazine-hero:has(>img)::before {
+  background: linear-gradient(90deg, color-mix(in srgb,var(--ec-parity-deep) 91%,transparent), color-mix(in srgb,var(--ec-parity-deep) 73%,transparent) 37%, color-mix(in srgb,var(--ec-parity-deep) 32%,transparent) 73%, color-mix(in srgb,var(--ec-parity-deep) 8%,transparent)), linear-gradient(0deg,color-mix(in srgb,var(--ec-parity-deep) 27%,transparent),transparent 70%) !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) .app:is(.layout-theme-red,.layout-theme-blue,.layout-theme-neon,.layout-theme-neon-pink,.layout-theme-alpine,.layout-theme-teal,.layout-theme-violet,.layout-theme-copper,.layout-theme-aurora) .ec-hm-modern .ec-magazine-kicker {
+  font-size: 13px !important;
+  letter-spacing: .01em !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) .app:is(.layout-theme-red,.layout-theme-blue,.layout-theme-neon,.layout-theme-neon-pink,.layout-theme-alpine,.layout-theme-teal,.layout-theme-violet,.layout-theme-copper,.layout-theme-aurora) .ec-hm-modern .ec-magazine-hero-copy p {
+  font-size: clamp(15px,1.5vw,17px) !important;
+  line-height: 1.6 !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) .app:is(.layout-theme-red,.layout-theme-blue,.layout-theme-neon,.layout-theme-neon-pink,.layout-theme-alpine,.layout-theme-teal,.layout-theme-violet,.layout-theme-copper,.layout-theme-aurora) .ec-hm-modern .ec-magazine-hero-actions .primary-button {
+  background: var(--ec-parity-hero-cta) !important;
+  color: var(--ec-parity-deep) !important;
+  border-radius: 11px !important;
+  min-height: 46px !important;
+  font-size: 14px !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) .app:is(.layout-theme-red,.layout-theme-blue,.layout-theme-neon,.layout-theme-neon-pink,.layout-theme-alpine,.layout-theme-teal,.layout-theme-violet,.layout-theme-copper,.layout-theme-aurora) .ec-hm-modern .ec-magazine-hero-actions .primary-button:not(:disabled):hover {
+  background: var(--ec-parity-hero-cta-hover) !important;
+  color: var(--ec-parity-deep) !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) .app:is(.layout-theme-red,.layout-theme-blue,.layout-theme-neon,.layout-theme-neon-pink,.layout-theme-alpine,.layout-theme-teal,.layout-theme-violet,.layout-theme-copper,.layout-theme-aurora) .ec-hm-modern :is(.ec-hm-title,.ec-magazine-section-head) h2 {
+  color: var(--ec-parity-forest) !important;
+  font-size: clamp(20px,2.1vw,25px) !important;
+  line-height: 1.25 !important;
+  letter-spacing: -.025em !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) .app:is(.layout-theme-red,.layout-theme-blue,.layout-theme-neon,.layout-theme-neon-pink,.layout-theme-alpine,.layout-theme-teal,.layout-theme-violet,.layout-theme-copper,.layout-theme-aurora) .ec-hm-modern .ec-hm-shortcut-grid > button {
+  background: var(--ec-parity-soft) !important;
+  border-color: var(--ec-parity-line) !important;
+  color: var(--ec-parity-ink) !important;
+  border-radius: 13px !important;
+  padding: 12px 10px !important;
+  min-height: 76px !important;
+  box-shadow: 0 3px 12px color-mix(in srgb,var(--ec-parity-deep) 5%,transparent) !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) .app:is(.layout-theme-red,.layout-theme-blue,.layout-theme-neon,.layout-theme-neon-pink,.layout-theme-alpine,.layout-theme-teal,.layout-theme-violet,.layout-theme-copper,.layout-theme-aurora) .ec-hm-modern .ec-hm-shortcut-grid strong {
+  font-size: 14px !important;
+  line-height: 1.3 !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) .app:is(.layout-theme-red,.layout-theme-blue,.layout-theme-neon,.layout-theme-neon-pink,.layout-theme-alpine,.layout-theme-teal,.layout-theme-violet,.layout-theme-copper,.layout-theme-aurora) .ec-hm-modern .ec-hm-link-icon {
+  background: var(--ec-parity-soft) !important;
+  color: var(--ec-parity-forest) !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) .app:is(.layout-theme-red,.layout-theme-blue,.layout-theme-neon,.layout-theme-neon-pink,.layout-theme-alpine,.layout-theme-teal,.layout-theme-violet,.layout-theme-copper,.layout-theme-aurora) .ec-hm-modern .ec-hm-customize > summary {
+  font-size: 13px !important;
+  min-height: 40px !important;
+  background: var(--ec-parity-surface) !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) .app:is(.layout-theme-red,.layout-theme-blue,.layout-theme-neon,.layout-theme-neon-pink,.layout-theme-alpine,.layout-theme-teal,.layout-theme-violet,.layout-theme-copper,.layout-theme-aurora) .ec-hm-modern .ec-magazine-category {
+  border-radius: 15px !important;
+  box-shadow: 0 5px 15px color-mix(in srgb,var(--ec-parity-deep) 12%,transparent) !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) .app:is(.layout-theme-red,.layout-theme-blue,.layout-theme-neon,.layout-theme-neon-pink,.layout-theme-alpine,.layout-theme-teal,.layout-theme-violet,.layout-theme-copper,.layout-theme-aurora) .ec-hm-modern .ec-magazine-category::after {
+  background: linear-gradient(0deg, color-mix(in srgb,var(--ec-parity-deep) 97%,transparent), color-mix(in srgb,var(--ec-parity-deep) 56%,transparent) 48%, transparent 100%) !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) .app:is(.layout-theme-red,.layout-theme-blue,.layout-theme-neon,.layout-theme-neon-pink,.layout-theme-alpine,.layout-theme-teal,.layout-theme-violet,.layout-theme-copper,.layout-theme-aurora) .ec-hm-modern .ec-magazine-category strong {
+  font-size: clamp(14px,1.4vw,17px) !important;
+  color: #fff !important;
+  line-height: 1.25 !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) .app:is(.layout-theme-red,.layout-theme-blue,.layout-theme-neon,.layout-theme-neon-pink,.layout-theme-alpine,.layout-theme-teal,.layout-theme-violet,.layout-theme-copper,.layout-theme-aurora) .ec-hm-modern .ec-magazine-category small {
+  color: #fff !important;
+  font-size: 12px !important;
+  line-height: 1.4 !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) .app:is(.layout-theme-red,.layout-theme-blue,.layout-theme-neon,.layout-theme-neon-pink,.layout-theme-alpine,.layout-theme-teal,.layout-theme-violet,.layout-theme-copper,.layout-theme-aurora) .ec-hm-modern .ec-hm-pulse {
+  background: var(--ec-parity-surface) !important;
+  border-color: var(--ec-parity-line) !important;
+  border-radius: 16px !important;
+  box-shadow: var(--ec-parity-shadow) !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) .app:is(.layout-theme-red,.layout-theme-blue,.layout-theme-neon,.layout-theme-neon-pink,.layout-theme-alpine,.layout-theme-teal,.layout-theme-violet,.layout-theme-copper,.layout-theme-aurora) .ec-hm-modern .ec-hm-pulse-grid > button {
+  background: var(--ec-parity-soft) !important;
+  border-color: var(--ec-parity-line) !important;
+  color: var(--ec-parity-forest) !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) .app:is(.layout-theme-red,.layout-theme-blue,.layout-theme-neon,.layout-theme-neon-pink,.layout-theme-alpine,.layout-theme-teal,.layout-theme-violet,.layout-theme-copper,.layout-theme-aurora) .ec-hm-modern .ec-hm-pulse-grid span {
+  font-size: 13px !important;
+  line-height: 1.35 !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) .app:is(.layout-theme-red,.layout-theme-blue,.layout-theme-neon,.layout-theme-neon-pink,.layout-theme-alpine,.layout-theme-teal,.layout-theme-violet,.layout-theme-copper,.layout-theme-aurora) .ec-hm-modern :is(.ec-magazine-event,.ec-magazine-empty,.ec-magazine-content-card):not(.is-dark,.is-accent,.is-soft,.ec-designed-block) {
+  border-color: var(--ec-parity-line) !important;
+  border-radius: 16px !important;
+  box-shadow: var(--ec-parity-shadow) !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) .app:is(.layout-theme-red,.layout-theme-blue,.layout-theme-neon,.layout-theme-neon-pink,.layout-theme-alpine,.layout-theme-teal,.layout-theme-violet,.layout-theme-copper,.layout-theme-aurora) .ec-hm-modern .ec-magazine-empty p {
+  color: var(--ec-parity-muted) !important;
+  font-size: 14px !important;
+}
+@media (max-width: 680px) {
+  html[data-ec-theme]:not([data-ec-theme="standard"]) .app:is(.layout-theme-red,.layout-theme-blue,.layout-theme-neon,.layout-theme-neon-pink,.layout-theme-alpine,.layout-theme-teal,.layout-theme-violet,.layout-theme-copper,.layout-theme-aurora) .ec-hm-modern .ec-hm-shortcut-grid > button {
+    gap: 7px !important;
+    padding-inline: 8px !important;
+  }
+  html[data-ec-theme]:not([data-ec-theme="standard"]) .app:is(.layout-theme-red,.layout-theme-blue,.layout-theme-neon,.layout-theme-neon-pink,.layout-theme-alpine,.layout-theme-teal,.layout-theme-violet,.layout-theme-copper,.layout-theme-aurora) .ec-hm-modern .ec-hm-shortcut-grid .ec-hm-link-icon {
+    width: 30px !important;
+    height: 30px !important;
+  }
+  html[data-ec-theme]:not([data-ec-theme="standard"]) .app:is(.layout-theme-red,.layout-theme-blue,.layout-theme-neon,.layout-theme-neon-pink,.layout-theme-alpine,.layout-theme-teal,.layout-theme-violet,.layout-theme-copper,.layout-theme-aurora) .ec-hm-modern .ec-hm-shortcut-grid strong {
+    font-size: 12px !important;
+    overflow-wrap: normal !important;
+    hyphens: auto !important;
+  }
+  html[data-ec-theme]:not([data-ec-theme="standard"]) .app:is(.layout-theme-red,.layout-theme-blue,.layout-theme-neon,.layout-theme-neon-pink,.layout-theme-alpine,.layout-theme-teal,.layout-theme-violet,.layout-theme-copper,.layout-theme-aurora) .ec-hm-modern .ec-hm-pulse-grid span {
+    font-size: 12px !important;
+  }
+}
+
+/* Personal dock — use the existing two-column actions, disclosure state,
+   real wallet, profile visitors, friends and uncropped advertisements. */
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-right-dock.ec-compact-personal-dock {
+  --ec-personal-line: var(--ec-parity-line);
+  --ec-personal-ink: var(--ec-parity-ink);
+  --ec-personal-muted: var(--ec-parity-muted);
+  background: var(--ec-parity-surface) !important;
+  border-color: var(--ec-parity-line) !important;
+  border-radius: 18px !important;
+  box-shadow: 0 10px 30px color-mix(in srgb,var(--ec-parity-deep) 10%,transparent) !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-right-dock.ec-compact-personal-dock > .ec-dock-head {
+  background: linear-gradient(100deg,color-mix(in srgb,var(--ec-parity-deep) 96%,transparent),color-mix(in srgb,var(--ec-parity-deep) 91%,transparent) 65%,color-mix(in srgb,var(--ec-parity-deep) 60%,transparent)),url('/hero.jpg') center 40% / cover !important;
+  border-color: var(--ec-parity-line) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 5px 14px color-mix(in srgb,var(--ec-parity-deep) 15%,transparent) !important;
+  color: #fff !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-right-dock.ec-compact-personal-dock > .ec-dock-head > span {
+  color: #fafffa !important;
+  font-size: 12px !important;
+  letter-spacing: .035em !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-right-dock.ec-compact-personal-dock > .ec-dock-head > strong {
+  color: #fff !important;
+  font-size: 17px !important;
+  line-height: 1.25 !important;
+  min-width: 0 !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-right-dock.ec-compact-personal-dock > .ec-dock-head > .ec-dock-role-line {
+  color: #fafffa !important;
+  font-size: 12px !important;
+  line-height: 1.4 !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-right-dock.ec-compact-personal-dock .ec-top-points-wallet {
+  background: var(--ec-parity-soft) !important;
+  border-color: var(--ec-parity-line) !important;
+  border-radius: 11px !important;
+  padding: 9px 8px !important;
+  margin: 8px 0 !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-right-dock.ec-compact-personal-dock .ec-top-points-wallet .ec-wallet-points {
+  color: var(--ec-parity-forest) !important;
+  flex-wrap: wrap !important;
+  white-space: normal !important;
+  row-gap: 5px !important;
+  line-height: 1.4 !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-right-dock.ec-compact-personal-dock .ec-top-points-wallet .ec-wallet-points strong,
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-right-dock.ec-compact-personal-dock .ec-top-points-wallet .ec-wallet-buy {
+  font-size: 16px !important;
+  font-weight: 750 !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-right-dock.ec-compact-personal-dock .ec-top-points-wallet .ec-wallet-buy {
+  color: var(--ec-parity-orange) !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-right-dock.ec-compact-personal-dock .ec-top-points-wallet .ec-points-list-link {
+  color: var(--ec-parity-forest) !important;
+  font-size: 12px !important;
+  text-decoration: underline !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-right-dock.ec-compact-personal-dock > :is(.ec-dock-quick-label,.ec-dock-section-label) {
+  color: var(--ec-parity-forest) !important;
+  font-size: 12px !important;
+  letter-spacing: .04em !important;
+  line-height: 1.4 !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-right-dock.ec-compact-personal-dock > .ec-compact-menu-grid {
+  background: var(--ec-parity-soft) !important;
+  border-color: var(--ec-parity-line) !important;
+  border-radius: 14px !important;
+  gap: 8px !important;
+  padding: 9px !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-right-dock.ec-compact-personal-dock > .ec-compact-menu-grid > .ec-compact-menu-item {
+  background: var(--ec-parity-surface) !important;
+  border-color: var(--ec-parity-line) !important;
+  border-radius: 10px !important;
+  min-height: 58px !important;
+  box-shadow: 0 2px 6px color-mix(in srgb,var(--ec-parity-deep) 4%,transparent) !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-right-dock.ec-compact-personal-dock > .ec-compact-menu-grid > .ec-compact-menu-item > .ec-compact-menu-label {
+  font-size: 13px !important;
+  font-weight: 650 !important;
+  line-height: 1.3 !important;
+  overflow-wrap: anywhere !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-right-dock.ec-compact-personal-dock > .ec-compact-menu-grid > [data-ec-page="notifications"] {
+  background: var(--ec-parity-soft) !important;
+  border-color: var(--ec-parity-line) !important;
+  color: var(--ec-parity-orange) !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-right-dock.ec-compact-personal-dock > .ec-compact-menu-grid > [data-ec-admin-central-hub="1"] {
+  background: var(--ec-parity-soft) !important;
+  border-color: var(--ec-parity-line) !important;
+  color: var(--ec-parity-forest) !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-right-dock.ec-compact-personal-dock > .ec-compact-menu-grid > .ec-compact-menu-item:hover,
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-right-dock.ec-compact-personal-dock > .ec-compact-menu-grid > .ec-compact-menu-item:focus-visible {
+  background: var(--ec-parity-soft) !important;
+  border-color: var(--ec-parity-line) !important;
+  color: var(--ec-parity-forest) !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-right-dock.ec-compact-personal-dock .ec-dock-admin-toggle {
+  background: var(--ec-parity-surface) !important;
+  border-color: var(--ec-parity-line) !important;
+  color: var(--ec-parity-forest) !important;
+  font-size: 13px !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-right-dock.ec-compact-personal-dock > .ec-online-friends-panel,
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-right-dock.ec-compact-personal-dock > .ec-dock-detail,
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-right-dock.ec-compact-personal-dock .ec-sidebar-ads {
+  background: var(--ec-parity-surface) !important;
+  border-color: var(--ec-parity-line) !important;
+  border-radius: 12px !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-right-dock.ec-compact-personal-dock > [data-ec-detail] {
+  background: var(--ec-parity-soft) !important;
+  border-color: var(--ec-parity-line) !important;
+  color: var(--ec-parity-forest) !important;
+  border-radius: 10px !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-right-dock.ec-compact-personal-dock > [data-ec-detail] > span {
+  font-size: 13px !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-right-dock.ec-compact-personal-dock .ec-dock-empty {
+  font-size: 13px !important;
+  line-height: 1.45 !important;
+  color: var(--ec-parity-muted) !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-right-dock.ec-compact-personal-dock > .ec-dock-detail[data-panel="visits"] .ec-profile-visitor-copy strong {
+  font-size: 13px !important;
+  color: var(--ec-parity-ink) !important;
+  line-height: 1.35 !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-right-dock.ec-compact-personal-dock > .ec-dock-detail[data-panel="visits"] .ec-profile-visitor-copy time {
+  font-size: 12px !important;
+  color: var(--ec-parity-muted) !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-right-dock.ec-compact-personal-dock .ec-sidebar-ads-head :is(strong,span) {
+  color: var(--ec-parity-forest) !important;
+  font-size: 12px !important;
+}
+
+/* Compact sideboard: the original mountain sketch runs behind the
+   full-height rail, with softly translucent but high-contrast control surfaces. */
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-right-dock.ec-compact-personal-dock {
+  background: linear-gradient(var(--ec-parity-sketch-tint),var(--ec-parity-sketch-tint)),url('/sideboard-mountain-sketch.webp') center top / 100% auto repeat-y !important;
+  padding: 9px !important;
+  gap: 5px !important;
+  border-radius: 14px !important;
+  box-shadow: 0 4px 18px color-mix(in srgb,var(--ec-parity-deep) 8%,transparent) !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-right-dock.ec-compact-personal-dock > .ec-dock-head {
+  background: linear-gradient(100deg,color-mix(in srgb,var(--ec-parity-deep) 94%,transparent),color-mix(in srgb,var(--ec-parity-deep) 78%,transparent)), url('/sideboard-mountain-sketch.webp') center top / cover no-repeat !important;
+  padding: 10px !important;
+  grid-template-columns: 38px minmax(0,1fr) !important;
+  gap: 3px 8px !important;
+  margin-bottom: 0 !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-right-dock.ec-compact-personal-dock > .ec-dock-head > .ec-dock-head-avatar {
+  width: 38px !important;
+  min-width: 38px !important;
+  height: 38px !important;
+  border-radius: 9px !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-right-dock.ec-compact-personal-dock > .ec-dock-head > strong {
+  font-size: 15px !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-right-dock.ec-compact-personal-dock > .ec-dock-head > .ec-dock-role-line {
+  color: #fafffa !important;
+  font-size: 11px !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-right-dock.ec-compact-personal-dock .ec-top-points-wallet {
+  margin: 3px 0 !important;
+  padding: 6px 7px !important;
+  border-radius: 8px !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-right-dock.ec-compact-personal-dock .ec-top-points-wallet :is(.ec-wallet-points strong,.ec-wallet-buy) {
+  font-size: 14px !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-right-dock.ec-compact-personal-dock > :is(.ec-dock-quick-label,.ec-dock-section-label) {
+  margin: 7px 2px 3px !important;
+  padding: 0 !important;
+  font-size: 11px !important;
+  letter-spacing: .045em !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-right-dock.ec-compact-personal-dock > .ec-compact-menu-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  background: transparent !important;
+  border: 0 !important;
+  padding: 0 !important;
+  gap: 4px !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-right-dock.ec-compact-personal-dock > .ec-compact-menu-grid > .ec-compact-menu-item {
+  grid-template-columns: 18px minmax(0,1fr) !important;
+  grid-template-rows: auto !important;
+  place-items: center start !important;
+  gap: 5px !important;
+  padding: 6px !important;
+  min-height: 44px !important;
+  background: var(--ec-parity-surface) !important;
+  border: 1px solid transparent !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+  transform: none !important;
+  color: var(--ec-parity-forest) !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-right-dock.ec-compact-personal-dock > .ec-compact-menu-grid > .ec-compact-menu-item > .ec-compact-menu-icon {
+  width: 18px !important;
+  height: 18px !important;
+  min-width: 18px !important;
+  color: inherit !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-right-dock.ec-compact-personal-dock > .ec-compact-menu-grid > .ec-compact-menu-item > .ec-compact-menu-icon :is(svg,img) {
+  width: 18px !important;
+  height: 18px !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-right-dock.ec-compact-personal-dock > .ec-compact-menu-grid > .ec-compact-menu-item > .ec-compact-menu-label {
+  min-height: 0 !important;
+  font-size: 12px !important;
+  line-height: 1.3 !important;
+  font-weight: 650 !important;
+  justify-content: flex-start !important;
+  text-align: left !important;
+  overflow-wrap: break-word !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-right-dock.ec-compact-personal-dock > .ec-compact-menu-grid > [data-ec-page="notifications"] {
+  background: var(--ec-parity-soft) !important;
+  border-color: var(--ec-parity-line) !important;
+  padding-right: 28px !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-right-dock.ec-compact-personal-dock > .ec-compact-menu-grid > [data-ec-admin-central-hub="1"] {
+  background: var(--ec-parity-soft) !important;
+  border-color: var(--ec-parity-line) !important;
+  margin-top: 3px !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-right-dock.ec-compact-personal-dock > .ec-compact-menu-grid > .ec-compact-menu-item:is(:hover,:focus-visible,.is-active,[aria-current="page"]) {
+  background: var(--ec-parity-soft) !important;
+  border-color: var(--ec-parity-line) !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-right-dock.ec-compact-personal-dock .ec-dock-admin-toggle {
+  min-height: 40px !important;
+  padding: 6px 8px !important;
+  border-radius: 8px !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-right-dock.ec-compact-personal-dock .ec-dock-admin-toggle span {
+  font-size: 12px !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-right-dock.ec-compact-personal-dock > .ec-online-friends-panel {
+  margin: 5px 0 0 !important;
+  padding: 8px !important;
+  border-radius: 8px !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-right-dock.ec-compact-personal-dock > [data-ec-detail] {
+  margin-bottom: 2px !important;
+  padding: 6px 8px !important;
+  min-height: 40px !important;
+  border-radius: 8px !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-right-dock.ec-compact-personal-dock > [data-panel="visits"].is-open {
+  max-height: 200px !important;
+  padding: 3px 5px !important;
+  border-radius: 8px !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-right-dock.ec-compact-personal-dock > [data-panel="visits"] .ec-profile-visitor-link {
+  padding: 5px 4px !important;
+  gap: 4px !important;
+  min-height: 36px !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-right-dock.ec-compact-personal-dock .ec-sidebar-ads {
+  border-radius: 9px !important;
+  margin-top: 5px !important;
+}
+/* Desktop only: compact the rail and its reserved content/footer gutter.
+   Mobile drawer width, positioning and scroll remain under native authority. */
+@media (min-width: 901px) {
+  html[data-ec-theme]:not([data-ec-theme="standard"]) body.ec-regional-ui > .ec-regional-shell > .ec-right-dock.ec-compact-personal-dock {
+    width: 264px !important;
+    min-width: 264px !important;
+    max-width: 264px !important;
+    right: 16px !important;
+    box-sizing: border-box !important;
+  }
+  html[data-ec-theme]:not([data-ec-theme="standard"]) body.ec-regional-ui .app:is(.layout-theme-red,.layout-theme-blue,.layout-theme-neon,.layout-theme-neon-pink,.layout-theme-alpine,.layout-theme-teal,.layout-theme-violet,.layout-theme-copper,.layout-theme-aurora) .dashboard-layout > .modern-main {
+    padding-right: 300px !important;
+  }
+  html[data-ec-theme]:not([data-ec-theme="standard"]) body.ec-regional-ui .app:is(.layout-theme-red,.layout-theme-blue,.layout-theme-neon,.layout-theme-neon-pink,.layout-theme-alpine,.layout-theme-teal,.layout-theme-violet,.layout-theme-copper,.layout-theme-aurora) > .site-footer {
+    margin-right: 300px !important;
+  }
+}
+@media (min-width: 1181px) {
+  html[data-ec-theme]:not([data-ec-theme="standard"]) body.ec-regional-ui > .ec-regional-shell > .ec-right-dock.ec-compact-personal-dock {
+    width: 280px !important;
+    min-width: 280px !important;
+    max-width: 280px !important;
+  }
+  html[data-ec-theme]:not([data-ec-theme="standard"]) body.ec-regional-ui .app:is(.layout-theme-red,.layout-theme-blue,.layout-theme-neon,.layout-theme-neon-pink,.layout-theme-alpine,.layout-theme-teal,.layout-theme-violet,.layout-theme-copper,.layout-theme-aurora) .dashboard-layout > .modern-main {
+    padding-right: 316px !important;
+  }
+  html[data-ec-theme]:not([data-ec-theme="standard"]) body.ec-regional-ui .app:is(.layout-theme-red,.layout-theme-blue,.layout-theme-neon,.layout-theme-neon-pink,.layout-theme-alpine,.layout-theme-teal,.layout-theme-violet,.layout-theme-copper,.layout-theme-aurora) > .site-footer {
+    margin-right: 316px !important;
+  }
+}
+
+
+/* Keep a tinted sketch beneath readable control surfaces. */
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-right-dock.ec-compact-personal-dock > .ec-compact-menu-grid > .ec-compact-menu-item:not([data-ec-page="notifications"],[data-ec-admin-central-hub="1"]) {
+  background: color-mix(in srgb,var(--ec-parity-surface) 86%,transparent) !important;
+  border-color: color-mix(in srgb,var(--ec-parity-line) 64%,transparent) !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-right-dock.ec-compact-personal-dock > .ec-compact-menu-grid > .ec-compact-menu-item:is(:hover,:focus-visible,.is-active,[aria-current="page"]) {
+  background: var(--ec-parity-soft) !important;
+  border-color: var(--ec-parity-line) !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-right-dock.ec-compact-personal-dock > :is(.ec-online-friends-panel,.ec-dock-detail,.ec-sidebar-ads) {
+  background: color-mix(in srgb,var(--ec-parity-surface) 91%,transparent) !important;
+}
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-right-dock.ec-compact-personal-dock .ec-top-points-wallet {
+  background: color-mix(in srgb,var(--ec-parity-soft) 89%,transparent) !important;
+}
+
+/* Dark neon controls use bright text on dark surfaces; the hero CTA is light. */
+html[data-ec-theme="neon"] body .ec-regional-shell .ec-top-nav > .ec-dock-toggle,
+html[data-ec-theme="neon"] .ec-top-nav .ec-municipality-nav-trigger { color:var(--ec-parity-ink)!important; }
+
+
+/* Nickname colors remain authoritative when explicitly selected. */
+html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-right-dock.ec-compact-personal-dock > .ec-dock-head > strong :where(span):not([data-ec-nick-color]) { color: inherit !important; }
