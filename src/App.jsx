@@ -1325,8 +1325,7 @@ export default function App() {
     try {
       processed = await watermarkPhoto(file, { mode: "avatar", maxEdge: 1200, quality: 0.92 });
     } catch (error) {
-      showNotice(error?.message || "Profilbild konnte nicht mit Wasserzeichen verarbeitet werden.");
-      return;
+      throw new Error(error?.message || "Profilbild konnte nicht mit Wasserzeichen verarbeitet werden.");
     }
 
     if (profilePhotoEditingExisting && oldUrl) {
@@ -1342,8 +1341,7 @@ export default function App() {
         });
 
       if (uploadError) {
-        showNotice(uploadError.message);
-        return;
+        throw new Error(uploadError.message);
       }
 
       const { data: publicData } = supabase.storage.from("profile-avatars").getPublicUrl(newPath);
@@ -1352,8 +1350,7 @@ export default function App() {
 
       if (profileUpdateError) {
         await supabase.storage.from("profile-avatars").remove([newPath]);
-        showNotice(profileUpdateError.message);
-        return;
+        throw new Error(profileUpdateError.message);
       }
 
       const { error: photoUpdateError } = await supabase
@@ -1385,7 +1382,8 @@ export default function App() {
       showNotice("Profilbild mit Wasserzeichen gespeichert.");
       await loadAll();
     } else {
-      await uploadProfileImage(file);
+      const uploaded = await uploadProfileImage(file);
+      if (!uploaded) throw new Error("Profilbild konnte nicht gespeichert werden. Bitte versuche es erneut.");
     }
 
     setProfilePhotoEditFile(null);

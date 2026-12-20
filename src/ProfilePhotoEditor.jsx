@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import "./ProfilePhotoEditor.css";
 
 const SIZE = 900;
@@ -120,6 +121,24 @@ export default function ProfilePhotoEditor({ file, onCancel, onSave }) {
   const previewCanvasRef = useRef(null);
   const exportCanvasRef = useRef(null);
   const dragRef = useRef(null);
+  const dialogRef = useRef(null);
+
+  // The dialog lives outside the profile/dock stacking contexts. Suspend the
+  // underlying page (including ads) until editing has finished.
+  useEffect(() => {
+    if (!file) return undefined;
+    const root = document.getElementById("root");
+    const previousInert = root?.hasAttribute("inert");
+    const previousFocus = document.activeElement;
+    document.body.classList.add("ec-profile-photo-editing");
+    root?.setAttribute("inert", "");
+    dialogRef.current?.focus({ preventScroll: true });
+    return () => {
+      document.body.classList.remove("ec-profile-photo-editing");
+      if (root && !previousInert) root.removeAttribute("inert");
+      if (previousFocus?.isConnected && typeof previousFocus.focus === "function") previousFocus.focus({ preventScroll: true });
+    };
+  }, [file]);
 
   useEffect(() => {
     let active = true;
@@ -286,7 +305,7 @@ export default function ProfilePhotoEditor({ file, onCancel, onSave }) {
 
   if (!file) return null;
 
-  return <div className="ec-photo-editor-backdrop" role="dialog" aria-modal="true" aria-label="Profilbild anpassen">
+  return createPortal(<div ref={dialogRef} tabIndex={-1} className="ec-photo-editor-backdrop" role="dialog" aria-modal="true" aria-label="Profilbild anpassen">
     <section className="ec-photo-editor">
       <header>
         <div>
@@ -294,7 +313,7 @@ export default function ProfilePhotoEditor({ file, onCancel, onSave }) {
           <h2>Foto anpassen</h2>
           <p>Ziehe das Bild direkt im Kreis oder nutze die Regler. Du kannst zwischen engem Profil-Ausschnitt und vollständigem Foto wechseln.</p>
         </div>
-        <button type="button" className="ec-photo-editor-close" onClick={onCancel} aria-label="Schließen">×</button>
+        <button type="button" className="ec-photo-editor-close" onClick={onCancel} disabled={busy} aria-label="Schließen">×</button>
       </header>
 
       <div className="ec-photo-editor-workspace">
@@ -381,5 +400,5 @@ export default function ProfilePhotoEditor({ file, onCancel, onSave }) {
 
       <canvas ref={exportCanvasRef} hidden/>
     </section>
-  </div>;
+  </div>, document.body);
 }
