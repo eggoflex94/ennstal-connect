@@ -59,7 +59,7 @@ export default function NativeMembersDirectory({ members = [], regions = [], act
     void load();
     return () => { cancelled = true; };
   }, [canViewSuspended, showSuspended]);
-  const [regionId, setRegionId] = useState(profile?.home_region_id || "ALL");
+  const [regionId, setRegionId] = useState(activeRegion?.id || "ALL");
   const [onlineOnly, setOnlineOnly] = useState(false);
   const [memberType, setMemberType] = useState("ALL");
   const [districtFilter, setDistrictFilter] = useState("ALL");
@@ -67,15 +67,10 @@ export default function NativeMembersDirectory({ members = [], regions = [], act
   const [regionalAssignments, setRegionalAssignments] = useState([]);
   const [presenceUpdates, setPresenceUpdates] = useState({});
   const [page, setPage] = useState(1);
-  const defaultRegionApplied = useRef(Boolean(profile?.home_region_id));
-
   useEffect(() => {
-    if (defaultRegionApplied.current) return;
-    const preferredRegionId = profile?.home_region_id || activeRegion?.id;
-    if (!preferredRegionId) return;
-    setRegionId(preferredRegionId);
-    defaultRegionApplied.current = true;
-  }, [profile?.home_region_id, activeRegion?.id]);
+    setRegionId(activeRegion?.id || "ALL");
+    setPage(1);
+  }, [activeRegion?.id, activeRegion?.slug]);
 
   useEffect(() => {
     if (!supabase) return undefined;
@@ -164,7 +159,7 @@ export default function NativeMembersDirectory({ members = [], regions = [], act
     const q = query.trim().toLowerCase();
     const groupRank = (member) => {
       if (isOperatorProfile(member)) return 0;
-      if (isGlobalAdmin(member) || isRegionalAdmin(member)) return 1;
+      if (isGlobalAdmin(member) || isRegionalAdminHere(member)) return 1;
       if (normalized(member?.role) === "MUNICIPALITY") return 3;
       if (isBusiness(member)) return 2;
       if (normalized(member?.role) === "SUPPORTER") return 4;
@@ -177,10 +172,10 @@ export default function NativeMembersDirectory({ members = [], regions = [], act
       .filter((member) => !onlineOnly || (!member.hide_online_status && presenceOnline(member)))
       .filter((member) => {
         if (memberType === "ALL") return true;
-        if (memberType === "ADMIN") return isGlobalAdmin(member) || isRegionalAdmin(member);
+        if (memberType === "ADMIN") return isGlobalAdmin(member) || isRegionalAdminHere(member);
         if (memberType === "MUNICIPALITY") return normalized(member?.role) === "MUNICIPALITY";
         if (memberType === "BUSINESS") return isBusiness(member);
-        if (memberType === "SUPPORTER") return normalized(member?.role) === "SUPPORTER";
+        if (memberType === "SUPPORTER") return normalized(member?.role) === "SUPPORTER" || (isRegionalAdmin(member) && !isRegionalAdminHere(member));
         return normalized(member?.role) === "MEMBER" && !isRegionalAdmin(member) && !isBusiness(member);
       })
       .filter((member) => {
@@ -263,7 +258,7 @@ export default function NativeMembersDirectory({ members = [], regions = [], act
 
     {canViewSuspended && <div style={{display:"flex",gap:10,margin:"12px 0",flexWrap:"wrap"}} role="group" aria-label="Mitgliederstatus anzeigen">
       <button type="button" aria-pressed={!showSuspended} className={!showSuspended?"primary-button":""} onClick={()=>{setShowSuspended(false);setOnlineOnly(false);}}>Aktive Mitglieder</button>
-      <button type="button" aria-pressed={showSuspended} className={showSuspended?"primary-button":""} onClick={()=>{setShowSuspended(true);setOnlineOnly(false);setRegionId("ALL");setDistrictFilter("ALL");}}>🔒 Gesperrte Mitglieder</button>
+      <button type="button" aria-pressed={showSuspended} className={showSuspended?"primary-button":""} onClick={()=>{setShowSuspended(true);setOnlineOnly(false);setRegionId(activeRegion?.id || "ALL");setDistrictFilter("ALL");}}>🔒 Gesperrte Mitglieder</button>
     </div>}
     {showSuspended && canViewSuspended && <p role="status">Nur für Admins: gesperrte Konten. {suspendedLoadError}</p>}
     <div className="native-member-search panel">
@@ -273,7 +268,7 @@ export default function NativeMembersDirectory({ members = [], regions = [], act
         {regions.map((region) => <option value={region.id} key={region.id}>{region.name}</option>)}
       </select>
       <select value={districtFilter} onChange={(event) => setDistrictFilter(event.target.value)} aria-label="Mitglieder nach Bezirk filtern"><option value="ALL">Alle Bezirke</option>{STYRIAN_DISTRICTS.map(([code, name]) => <option key={code} value={code}>{name}</option>)}</select>
-      {profile?.district_code && <button type="button" onClick={() => { setRegionId("ALL"); setDistrictFilter(profile.district_code); }}>Menschen aus deiner Umgebung</button>}
+      {profile?.district_code && <button type="button" onClick={() => { setDistrictFilter(profile.district_code); }}>Menschen aus deiner Umgebung</button>}
       <select value={memberType} onChange={(event) => setMemberType(event.target.value)} aria-label="Mitgliedertyp auswählen">
         <option value="ALL">Alle Typen</option>
         <option value="MEMBER">Mitglieder</option>
@@ -285,10 +280,8 @@ export default function NativeMembersDirectory({ members = [], regions = [], act
       {!showSuspended && <label><input type="checkbox" checked={onlineOnly} onChange={(event) => setOnlineOnly(event.target.checked)} /> Nur online</label>}
       <label><input type="checkbox" checked={newOnly} onChange={(event) => setNewOnly(event.target.checked)} /> Neu seit 30 Tagen</label>
       <div className="native-member-quick-filters">
-        <button type="button" className={regionId === "ALL" ? "active" : ""} onClick={() => setRegionId("ALL")}>Alle Mitglieder</button>
-        {regions.length > 1 && homeRegionId && <button type="button" className={regionId === homeRegionId && !onlineOnly ? "active" : ""} onClick={() => { setRegionId(homeRegionId); setOnlineOnly(false); }}>Heimatregion: {homeRegion?.short_name || homeRegion?.name || "Region"}</button>}
-        {regions.length > 1 && activeRegion?.id && activeRegion.id !== homeRegionId && <button type="button" className={regionId === activeRegion.id && !onlineOnly ? "active" : ""} onClick={() => { setRegionId(activeRegion.id); setOnlineOnly(false); }}>Aktuelle Region: {activeRegion.short_name || activeRegion.name}</button>}
-        {(query || regionId === "ALL" || districtFilter !== "ALL" || onlineOnly || memberType !== "ALL" || newOnly) && <button type="button" className="native-member-reset-filter" onClick={() => { setQuery(""); setRegionId(homeRegionId || "ALL"); setOnlineOnly(false); setMemberType("ALL"); setDistrictFilter("ALL"); setNewOnly(false); }}>Filter zurücksetzen</button>}
+        <span className="native-member-region-lock">Region: <strong>{activeRegion?.name || "Global"}</strong> · Wechsel nur über die Anmeldeseite</span>
+        {(query || districtFilter !== "ALL" || onlineOnly || memberType !== "ALL" || newOnly) && <button type="button" className="native-member-reset-filter" onClick={() => { setQuery(""); setRegionId(activeRegion?.id || "ALL"); setOnlineOnly(false); setMemberType("ALL"); setDistrictFilter("ALL"); setNewOnly(false); }}>Filter zurücksetzen</button>}
       </div>
     </div>
 
