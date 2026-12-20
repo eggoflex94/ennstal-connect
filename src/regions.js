@@ -18,10 +18,13 @@ export const publicDistrict = (member) => member?.show_district !== false ? dist
 
 export const COMMUNITY_REGIONS = [
   { slug: "ennstal", name: "Ennstal", shortName: "Ennstal" },
+  { slug: "leoben-bruck-muerzzuschlag", name: "Leoben / Eisenerz / Bruck", shortName: "Leoben · Eisenerz · Bruck" },
+  { slug: "salzkammergut", name: "Salzkammergut", shortName: "Salzkammergut" },
 ];
 
+export const GLOBAL_REGION = { id: null, slug: "global", name: "Global", short_name: "Global", shortName: "Global", isGlobal: true };
 export const DEFAULT_REGION_SLUG = "ennstal";
-export const ALL_REGIONS = "all";
+export const ALL_REGIONS = "global";
 
 export function regionBySlug(slug) {
   return COMMUNITY_REGIONS.find((region) => region.slug === slug) || COMMUNITY_REGIONS[0];
