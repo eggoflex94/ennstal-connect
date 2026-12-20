@@ -46,7 +46,7 @@ const html='<!doctype html><meta name="viewport" content="width=device-width, in
    await modal.waitFor({state:'visible',timeout:3000});
    const before=await page.evaluate(()=>{
     let d=document.querySelector('.ec-mandatory-alert'),b=document.querySelector('.ec-right-dock [data-ec-page="messages"]'),s=getComputedStyle(b),r=d.getBoundingClientRect(), br=b.getBoundingClientRect(),copy=d.querySelector('p').textContent;
-    return {popup:[r.x,r.y,r.width,r.height],popupFits:r.x>=-1&&r.y>=-1&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1,copy,buttonBg:s.backgroundImage,buttonAnimation:s.animationName,buttonOpacity:s.opacity,label:getComputedStyle(b.querySelector('.ec-compact-menu-label')).color,bounds:[br.x,br.y,br.width,br.height],overflow:document.documentElement.scrollWidth>innerWidth};
+    return {popup:[r.x,r.y,r.width,r.height],popupFits:r.x>=-1&&r.y>=-1&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1,copy,buttonBg:s.backgroundImage,buttonAnimation:s.animationName,buttonOpacity:s.opacity,label:getComputedStyle(b.querySelector('.ec-compact-menu-label')).color,bounds:[br.x,br.y,br.width,br.height],overflow:document.documentElement.scrollWidth>innerWidth,scrollWidth:document.documentElement.scrollWidth,offenders:[...document.querySelectorAll('body *')].filter(e=>{let b=e.getBoundingClientRect();return b.width>0&&b.right>innerWidth+2&&getComputedStyle(e).position!=='fixed';}).map(e=>({tag:e.tagName,cls:typeof e.className==='string'?e.className:'',right:Math.round(e.getBoundingClientRect().right)})).slice(0,12)};
    });
    assert(before.popupFits,`${width} ${theme} popup overflow ${JSON.stringify(before.popup)}`);
    assert.match(before.copy,/1 ungelesene Nachricht und 1 neue Benachrichtigung/);
@@ -66,21 +66,20 @@ const html='<!doctype html><meta name="viewport" content="width=device-width, in
    if(width<901){
     await page.evaluate(()=>document.body.classList.remove('ec-dock-open'));
     await page.waitForTimeout(280);
-    // Trigger scroll like a real navigation/visibility change.
-    await page.evaluate(()=>window.dispatchEvent(new Event('resize')));
+    // No resize or polling needed after a drawer class change.
     const floating=page.locator('.ec-unread-message-float');
     await floating.waitFor({state:'visible',timeout:3000});
     const details=await floating.evaluate(el=>{let r=el.getBoundingClientRect(),s=getComputedStyle(el);return{fits:r.top>=0&&r.left>=0&&r.bottom<=innerHeight&&r.right<=innerWidth,hit:document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===el,bg:s.backgroundImage,opacity:s.opacity}});
     assert(details.fits&&details.hit,`${width} ${theme} float not clickable: ${JSON.stringify(details)}`);
     assert.match(details.bg,/rgb\(255, 220, 117\)/);
     if(theme==='standard'&&width===390)await page.screenshot({path:path.join(dir,'mobile-standard.png')});
-    await floating.click();assert.equal(await page.evaluate(()=>window.__events.at(-1)),'messages');
+    await floating.click({timeout:3000});assert.equal(await page.evaluate(()=>window.__events.at(-1)),'messages');
    }
    await page.evaluate(()=>window.__setOnlyMessages([]));
    await page.waitForFunction(()=>!document.querySelector('.ec-right-dock [data-ec-page="messages"]').hasAttribute('data-ec-unread'));
    await page.evaluate(()=>window.__setRows([],[]));
    results.push({width,theme,overflow:before.overflow,label:before.label});
-   console.log('PASS',width,theme,'overflow',before.overflow,'label',before.label);
+   console.log('PASS',width,theme,'overflow',before.overflow,'label',before.label); if(before.overflow&&theme==='standard')console.log('OVERFLOW DETAILS',JSON.stringify(before));
   }
  }
  console.log('RESULTS',JSON.stringify({cases:results.length,errors,overflow:results.filter(x=>x.overflow)}));

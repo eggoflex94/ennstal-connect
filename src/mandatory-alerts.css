@@ -17,7 +17,7 @@ html body .ec-mandatory-alert-actions .ec-alert-ok { background: #154e3c !import
 html body .ec-mandatory-alert-actions button:focus-visible { outline: 3px solid #e88831 !important; outline-offset: 3px; }
 html body .ec-unread-message-float[hidden] { display: none !important; }
 html body .ec-unread-message-float:not([hidden]) {
- position: fixed !important; z-index: 9800 !important; right: 12px !important;
+ position: fixed !important; z-index: 19010 !important; right: 12px !important;
  bottom: max(14px, env(safe-area-inset-bottom)) !important;
  border-radius: 100px !important; padding: 11px 15px !important;
  max-width: calc(100vw - 24px); font-weight: 800 !important; font-size: 14px !important;

@@ -18,7 +18,13 @@ function persist() {
 function navigateMessages() { window.dispatchEvent(new CustomEvent('ec:navigate', {detail:{page:'messages'}})); }
 function visible(node) {
   const box = node.getBoundingClientRect();
-  return box.width > 0 && box.height > 0 && box.bottom > 0 && box.top < innerHeight && box.right > 0 && box.left < innerWidth && getComputedStyle(node).visibility !== 'hidden';
+  const style = getComputedStyle(node);
+  if (!box.width || !box.height || box.bottom <= 0 || box.top >= innerHeight || box.right <= 0 || box.left >= innerWidth || style.visibility === 'hidden' || style.pointerEvents === 'none') return false;
+  // A collapsed, clipped or covered drawer button must not suppress the always-visible shortcut.
+  const x = Math.max(0, Math.min(innerWidth - 1, box.left + box.width / 2));
+  const y = Math.max(0, Math.min(innerHeight - 1, box.top + box.height / 2));
+  const hit = document.elementFromPoint(x, y);
+  return hit === node || Boolean(hit && node.contains(hit));
 }
 function syncIndicator() {
   const active = Boolean(uid && document.querySelector('.app .modern-main'));
@@ -47,6 +53,7 @@ function acknowledge() {
   pending.clear();
   persist();
   if (dialog?.open) dialog.close();
+  scheduleUI();
 }
 function renderPopup() {
   if (!uid || !document.querySelector('.app .modern-main') || !pending.size) return;
@@ -149,4 +156,8 @@ if(supabase) {
     }
   });
   new MutationObserver(scheduleUI).observe(document.documentElement,{subtree:true,childList:true});
+  // Closing/opening the sideboard changes only a class, and the slide animation
+  // can finish after the class change. Recheck both, without waiting for polling.
+  new MutationObserver(scheduleUI).observe(document.body,{attributes:true,attributeFilter:['class']});
+  document.addEventListener('transitionend',event=>{if(event.target?.closest?.('.ec-right-dock'))scheduleUI();},true);
 }
