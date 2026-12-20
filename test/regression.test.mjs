@@ -381,14 +381,11 @@ test("personal dashboard keeps React DOM ownership stable on narrow screens", as
   assert.doesNotMatch(css,/ec-stable-personal-dock\.ec-document-flow-dock\{grid-column:1/);
 });
 
-test("member profile shows regional admin above supporter", async()=>{
+test("member profile uses the current central role identity without regional admins", async()=>{
   const code=await source("src/member-profile-final.js");
-  const regional=code.indexOf("regional_admin_assignments");
-  const supporter=code.indexOf("if(role==='SUPPORTER')");
-  assert.ok(regional>=0, "regional admin assignments must be checked");
-  assert.ok(supporter>regional, "supporter must only be considered after regional admin assignments");
-  assert.match(code,/Regional Admin/);
-  assert.match(code,/role-star-admin\.svg/);
+  assert.match(code,/const identity=roleIdentity\(target\)/);
+  assert.match(code,/label:identity.label,star:identity.icon/);
+  assert.doesNotMatch(code,/regional_admin_assignments|Regional Admin/);
 });
 
 
@@ -610,8 +607,10 @@ test("app shell cleanup is versioned by the deployed bundle", async()=>{
 
 test("personal area role pin supports municipality", async()=>{
   const code=await source("src/sidebar-role-pin.js");
-  assert.match(code,/municipality:'\/role-star-green\.svg'/);
-  assert.match(code,/if\(base==='MUNICIPALITY'\)return'municipality'/);
+  const identity=await source('src/roleIdentity.js');
+  assert.match(code,/themeFor=\(p\)=>roleIdentity\(p\)\.key/);
+  assert.match(code,/roleStarDisplaySrc\(roleIdentity\(profile\)\.icon\)/);
+  assert.match(identity,/role-star-green\.svg/);
 });
 
 
@@ -730,9 +729,9 @@ test("weekly community goals use existing activity data", async()=>{
 test("daily member suggestions show role stars and newcomer labels", async()=>{
   const code=await source("src/home-member-suggestions.js");
   const css=await source("src/home-member-suggestions.css");
-  assert.match(code,/roleStar = \(member\)/);
-  assert.match(code,/role === 'MUNICIPALITY'/);
-  assert.match(code,/role-star-green\.svg/);
+  const identity=await source('src/roleIdentity.js');
+  assert.match(code,/roleStar = member => roleStarDisplaySrc\(roleIdentity\(member\)\.icon\)/);
+  assert.match(identity,/role-star-green\.svg/);
   assert.match(code,/stableDailyValue/);
   assert.match(code,/Neu in deiner Region/);
   assert.match(css,/\.ec-member-suggestion-role-star/);
