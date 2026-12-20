@@ -1218,3 +1218,6 @@ test("delegated Head Admin never gets legal evidence or primary system head acce
 
 
 test("protected admin member directory only loads after server access confirmation", async()=>{const app=await source("src/App.jsx");assert.match(app,/const canLoadAdminDirectory = p\.is_primary_head_admin \|\| \(\["ADMIN", "HEAD_ADMIN"\]\.includes\(p\.role\) && await readOptional\(supabase\.rpc\("ec_has_admin_central_access"\), false,/);assert.match(app,/if \(canLoadAdminDirectory\) \{\s*tasks\.push\(\s*\{ name: "Admin-Mitglieder", load: \(\) => read\(supabase\.rpc\("admin_full_member_directory"\)\)/);});
+
+
+test("both operator permission editors use unified rights including forum and account review",async()=>{for(const path of ["src/App.jsx","src/profile-admin-tools-runtime.js"]){const code=await source(path);assert.match(code,/ec_get_complete_admin_permissions/);assert.match(code,/ec_save_complete_admin_permissions/);assert.match(code,/forum_moderator/);assert.match(code,/account_review/);}const approvals=await source("src/AccountApprovals.jsx");assert.match(approvals,/Account-Freigaberecht für Admins/);});

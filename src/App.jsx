@@ -75,7 +75,9 @@ const PERMISSIONS = [
   ["manage_homepage", "Startseite verwalten"],
   ["manage_reports", "Meldungen verwalten"],
   ["manage_community_photographers", "Community-Fotografen verwalten"],
-  ["view_personal_data", "Persönliche Daten einsehen"]
+  ["view_personal_data", "Persönliche Daten einsehen"],
+  ["forum_moderator","Forum-Moderation"],
+  ["account_review","Neue Accounts freigeben"]
 ];
 
 const roleLabel = (role) => role === "HEAD_ADMIN" ? "Betreiber" : role === "ADMIN" ? "Admin" : role === "MUNICIPALITY" ? "Gemeinde" : role === "SUPPORTER" ? "Community Plus" : "Mitglied";
@@ -1184,16 +1186,16 @@ export default function App() {
 
   async function loadPermissions(id) {
     if (!id || !isHeadAdmin(profile?.role)) return;
-    setAdminTarget(id);
-    const { data, error } = await supabase.rpc("admin_get_permissions", { target_user: id });
+    const { data, error } = await supabase.rpc("ec_get_complete_admin_permissions", { p_user_id: id });
     if (error) return showNotice(error.message);
-    const draft = {}; PERMISSIONS.forEach(([key]) => draft[key] = !!data?.[key]); setPermissionDraft(draft); setPage("admin");
+    const draft = {}; PERMISSIONS.forEach(([key]) => draft[key] = !!data?.[key]); setPermissionDraft(draft); setAdminTarget(id); setPage("admin");
   }
   async function savePermissions() {
     if (!adminTarget || !isHeadAdmin(profile?.role)) return;
     setSavingPermissions(true);
     const p = permissionDraft;
-    let { error } = await supabase.rpc("admin_set_permissions", { target_user: adminTarget, p_manage_members: !!p.manage_members, p_manage_points: !!p.manage_points, p_manage_messages: !!p.manage_messages, p_manage_media: !!p.manage_media, p_manage_roles: !!p.manage_roles, p_manage_admins: !!p.manage_admins, p_view_profile_visits: !!p.view_profile_visits, p_manage_news: !!p.manage_news, p_manage_groups: !!p.manage_groups, p_manage_events: !!p.manage_events, p_manage_marketplace: !!p.manage_marketplace, p_manage_friend_requests: !!p.manage_friend_requests, p_manage_homepage: !!p.manage_homepage, p_manage_reports: !!p.manage_reports, p_manage_community_photographers: !!p.manage_community_photographers, p_view_personal_data: !!p.view_personal_data });
+    const rights = Object.fromEntries(PERMISSIONS.filter(([key]) => !["manage_roles","manage_admins"].includes(key)).map(([key]) => [key, !!p[key]]));
+    let { error } = await supabase.rpc("ec_save_complete_admin_permissions", { p_user_id: adminTarget, p_rights: rights });
     const responsibilities = PERMISSIONS.filter(([key]) => p[key]).map(([, label]) => label);
     if (!error) ({ error } = await supabase.rpc("admin_set_responsibilities", { p_target_user: adminTarget, p_responsibilities: responsibilities }));
     setSavingPermissions(false);
