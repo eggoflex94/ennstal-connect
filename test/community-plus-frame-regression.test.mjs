@@ -9,7 +9,7 @@ test('directory and hover previews use role palette for outer border',()=>{
  assert.ok(clean.includes('border-color:var(--ec-card-border,#c8b3f2)!important'));
  assert.ok(clean.includes('border-color:var(--ec-card-border,#e1ac79)!important'));
  assert.match(palette,/data-role-theme="supporter"\]\{\s*--ec-card-border:#c8b3f2/);
- assert.match(palette,/data-role-theme="business"\]\{\s*--ec-card-border:#e1ac79/);
+ assert.match(palette,/data-role-theme="business"\]\{\s*--ec-card-border:#7af3ff/);
 });
 test('profile frames use the role colors without affecting operator red',()=>{
  const css=read('src/member-profile-final.css');
@@ -43,7 +43,7 @@ test('all remaining official roles use luminous distinct gradients and matching 
  const palette=read('src/role-palette-final.css');
  const profile=read('src/member-profile-final.css');
  assert.match(palette,/data-role-theme="supporter"\]\{\s*--ec-card-border:#c8b3f2!important;\s*--ec-card-bg:radial-gradient\(ellipse at 15% 5%,rgba\(173,209,255,\.82\)/);
- assert.match(palette,/data-role-theme="business"\]\{\s*--ec-card-border:#e1ac79!important;\s*--ec-card-bg:radial-gradient\(ellipse at 15% 5%,rgba\(255,230,204,\.88\)/);
+ assert.match(palette,/data-role-theme="business"\]\{\s*--ec-card-border:#7af3ff!important;[\s\S]*linear-gradient\(145deg,#49e2ff/);
  assert.match(palette,/data-role-theme="municipality"\]\{\s*--ec-card-border:color-mix\([^\n]+--ec-municipality-role-accent/);
  assert.ok(palette.includes('rgba(189,255,90,.85)'));
  for(const theme of ['supporter','business','municipality']) assert.ok(profile.includes('data-role-theme="'+theme+'"]>img{\n  box-shadow:0 0 17px'));
