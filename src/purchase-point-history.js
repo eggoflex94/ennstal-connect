@@ -11,7 +11,7 @@ function node(tag, className, text) {
   if (text !== undefined) el.textContent = text;
   return el;
 }
-function renderItems(container, entries, emptyLabel, spending = false) {
+function renderItems(container, entries, emptyLabel, spending = false, signed = false) {
   if (!entries.length) {
     container.append(node('p','ec-purchase-empty',emptyLabel));
     return;
@@ -21,7 +21,7 @@ function renderItems(container, entries, emptyLabel, spending = false) {
     const row = node('li','ec-purchase-item');
     const info = node('div','ec-purchase-item-info');
     info.append(node('strong','', entry.title || entry.sku || 'Artikel'), node('small','',formatDate(entry.date)));
-    row.append(info,node('strong','ec-purchase-item-price',(spending && Number(entry.price)>0 ? '−' : '')+formatPoints(entry.price)));
+    row.append(info,node('strong','ec-purchase-item-price',(spending && Number(entry.price)>0 ? '−' : signed&&Number(entry.price)>0 ? '+' : '')+formatPoints(entry.price)));
     list.append(row);
   }
   container.append(list);
@@ -32,7 +32,7 @@ export async function renderPurchasePointOverview(container, targetId) {
   container.classList.add('ec-purchase-overview');
   container.replaceChildren(node('h3','','Kaufpunkte & Marktplatz'),node('p','ec-purchase-empty','Kaufpunkte werden geladen …'));
   try {
-    const { data, error } = await supabase.rpc('kaufpunkte_point_overview', { p_user_id: targetId });
+    const [{ data, error }, transfers] = await Promise.all([supabase.rpc('kaufpunkte_point_overview', { p_user_id: targetId }),supabase.rpc('ec_gift_point_history',{p_member:targetId})]);
     if (error) throw error;
     if (!data || data.member_id !== targetId || !Array.isArray(data.owned) || !Array.isArray(data.purchase_history)) throw new Error('Keine gültige Antwort erhalten.');
     if (!container.isConnected) return;
@@ -45,7 +45,11 @@ export async function renderPurchasePointOverview(container, targetId) {
     history.append(node('h4','','Kaufverlauf / Ausgaben'));
     renderItems(history, data.purchase_history, 'Keine Kaufpunkte-Ausgaben erfasst.',true);
     if (Number(data.history_count) > data.purchase_history.length) history.append(node('small','', 'Die letzten '+data.purchase_history.length+' von '+data.history_count+' Buchungen werden angezeigt.'));
-    container.replaceChildren(node('h3','','Kaufpunkte & Marktplatz'),balance,owned,history);
+    const gifted = node('div','ec-purchase-group');
+    gifted.append(node('h4','','Kaufpunkte verschenkt & erhalten'));
+    if(transfers.error) gifted.append(node('p','ec-purchase-error','Geschenke konnten nicht geladen werden: '+transfers.error.message));
+    else renderItems(gifted,(transfers.data||[]).map(g=>({title:(g.amount>0?'Erhalten von ':'Verschenkt an ')+(g.member?.nickname||'Ehemaliges Mitglied')+(g.dedication?' · '+g.dedication:''),price:g.amount,date:g.date})),'Keine Kaufpunkte-Geschenke.',false,true);
+    container.replaceChildren(node('h3','','Kaufpunkte & Marktplatz'),balance,owned,history,gifted);
   } catch (error) {
     if (!container.isConnected) return;
     const retry = node('button','ec-purchase-retry','Erneut versuchen');
