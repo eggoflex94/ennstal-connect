@@ -40,6 +40,13 @@ import { loadDeferredProfileAdminEnhancements } from "./deferred-admin-enhanceme
 // A friendly community image is shown until a member uploads a personal photo.
 const DEFAULT_AVATAR = "/community-default-avatar-fast.svg";
 const COMMUNITY_RULES_VERSION = "2026-10-10";
+const AUTH_REGION_CHOICES = [
+  { slug: "ennstal", name: "Ennstal", kicker: "Täler · Berge · Gemeinschaft", tone: "ennstal" },
+  { slug: "leoben-bruck-muerzzuschlag", name: "Leoben / Eisenerz / Bruck", kicker: "Stadt · Erzberg · Mur", tone: "leoben" },
+  { slug: "salzkammergut", name: "Salzkammergut", kicker: "Seen · Berge · Heimat", tone: "salzkammergut" },
+  { slug: "global", name: "Global", kicker: "Alle Regionen gemeinsam", tone: "global", global: true },
+];
+const GLOBAL_REGION_VIEW = { id: null, slug: "global", name: "Global", short_name: "Global", isGlobal: true };
 const ADMIN_LOG_LABELS = {
   ROLE_ASSIGNED: "Rolle ernannt",
   ROLE_REMOVED: "Rolle entfernt",
@@ -430,7 +437,7 @@ export default function App() {
   useEffect(() => {
     const handleRegionChange = (event) => {
       const next = event.detail;
-      if (next?.id && next.slug === "ennstal") setActiveRegion(next);
+      if (next?.slug) setActiveRegion(next);
     };
     window.addEventListener("ec:region-change", handleRegionChange);
     return () => window.removeEventListener("ec:region-change", handleRegionChange);
@@ -444,7 +451,7 @@ export default function App() {
       supabase.from("regional_admin_assignments").select("user_id,region_id,active").eq("active", true)
     ]).then(([regionResult, assignmentResult]) => {
       if (cancelled) return;
-      const available = (regionResult.data || []).filter(region => region.slug === "ennstal");
+      const available = regionResult.data || [];
       setRegions(available);
       setRegionalAssignments(assignmentResult.data || []);
       setActiveRegion((current) => {
@@ -486,7 +493,8 @@ export default function App() {
     const rank = (m) => m.role === "HEAD_ADMIN" ? 1 : m.role === "ADMIN" ? 2 : m.account_badge === "BUSINESS" ? 3 : m.role === "SUPPORTER" ? 4 : 5;
     return [...filtered].sort((a, b) => rank(a) - rank(b) || getName(a).localeCompare(getName(b), "de"));
   }, [visibleMembers, search]);
-  const activeRegionId = activeRegion?.id || profile?.home_region_id || null;
+  const activeRegionIsGlobal = activeRegion?.slug === "global";
+  const activeRegionId = activeRegionIsGlobal ? null : (activeRegion?.id || profile?.home_region_id || null);
   const displayedMembers = useMemo(() => {
     if (search.trim()) return sortedMembers;
     return activeRegionId ? sortedMembers.filter((member) => member.home_region_id === activeRegionId || String(member.role || "").toUpperCase() === "HEAD_ADMIN" || member.is_primary_head_admin) : sortedMembers;
@@ -937,6 +945,10 @@ export default function App() {
     const f = new FormData(e.currentTarget);
     const email = String(f.get("email") || "").trim().toLowerCase();
     const password = String(f.get("password") || "");
+    const selectedRegionSlug = String(f.get("selected_region_slug") || "ennstal").trim();
+    if (AUTH_REGION_CHOICES.some((region) => region.slug === selectedRegionSlug)) {
+      window.localStorage.setItem("ec-active-region", selectedRegionSlug);
+    }
     if (!email || !password) {
       const text = "Bitte E-Mail-Adresse und Passwort vollständig eingeben.";
       setLoginFeedback(text);
@@ -1009,6 +1021,9 @@ export default function App() {
       const nickname = String(f.get("nickname") || "").trim();
       const firstName = String(f.get("first_name") || "").trim();
       const lastName = String(f.get("last_name") || "").trim();
+      const homeRegionSlug = String(f.get("home_region_slug") || "").trim();
+      if (!AUTH_REGION_CHOICES.some((region) => !region.global && region.slug === homeRegionSlug)) return showNotice("Bitte wähle deine Heimatregion aus.");
+      window.localStorage.setItem("ec-active-region", homeRegionSlug);
       const realNamePattern = /^[\p{L}\p{M}][\p{L}\p{M}'’ -]*$/u;
       if (nickname.length < 3) return showNotice("Der Nickname muss mindestens drei Zeichen haben.");
       if (firstName.length < 2 || lastName.length < 2 || !realNamePattern.test(firstName) || !realNamePattern.test(lastName)) return showNotice("Vor- und Nachname müssen vollständig und richtig angegeben werden. Das ist Teil der Community-Regeln.");
@@ -1021,7 +1036,7 @@ export default function App() {
         const { data: sameNickname } = await supabase.from("profiles").select("id").ilike("nickname", nickname).limit(1);
         if (sameNickname?.length) return showNotice("Dieser Nickname ist bereits vergeben. Bitte wähle einen anderen.");
       }
-      const { data, error } = await withTimeout(supabase.auth.signUp({ email: f.get("email"), password: f.get("password"), options: { emailRedirectTo: `${location.origin}/`, data: { nickname, first_name: firstName, last_name: lastName, birth_date: String(f.get("birth_date") || "").trim(), gender: String(f.get("gender") || "").trim(), home_region_slug: "ennstal", inviter_nickname: String(new URLSearchParams(location.search).get("ref") || "").trim().slice(0, 100) } } }), supabaseUnavailableMessage);
+      const { data, error } = await withTimeout(supabase.auth.signUp({ email: f.get("email"), password: f.get("password"), options: { emailRedirectTo: `${location.origin}/`, data: { nickname, first_name: firstName, last_name: lastName, birth_date: String(f.get("birth_date") || "").trim(), gender: String(f.get("gender") || "").trim(), home_region_slug: homeRegionSlug, inviter_nickname: String(new URLSearchParams(location.search).get("ref") || "").trim().slice(0, 100) } } }), supabaseUnavailableMessage);
       if (error) return showNotice(/database error saving new user/i.test(error.message || "") ? "Die Registrierung konnte nicht angelegt werden. Der Nickname ist nicht als vergeben erkannt worden – die Datenbank-Registrierung muss einmal repariert werden. Bitte führe die Datei registration_and_forum_repair.sql in Supabase aus und versuche es danach erneut." : error.message);
       // When confirmations are disabled, create the matching profile immediately.
       if (data.session?.user) { setUser(data.session.user); void supabase.rpc("ensure_current_profile").finally(loadAll); }
@@ -3066,28 +3081,90 @@ function PasswordReset({ finishPasswordReset, notice }) { return <div className=
 function NewAuth({ login, register, loginPending = false, loginFeedback = "" }) {
   const inviter = String(new URLSearchParams(location.search).get("ref") || "").trim();
   const [mode, setMode] = useState(inviter ? "register" : "login");
+  const [selectedRegion, setSelectedRegion] = useState(() => {
+    const saved = String(window.localStorage.getItem("ec-active-region") || "ennstal");
+    return AUTH_REGION_CHOICES.some((region) => region.slug === saved) ? saved : "ennstal";
+  });
+  const chooseRegion = (slug) => {
+    const next = mode === "register" && slug === "global" ? "ennstal" : slug;
+    setSelectedRegion(next);
+    window.localStorage.setItem("ec-active-region", next);
+  };
+  const switchMode = (nextMode) => {
+    if (nextMode === "register" && selectedRegion === "global") chooseRegion("ennstal");
+    setMode(nextMode);
+  };
+  const choices = mode === "register" ? AUTH_REGION_CHOICES.filter((region) => !region.global) : AUTH_REGION_CHOICES;
+  const selectedLabel = AUTH_REGION_CHOICES.find((region) => region.slug === selectedRegion)?.name || "Ennstal";
+
   return <div className="auth-welcome ec-auth-welcome">
-    <section className="auth-intro ec-auth-intro">
-      <span className="eyebrow">REGIONAL. ECHT. GEMEINSAM.</span>
-      <h1>Ennstal verbindet – alle sind willkommen.</h1>
-      <p>Ennstal Connect hat seinen Mittelpunkt im Ennstal. Egal woher du kommst: Du bist herzlich willkommen! Auch Veranstaltungen, Empfehlungen und Angebote von außerhalb dürfen hier geteilt werden.</p>
-      <div className="ec-auth-whats-new">
-        <h2>Neu bei Ennstal Connect</h2>
-        <ul><li>Alle Mitglieder, Gruppen und Termine findest du in einer gemeinsamen Ennstal-Community.</li><li>Profilbesuche, Änderungen und Neuigkeiten sind direkt erreichbar.</li><li>Die Navigation funktioniert am Computer und am Handy.</li></ul>
+    <section className="ec-auth-region-gate" aria-label="Region auswählen">
+      <div className="ec-auth-mountain-scene" aria-hidden="true"><i/><i/><i/></div>
+      <div className="ec-auth-region-heading">
+        <span className="eyebrow">DEINE COMMUNITY · DEINE REGION</span>
+        <h1>{mode === "register" ? "Wo ist deine Heimat?" : "In welche Region möchtest du?"}</h1>
+        <p>{mode === "register" ? "Wähle deine Heimatregion. Du kannst sie später selbst ändern." : "Die gewählte Region bestimmt deine regionale Startseite, Mitglieder, Termine und Inhalte für diese Sitzung."}</p>
       </div>
+      <div className="ec-auth-region-grid">
+        {choices.map((region) => <button
+          key={region.slug}
+          type="button"
+          className={`ec-auth-region-card ${selectedRegion === region.slug ? "is-selected" : ""} region-${region.tone}`}
+          onClick={() => chooseRegion(region.slug)}
+          aria-pressed={selectedRegion === region.slug}
+        >
+          <span className="ec-region-peak" aria-hidden="true">⌁</span>
+          <strong>{region.name}</strong>
+          <small>{region.kicker}</small>
+          <em>{selectedRegion === region.slug ? "Ausgewählt" : "Auswählen"}</em>
+        </button>)}
+      </div>
+      <div className="ec-auth-region-selection">Aktiv: <strong>{selectedLabel}</strong>{mode === "login" && <span> · Wechsel erst wieder auf dieser Anmeldeseite</span>}</div>
+    </section>
+
+    <section className="auth-intro ec-auth-intro">
+      <img className="ec-auth-logo" src="/ennstal-connect-wordmark.svg" alt="Ennstal Connect"/>
+      <span className="eyebrow">REGIONAL. ECHT. GEMEINSAM.</span>
+      <h2>Eine Community. Drei Regionen.</h2>
+      <p>Ennstal Connect verbindet Menschen regional – mit eigenständigen Startseiten und Inhalten für Ennstal, Leoben/Eisenerz/Bruck und das Salzkammergut. Global führt alle Regionen zusammen.</p>
+      <div className="ec-auth-whats-new"><h3>So funktioniert es</h3><ul><li>Deine Heimatregion gehört dauerhaft zu deinem Profil und kann von dir geändert werden.</li><li>Beim Anmelden entscheidest du, welche Region du für diese Sitzung öffnest.</li><li>Regionaladmins sind nur in ihrer zugewiesenen Region Admin; anderswo und Global erscheinen sie als Community Plus.</li></ul></div>
       <div className="ec-auth-roles">
-        <article><strong><img src={roleStarDisplaySrc("/role-star-admin.svg")} alt="" className="ec-auth-role-star"/> Admin</strong><span>Betreut die Community im Rahmen seiner individuell vergebenen Berechtigungen.</span></article>
-        <article><strong><img src="/supporter-star.svg" alt="" className="ec-auth-role-star"/> Community Plus</strong><span>Besondere Profilgestaltung und kosmetische Vorteile – ohne administrative Rechte.</span></article>
-        <article><strong><img src="/role-star-red.svg" alt="" className="ec-auth-role-star"/> Betreiber</strong><span>Betreibt Ennstal Connect und ist für Sicherheit und Verwaltung verantwortlich.</span></article>
-        <article><strong><img src="/role-star-green.svg" alt="" className="ec-auth-role-star"/> Gemeinde</strong><span>Offizielle Informationen und Termine aus den Gemeinden.</span></article>
-        <article><strong><img src="/role-star-business.svg" alt="" className="ec-auth-role-star"/> Unternehmen</strong><span>Lokale Angebote, Leistungen und Unternehmensprofile.</span></article>
+        <article><strong><img src={roleStarDisplaySrc("/role-star-admin.svg")} alt="" className="ec-auth-role-star"/> Admin</strong><span>Regional oder global – abhängig von der vergebenen Zuständigkeit.</span></article>
+        <article><strong><img src="/supporter-star.svg" alt="" className="ec-auth-role-star"/> Community Plus</strong><span>Regionale Admins werden außerhalb ihrer Adminregion als Community Plus angezeigt.</span></article>
+        <article><strong><img src="/role-star-red.svg" alt="" className="ec-auth-role-star"/> Betreiber</strong><span>Verwaltet die gesamte Community über alle Regionen.</span></article>
+        <article><strong><img src="/role-star-business.svg" alt="" className="ec-auth-role-star"/> Unternehmen</strong><span>Lokale und überregionale Unternehmensprofile.</span></article>
       </div>
       <small>Profile und private Inhalte sind erst nach der Anmeldung sichtbar.</small>
       <PublicProfileUpdatesPreview/>
     </section>
-    <div className="auth-box ec-auth-box">{inviter && <div className="auth-referral-note"><strong>Du wurdest eingeladen</strong><span>Ein Mitglied von Ennstal Connect hat dir diesen Registrierungslink geschickt.</span></div>}{mode === "login" ?
-      <form className="panel" onSubmit={login}><span className="eyebrow">WILLKOMMEN</span><h2>Anmelden</h2><p className="ec-ennstal-auth-note">Fürs Ennstal – offen für alle. Auch Tipps und Events von außerhalb sind willkommen.</p><input name="email" type="email" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck="false" autoComplete="email" placeholder="E-Mail *" required/><input name="password" type="password" autoCapitalize="none" autoCorrect="off" spellCheck="false" autoComplete="current-password" placeholder="Passwort *" required/>{loginFeedback && <p className="auth-login-feedback" role="status" aria-live="polite">{loginFeedback}</p>}<button className="primary-button" type="submit" disabled={loginPending}>{loginPending ? "Anmeldung läuft …" : "Anmelden"}</button><button type="button" className="text-button" disabled={loginPending} onClick={() => setMode("register")}>Noch kein Konto? Jetzt registrieren</button></form> :
-      <form className="panel" onSubmit={register}><span className="eyebrow">NEUES KONTO</span><h2>Registrieren</h2><p className="ec-ennstal-auth-note">Du musst nicht im Ennstal wohnen. Alle sind willkommen!</p><p className="auth-form-note">Dein Nickname ist sichtbar. Vor- und Nachname müssen gemäß Community-Regeln vollständig und richtig angegeben werden.</p><input name="nickname" placeholder="Nickname *" required/><input name="first_name" placeholder="Vorname *" minLength={2} required/><input name="last_name" placeholder="Nachname *" minLength={2} required/><label className="registration-birth-date-field">Geburtsdatum *<input name="birth_date" type="date" aria-label="Geburtsdatum" required/></label><select name="gender" defaultValue="" required><option value="">Geschlecht auswählen *</option><option value="männlich">Männlich</option><option value="weiblich">Weiblich</option><option value="divers">Divers</option></select><input type="hidden" name="home_region_slug" value="ennstal"/><input name="email" type="email" autoComplete="email" placeholder="E-Mail *" required/><input name="password" type="password" autoComplete="new-password" minLength={6} placeholder="Passwort *" required/><div className="registration-inactivity-warning" role="note"><strong>Wichtig: 30-Tage-Inaktivitätsregel</strong><p>Wenn du länger als 30 Tage nicht aktiv bist, kann dein Konto nach Prüfung durch einen Head Admin gesperrt werden. Melde dich regelmäßig an, um dein Konto aktiv zu halten.</p></div><label className="registration-inactivity-consent"><input type="checkbox" name="acknowledge_inactivity_rule" required/> <span>Ich habe verstanden, dass mein Konto nach mehr als 30 Tagen Inaktivität durch einen Head Admin gesperrt werden kann.</span></label><button className="primary-button">Konto erstellen</button><button type="button" className="text-button" onClick={() => setMode("login")}>Bereits registriert? Anmelden</button></form>}
+
+    <div className="auth-box ec-auth-box">
+      {inviter && <div className="auth-referral-note"><strong>Du wurdest eingeladen</strong><span>Ein Mitglied von Ennstal Connect hat dir diesen Registrierungslink geschickt.</span></div>}
+      {mode === "login" ?
+        <form className="panel" onSubmit={login}>
+          <input type="hidden" name="selected_region_slug" value={selectedRegion}/>
+          <span className="eyebrow">{selectedLabel.toUpperCase()}</span><h2>Anmelden</h2>
+          <p className="ec-ennstal-auth-note">Du meldest dich jetzt in <strong>{selectedLabel}</strong> an.</p>
+          <input name="email" type="email" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck="false" autoComplete="email" placeholder="E-Mail *" required/>
+          <input name="password" type="password" autoCapitalize="none" autoCorrect="off" spellCheck="false" autoComplete="current-password" placeholder="Passwort *" required/>
+          {loginFeedback && <p className="auth-login-feedback" role="status" aria-live="polite">{loginFeedback}</p>}
+          <button className="primary-button" type="submit" disabled={loginPending}>{loginPending ? "Anmeldung läuft …" : `In ${selectedLabel} anmelden`}</button>
+          <button type="button" className="text-button" disabled={loginPending} onClick={() => switchMode("register")}>Noch kein Konto? Jetzt registrieren</button>
+        </form> :
+        <form className="panel" onSubmit={register}>
+          <input type="hidden" name="home_region_slug" value={selectedRegion}/>
+          <span className="eyebrow">HEIMATREGION · {selectedLabel.toUpperCase()}</span><h2>Registrieren</h2>
+          <p className="ec-ennstal-auth-note"><strong>{selectedLabel}</strong> wird deine Heimatregion. Du kannst sie später selbst ändern.</p>
+          <p className="auth-form-note">Dein Nickname ist sichtbar. Vor- und Nachname müssen gemäß Community-Regeln vollständig und richtig angegeben werden.</p>
+          <input name="nickname" placeholder="Nickname *" required/><input name="first_name" placeholder="Vorname *" minLength={2} required/><input name="last_name" placeholder="Nachname *" minLength={2} required/>
+          <label className="registration-birth-date-field">Geburtsdatum *<input name="birth_date" type="date" aria-label="Geburtsdatum" required/></label>
+          <select name="gender" defaultValue="" required><option value="">Geschlecht auswählen *</option><option value="männlich">Männlich</option><option value="weiblich">Weiblich</option><option value="divers">Divers</option></select>
+          <input name="email" type="email" autoComplete="email" placeholder="E-Mail *" required/><input name="password" type="password" autoComplete="new-password" minLength={6} placeholder="Passwort *" required/>
+          <div className="registration-inactivity-warning" role="note"><strong>Wichtig: 30-Tage-Inaktivitätsregel</strong><p>Wenn du länger als 30 Tage nicht aktiv bist, kann dein Konto nach Prüfung durch einen Head Admin gesperrt werden.</p></div>
+          <label className="registration-inactivity-consent"><input type="checkbox" name="acknowledge_inactivity_rule" required/> <span>Ich habe die Inaktivitätsregel verstanden.</span></label>
+          <button className="primary-button">Konto für {selectedLabel} erstellen</button>
+          <button type="button" className="text-button" onClick={() => switchMode("login")}>Bereits registriert? Anmelden</button>
+        </form>}
     </div>
   </div>;
 }
