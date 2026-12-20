@@ -2033,7 +2033,7 @@ export default function App() {
         {page === "admin-forum" && (profile?.is_primary_head_admin || profile?.forum_moderator) && <Forum title="Admin-Forum" intro="Interner, überregionaler Bereich für Moderation und Administration." scope="ADMIN" posts={forumPosts} replies={forumReplies} helpful={forumHelpful} user={user} members={members} profile={profile} createPost={createForumPost} editPost={editForumPost} deletePost={deleteForumPost} setPostState={setForumPostState} createReply={createForumReply} editReply={editForumReply} deleteReply={deleteForumReply} toggleHelpful={toggleForumReplyHelpful} locked={false} onBack={() => window.dispatchEvent(new CustomEvent("ec:open-admin-central"))}/>}
         {profilePhotoEditFile && <ProfilePhotoEditor file={profilePhotoEditFile} onCancel={() => { setProfilePhotoEditFile(null); setProfilePhotoEditingExisting(false); }} onSave={saveEditedProfilePhoto}/>}
         {(profileCoverEditFile || profileCoverEditingExisting) && <ProfileCoverEditor file={profileCoverEditFile} currentUrl={profile?.profile_background?.startsWith("http") ? profile.profile_background : ""} current={{ x:profile?.profile_background_position_x, y:profile?.profile_background_position_y, zoom:profile?.profile_background_zoom, overlay:profile?.profile_background_overlay }} onCancel={() => { setProfileCoverEditFile(null); setProfileCoverEditingExisting(false); }} onSave={saveEditedProfileCover}/>}
-        {page === "profile" && <section className="profile-page-layout"><Profile profile={profile} user={user} isHeadAdmin={isHeadAdmin} saveProfile={saveProfile} uploadProfileImage={selectProfilePhotoForEdit} editProfileImage={editExistingProfilePhoto} uploadProfileBackground={selectProfileCoverForEdit} coverAllowed={coverAllowed} editProfileCover={() => setProfileCoverEditingExisting(true)} removeProfileCover={removeProfileCover} uploadProfileBioImage={uploadProfileBioImage} openPublicPreview={() => setPage("profile-preview")}/><HeadAdminSelfControls profile={profile} user={user} regions={regions} permissions={myAdminPermissions} onChanged={loadAll} showNotice={showNotice}/><BusinessProfileManager profile={profile} user={user}/><ProfileSections member={profile} editable><MemberGroups member={profile} groups={allGroups} onOpen={(group)=>{setSelectedGroup(group);setPage("groups")}}/></ProfileSections><GiftShowcase key={profile.id} member={profile} user={user}/><ProfileTimeline visits={profileVisits} activities={profileActivities} members={members} onOpen={openMember}/><ProfileWelcomeBadges badges={welcomeBadges}/><ProfilePhotoGallery photos={memberPhotos.filter((photo) => photo.owner_id === user.id)} likes={photoLikes} comments={photoComments} user={user} onUpload={uploadMemberPhoto} onLike={togglePhotoLike} onComment={addPhotoComment} onDelete={deleteMemberPhoto}/></section>}
+        {page === "profile" && <section className="profile-page-layout"><Profile profile={profile} user={user} isHeadAdmin={isHeadAdmin} saveProfile={saveProfile} uploadProfileImage={selectProfilePhotoForEdit} editProfileImage={editExistingProfilePhoto} uploadProfileBackground={selectProfileCoverForEdit} coverAllowed={coverAllowed} editProfileCover={() => setProfileCoverEditingExisting(true)} removeProfileCover={removeProfileCover} uploadProfileBioImage={uploadProfileBioImage} openPublicPreview={() => setPage("profile-preview")}/><HomeRegionSettings profile={profile} regions={regions} onChanged={loadAll} showNotice={showNotice}/><HeadAdminSelfControls profile={profile} user={user} regions={regions} permissions={myAdminPermissions} onChanged={loadAll} showNotice={showNotice}/><BusinessProfileManager profile={profile} user={user}/><ProfileSections member={profile} editable><MemberGroups member={profile} groups={allGroups} onOpen={(group)=>{setSelectedGroup(group);setPage("groups")}}/></ProfileSections><GiftShowcase key={profile.id} member={profile} user={user}/><ProfileTimeline visits={profileVisits} activities={profileActivities} members={members} onOpen={openMember}/><ProfileWelcomeBadges badges={welcomeBadges}/><ProfilePhotoGallery photos={memberPhotos.filter((photo) => photo.owner_id === user.id)} likes={photoLikes} comments={photoComments} user={user} onUpload={uploadMemberPhoto} onLike={togglePhotoLike} onComment={addPhotoComment} onDelete={deleteMemberPhoto}/></section>}
         {page === "profile-preview" && <PublicProfilePreview profile={profile} photos={memberPhotos} groups={allGroups} onBack={() => setPage("profile")} onOpenGroup={(group) => { setSelectedGroup(group); setPage("groups"); }}/>}
 {page === "member-profile" && viewingMember && <MemberProfile photos={memberPhotos} member={viewingMember} friends={viewingFriends} groups={allGroups} user={user} viewerProfile={profile} viewerPermissions={myAdminPermissions} friendship={friendshipWith(viewingMember.id)} back={() => { setViewingMember(null); setViewingFriends([]); setPage("members"); }} onOpen={openMember} onOpenGroup={(group) => { setSelectedGroup(group); setPage("groups"); }} requestFriend={requestFriend} respond={respondToFriendRequest} removeFriend={removeFriend} blockUser={blockUser} reportUser={reportUser} warnMember={warnMember} updateMemberRole={updateMemberRole} manageDirectMessagePolicy={manageDirectMessagePolicy} toggleSuspension={toggleSuspension} toggleTestAccount={toggleTestAccount} setBusinessAccount={setBusinessAccount} setForumModerator={setForumModerator} setGroupModerator={setGroupModerator} setProfileVerification={setProfileVerification} loadPermissions={loadPermissions} setMemberFeatureLock={setMemberFeatureLock} openChat={openChat} regions={regions} regionalAssignments={regionalAssignments} activeRegion={activeRegion}/>} 
         {page === "member-profile" && viewingMember && <ProfileHighlights member={viewingMember}/>}\n        {page === "member-profile" && viewingMember && <ProfileSocialTabs member={viewingMember} viewerProfile={profile} friendships={friendships} onOpenMember={openMember} onOpenGroup={(group) => { setSelectedGroup(group); setPage("groups"); }}/>}
@@ -2044,7 +2044,7 @@ export default function App() {
         {page === "reports" && (profile?.is_primary_head_admin || hasAdminPermission("manage_reports")) && <Reports reports={reports} memberById={memberById} resolveReport={resolveReport}/>} 
         {page === "fake-accounts" && profile?.is_primary_head_admin && profile?.account_status === "ACTIVE" && <section className="fake-account-page head-admin-tools-page"><div className="page-heading"><div><span className="eyebrow">NUR HEAD ADMIN</span><h1>Fake-Erkennung</h1></div></div></section>}
         {page === "admin-log" && profile?.is_primary_head_admin && profile?.account_status === "ACTIVE" && <section className="admin-log-page head-admin-tools-page ec-audit-page"><AdminLogPage adminLog={adminLog} members={adminMembers.length ? adminMembers : members} onRefresh={loadAll}/></section>}
-        {page === "admin" && hasAnyAdminPermission && <AdminPanel members={adminMembers.length ? adminMembers : members} memberEmails={memberEmails} adminLog={adminLog} activationDashboard={activationDashboard} onRefreshActivation={loadActivationDashboard} forumPosts={forumPosts} forumReplies={forumReplies} communityEvents={communityEvents} eventRsvps={eventRsvps} memberPhotos={memberPhotos} photoComments={photoComments} profile={profile} user={user} permissions={myAdminPermissions} canViewPersonalData={canViewPersonalData} onOpen={openMember} updateMemberRole={updateMemberRole} toggleSuspension={toggleSuspension} setBusinessAccount={setBusinessAccount} editingMember={editingMember} setEditingMember={setEditingMember} saveMemberData={saveMemberData} adminTarget={adminTarget} loadPermissions={loadPermissions} permissionDraft={permissionDraft} setPermissionDraft={setPermissionDraft} savePermissions={savePermissions} savingPermissions={savingPermissions} openAccountReview={openAccountReview} regions={regions} regionalAssignments={regionalAssignments} setRegionalAdmin={setRegionalAdmin}/>} 
+        {page === "admin" && hasAnyAdminPermission && <AdminPanel members={adminMembers.length ? adminMembers : members} memberEmails={memberEmails} adminLog={adminLog} activationDashboard={activationDashboard} onRefreshActivation={loadActivationDashboard} forumPosts={forumPosts} forumReplies={forumReplies} communityEvents={communityEvents} eventRsvps={eventRsvps} memberPhotos={memberPhotos} photoComments={photoComments} profile={profile} user={user} permissions={myAdminPermissions} canViewPersonalData={canViewPersonalData} onOpen={openMember} updateMemberRole={updateMemberRole} toggleSuspension={toggleSuspension} setBusinessAccount={setBusinessAccount} editingMember={editingMember} setEditingMember={setEditingMember} saveMemberData={saveMemberData} adminTarget={adminTarget} loadPermissions={loadPermissions} permissionDraft={permissionDraft} setPermissionDraft={setPermissionDraft} savePermissions={savePermissions} savingPermissions={savingPermissions} openAccountReview={openAccountReview} regions={regions} regionalAssignments={regionalAssignments} setRegionalAdmin={setRegionalAdmin} onRegionsChanged={loadAll} showNotice={showNotice}/>} 
         {page === "account-approvals" && canReviewAccounts && <AccountApprovals isHeadAdmin={profile?.role === "HEAD_ADMIN"} canConfigureMail={profile?.is_primary_head_admin === true} onBack={() => window.dispatchEvent(new CustomEvent("ec:open-admin-central"))}/>}
         {page === "admin-account-review" && hasAdminPermission("manage_verifications") && <AccountReview queue={accountReviewQueue} members={members} canReview={hasAdminPermission("manage_verifications")} onBack={() => setPage("admin")} onOpen={openMember} onReview={reviewProfileVerification}/>}
         {page === "impressum" && <LegalPage type="impressum"/>}
@@ -2627,6 +2627,67 @@ function MemberMini({ member }) { return <div className="member-mini"><img src={
 function ProfileWelcomeBadges({ badges }) { badges = badges.filter(badge => badge.key !== "FORUM"); if (!badges.length) return null; return <section className="panel profile-welcome-badges"><span className="eyebrow">DEINE ERSTEN SCHRITTE</span><h2>Willkommens-Badges</h2><div>{badges.map((badge) => <span className={badge.earned ? "earned" : ""} key={badge.key}><b>{badge.icon}</b><span><strong>{badge.title}</strong><small>{badge.description}</small></span>{badge.earned ? "✓" : ""}</span>)}</div></section>; }
 
 const HOME_DISTRICT_OPTIONS = [["bruck-muerzzuschlag","Bruck-Mürzzuschlag"],["deutschlandsberg","Deutschlandsberg"],["graz-stadt","Graz-Stadt"],["graz-umgebung","Graz-Umgebung"],["hartberg-fuerstenfeld","Hartberg-Fürstenfeld"],["leibnitz","Leibnitz"],["leoben","Leoben"],["liezen","Liezen"],["murau","Murau"],["murtal","Murtal"],["suedoststeiermark","Südoststeiermark"],["voitsberg","Voitsberg"],["weiz","Weiz"]];
+
+function HomeRegionSettings({ profile, regions = [], onChanged, showNotice }) {
+  const [regionId,setRegionId]=useState(profile?.home_region_id || "");
+  const [busy,setBusy]=useState(false);
+  useEffect(()=>setRegionId(profile?.home_region_id || ""),[profile?.home_region_id]);
+  const activeRegions=regions.filter(region=>region?.is_active !== false && region?.slug !== "ueberregional");
+  const save=async()=>{
+    if(!regionId || busy)return;
+    setBusy(true);
+    const {error}=await supabase.rpc("ec_set_my_home_region",{p_region:regionId});
+    if(error){showNotice?.(error.message);setBusy(false);return;}
+    showNotice?.("Deine Heimatregion wurde geändert.");
+    await onChanged?.();
+    setBusy(false);
+  };
+  return <section className="panel ec-home-region-settings">
+    <span className="eyebrow">HEIMATREGION</span>
+    <h2>Meine Heimatregion</h2>
+    <p>Deine Heimatregion gehört zu deinem Profil. Die aktuell geöffnete Community-Region ändert sich dadurch nicht; diese wählst du weiterhin auf der Einstiegsseite.</p>
+    <div className="ec-home-region-settings-row">
+      <select value={regionId} onChange={(e)=>setRegionId(e.target.value)}>
+        <option value="" disabled>Heimatregion auswählen</option>
+        {activeRegions.map(region=><option key={region.id} value={region.id}>{region.name}</option>)}
+      </select>
+      <button type="button" className="primary-button" disabled={busy || !regionId || regionId===profile?.home_region_id} onClick={save}>{busy?"Speichern …":"Heimatregion speichern"}</button>
+    </div>
+  </section>;
+}
+
+function OperatorMemberHomeRegionManager({ members = [], regions = [], onChanged, showNotice }) {
+  const [memberId,setMemberId]=useState("");
+  const [regionId,setRegionId]=useState("");
+  const [busy,setBusy]=useState(false);
+  const activeRegions=regions.filter(region=>region?.is_active !== false && region?.slug !== "ueberregional");
+  const selectedMember=members.find(member=>member.id===memberId);
+  useEffect(()=>{
+    if(selectedMember?.home_region_id)setRegionId(selectedMember.home_region_id);
+    else if(activeRegions[0]?.id)setRegionId(activeRegions[0].id);
+  },[memberId,selectedMember?.home_region_id,activeRegions[0]?.id]);
+  const save=async()=>{
+    if(!memberId||!regionId||busy)return;
+    setBusy(true);
+    const {error}=await supabase.rpc("head_admin_set_member_home_region",{p_target:memberId,p_region:regionId});
+    if(error){showNotice?.(error.message);setBusy(false);return;}
+    showNotice?.("Heimatregion des Mitglieds wurde geändert.");
+    await onChanged?.();
+    setBusy(false);
+  };
+  return <section className="panel ec-operator-member-region">
+    <span className="eyebrow">BETREIBER · REGIONEN</span>
+    <h2>Mitglieder einer Heimatregion zuweisen</h2>
+    <p>Diese Einstellung ändert die Heimatregion des Mitglieds. Regionaladmin-Rechte werden separat vergeben und bleiben davon unberührt.</p>
+    <div className="ec-operator-member-region-grid">
+      <label><span>Mitglied</span><select value={memberId} onChange={(e)=>setMemberId(e.target.value)}><option value="">Mitglied auswählen …</option>{members.filter(member=>!member?.is_primary_head_admin).slice().sort((a,b)=>getName(a).localeCompare(getName(b),"de")).map(member=><option key={member.id} value={member.id}>{getName(member)}</option>)}</select></label>
+      <label><span>Heimatregion</span><select value={regionId} onChange={(e)=>setRegionId(e.target.value)} disabled={!memberId}><option value="">Region auswählen …</option>{activeRegions.map(region=><option key={region.id} value={region.id}>{region.name}</option>)}</select></label>
+      <button type="button" className="primary-button" disabled={!memberId||!regionId||busy||selectedMember?.home_region_id===regionId} onClick={save}>{busy?"Speichern …":"Zuweisung speichern"}</button>
+    </div>
+    {selectedMember && <small>Aktuell: {activeRegions.find(region=>region.id===selectedMember.home_region_id)?.name || "Keine Heimatregion gesetzt"}</small>}
+  </section>;
+}
+
 function Profile({ profile, user, isHeadAdmin, saveProfile, uploadProfileImage, editProfileImage, uploadProfileBackground, coverAllowed, editProfileCover, removeProfileCover, uploadProfileBioImage }) { const background = profile?.profile_background || "#1b1f26"; const isImage = background.startsWith("http"); const business = profile?.account_badge === "BUSINESS"; const allowedLayouts = ["standard","theme-red","theme-blue","theme-neon","theme-neon-pink","theme-alpine","theme-teal","theme-violet","theme-copper","theme-aurora"]; const [layoutChoice, setLayoutChoice] = useState(allowedLayouts.includes(profile?.profile_layout) ? profile.profile_layout : "standard"); useEffect(() => { const next = allowedLayouts.includes(profile?.profile_layout) ? profile.profile_layout : "standard"; setLayoutChoice(next); }, [profile?.profile_layout]); return <section>{profile?.is_community_photographer && <div className="community-photographer-self-banner panel"><img src="/community-photographer-camera.svg" alt=""/><div><span className="eyebrow">COMMUNITY-FOTOGRAF</span><strong>{profile?.community_photographer_global ? "Für alle Regionen freigeschaltet" : "Regional freigeschaltet"}</strong><small>Eventfotos kannst du im Bereich „Events“ hochladen und verwalten.</small></div></div>}<div className="my-area-layout"><div className="profile-member-card-preview" aria-label="Vorschau deiner Mitgliederkarte"><MemberCardView member={profile} profile={profile} friendships={[]} interactive={false}/></div><form className="panel profile-form profile-editor" onSubmit={saveProfile}>
   <header className="profile-editor-header"><span className="eyebrow">DEIN PROFIL</span><h2>Profil gestalten</h2><p className="profile-editor-note">Passe deine Darstellung übersichtlich an. Änderungen gelten für dein eigenes und dein öffentliches Profil.</p></header>{!profile?.avatar_url && <aside className="panel profile-photo-recommendation"><strong>{["HEAD_ADMIN","ADMIN"].includes(String(profile?.role || "").toUpperCase()) || profile?.account_badge === "BUSINESS" ? "Profilbild erforderlich" : "Profilbild empfohlen"}</strong><p>{["HEAD_ADMIN","ADMIN"].includes(String(profile?.role || "").toUpperCase()) || profile?.account_badge === "BUSINESS" ? "Für Admins und Unternehmenskonten ist ein Profilbild verpflichtend. Unternehmen dürfen ein Firmenlogo verwenden." : "Ein persönliches Profilbild wird empfohlen, damit die Community vertrauenswürdiger und persönlicher wirkt."}</p><button type="button" className="secondary-button" onClick={() => document.getElementById("profile-avatar-file")?.click()}>Profilbild auswählen</button></aside>}
   <fieldset className="profile-editor-section">
@@ -2823,7 +2884,7 @@ function RegionalAdminManager({ members = [], regions = [], assignments = [], on
   </section>;
 }
 
-function AdminPanel({ members, memberEmails, adminLog, activationDashboard, onRefreshActivation, forumPosts, forumReplies, communityEvents, eventRsvps, memberPhotos, photoComments, profile, user, permissions, canViewPersonalData, onOpen, updateMemberRole, toggleSuspension, setBusinessAccount, editingMember, setEditingMember, saveMemberData, adminTarget, loadPermissions, permissionDraft, setPermissionDraft, savePermissions, savingPermissions, openAccountReview, regions = [], regionalAssignments = [], setRegionalAdmin }) {
+function AdminPanel({ members, memberEmails, adminLog, activationDashboard, onRefreshActivation, forumPosts, forumReplies, communityEvents, eventRsvps, memberPhotos, photoComments, profile, user, permissions, canViewPersonalData, onOpen, updateMemberRole, toggleSuspension, setBusinessAccount, editingMember, setEditingMember, saveMemberData, adminTarget, loadPermissions, permissionDraft, setPermissionDraft, savePermissions, savingPermissions, openAccountReview, regions = [], regionalAssignments = [], setRegionalAdmin, onRegionsChanged, showNotice }) {
   const admins = members.filter((m) => isAdmin(m.role));
   const canEditMemberIdentity = Boolean(profile?.is_primary_head_admin || permissions?.edit_member_identity);
   const canChangeMemberStatus = member => Boolean(profile?.is_primary_head_admin || permissions?.[member.account_status === "SUSPENDED" ? "restore_accounts" : "suspend_accounts"]);
@@ -2833,6 +2894,7 @@ function AdminPanel({ members, memberEmails, adminLog, activationDashboard, onRe
 
   return <section className="admin-page">{profile?.is_primary_head_admin && <OperatorErasePanel profile={profile} members={members}/>}<div className="page-heading"><div><span className="eyebrow">VERWALTUNG</span><h1>Admin-Zentrale</h1><p>Nur der Betreiber ernennt Admins. Jede Verwaltungsberechtigung wird einzeln vergeben.</p></div>{(profile?.is_primary_head_admin || permissions?.manage_verifications) && <button type="button" className="primary-button admin-review-button" onClick={openAccountReview}>✓ Verifizierungen prüfen</button>}</div>
     <div className="admin-dashboard-shortcuts-host" />
+    {profile?.is_primary_head_admin && <OperatorMemberHomeRegionManager members={members} regions={regions} onChanged={onRegionsChanged} showNotice={showNotice}/>}
     {profile?.is_primary_head_admin && <RegionalAdminManager members={members} regions={regions} assignments={regionalAssignments} onChange={setRegionalAdmin}/>}
     {profile?.is_primary_head_admin && <ActivationDashboard data={activationDashboard} onRefresh={onRefreshActivation} forumPosts={forumPosts} forumReplies={forumReplies} events={communityEvents} eventRsvps={eventRsvps} photos={memberPhotos} photoComments={photoComments}/>}
     <div id="ec-head-municipality-manager-host" className="ec-head-municipality-manager-host" />
