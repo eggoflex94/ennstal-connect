@@ -862,8 +862,15 @@ test("only the operator assigns admins and their explicit permissions", async()=
 
   assert.doesNotMatch(app,/updateMemberRole\(m, m\.role === "HEAD_ADMIN" \? "MEMBER" : "HEAD_ADMIN"\)/);
   assert.match(app,/profile\?\.is_primary_head_admin/);
-  assert.match(app,/p_manage_community_photographers/);
-  assert.match(app,/p_view_personal_data/);
+  const unified=await source("supabase/migrations/20261220164916_operator_unified_admin_permission_editor.sql");
+  assert.match(app,/ec_save_complete_admin_permissions/);
+  assert.match(app,/manage_community_photographers/);
+  assert.match(app,/view_personal_data/);
+  assert.match(unified,/p_manage_community_photographers =>/);
+  assert.match(unified,/p_view_personal_data =>/);
+  assert.match(unified,/ec_is_head_admin_user\(auth\.uid\(\)\)/);
+  assert.match(unified,/p_manage_roles => false/);
+  assert.match(unified,/p_manage_admins => false/);
   assert.match(app,/if \(normalizedRole === "ADMIN"\) await loadPermissions\(m\.id\)/);
 
   assert.match(selfControls,/permissions\?\.manage_points/);
