@@ -25,3 +25,5 @@ test('showcase hides private transfers and allows only the recipient to hide gif
  assert.ok(sql.includes("from public,anon,authenticated"));
  assert.ok(sql.includes("private.ec_gift_blocked(a,p_recipient_id)"));
 });
+
+test('operator credit exception is private and limited to the exact gift balance',async()=>{const sql=await read('supabase/migrations/20261220002328_allow_verified_gift_credit_to_operator.sql');assert.ok(sql.includes("c.actor_id=auth.uid() and c.recipient_id=old.id and c.new_balance=new.purchase_points"));assert.ok(sql.includes("to_jsonb(new)-array['purchase_points','updated_at']"));assert.ok(sql.includes("revoke all on private.ec_gift_credit_context from public,anon,authenticated"));assert.ok(sql.includes("delete from private.ec_gift_credit_context where tx=txid_current()"));});
