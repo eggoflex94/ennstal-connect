@@ -61,7 +61,7 @@ const formatAdminLogDetails = (details = {}) => {
 };
 const PERMISSIONS = [
   ["manage_members", "Mitglieder verwalten"],
-  ["manage_points", "Punkte verwalten"],
+  ["manage_points", "Erweiterte Punkteverwaltung (Sammelrecht)"],
   ["manage_messages", "Nachrichten verwalten"],
   ["manage_media", "Medien verwalten"],
   ["manage_roles", "Rollen verwalten"],
@@ -76,6 +76,10 @@ const PERMISSIONS = [
   ["manage_reports", "Meldungen verwalten"],
   ["manage_community_photographers", "Community-Fotografen verwalten"],
   ["view_personal_data", "Persönliche Daten einsehen"],
+  ["award_points","Community-Pluspunkte vergeben"],
+  ["deduct_points","Community-Punkte abziehen"],
+  ["manage_verifications","Profil-Verifizierungen verwalten"],
+  ["free_marketplace","Marktplatzartikel kostenlos erwerben"],
   ["forum_moderator","Forum-Moderation"],
   ["account_review","Neue Accounts freigeben"]
 ];
@@ -372,6 +376,10 @@ export default function App() {
         if (profile?.is_primary_head_admin && profile?.account_status === "ACTIVE") setPage(requested);
         return;
       }
+      if (requested === "admin-account-review") {
+        if (hasAdminPermission("manage_verifications")) void openAccountReview();
+        return;
+      }
       if (requested === "account-approvals") {
         if (canReviewAccounts) setPage(requested);
         return;
@@ -387,7 +395,7 @@ export default function App() {
     };
     window.addEventListener("ec:navigate", handleNavigation);
     return () => window.removeEventListener("ec:navigate", handleNavigation);
-  }, [profile?.role, profile?.account_status, canReviewAccounts]);
+  }, [profile?.role, profile?.account_status, canReviewAccounts, myAdminPermissions]);
 
   useEffect(() => {
     const markOffline = () => setNetworkIssue(true);
@@ -478,7 +486,7 @@ export default function App() {
   const regionalMembers = activeRegionId ? visibleMembers.filter((member) => member.home_region_id === activeRegionId || String(member.role || "").toUpperCase() === "HEAD_ADMIN" || member.is_primary_head_admin) : visibleMembers;
   const isRegionalAdminHere = regionalAssignments.some((assignment) => assignment.user_id === profile?.id && assignment.region_id === activeRegionId && assignment.active);
   const hasAdminPermission = (key) => Boolean(profile?.is_primary_head_admin || (profile?.role === "ADMIN" && myAdminPermissions?.[key]));
-  const hasAnyAdminPermission = Boolean(profile?.is_primary_head_admin || (profile?.role === "ADMIN" && (profile?.forum_moderator || PERMISSIONS.some(([key]) => myAdminPermissions?.[key]))));
+  const hasAnyAdminPermission = Boolean(profile?.is_primary_head_admin || (profile?.role === "ADMIN" && (profile?.forum_moderator || PERMISSIONS.some(([key]) => key !== "free_marketplace" && myAdminPermissions?.[key]))));
   const canManageActiveRegion = profile?.is_primary_head_admin || isRegionalAdminHere || hasAdminPermission("manage_news") || hasAdminPermission("manage_groups") || hasAdminPermission("manage_events");
   const canPhotographActiveRegion = Boolean(
     profile?.is_community_photographer &&
@@ -634,7 +642,7 @@ export default function App() {
 
 
   async function openAccountReview() {
-    if (!isAdmin(profile?.role)) return;
+    if (!hasAdminPermission("manage_verifications")) return;
     try {
       // Manual account approval no longer exists. Loading it here made the
       // complete verification view fail when an older database still had the
@@ -1088,7 +1096,7 @@ export default function App() {
     if (error) return showNotice(error.message);
     const { data: changed, error: verifyError } = await supabase.from("profiles").select("id,role").eq("id", m.id).maybeSingle();
     if (verifyError || !changed || changed.role !== normalizedRole) return showNotice("Die Rollenänderung konnte nicht bestätigt werden.");
-    showNotice(normalizedRole === "ADMIN" ? `${getName(m)} ist jetzt Admin. Vergib jetzt die Rechte einzeln.` : `${getName(m)} ist jetzt ${roleLabel(normalizedRole)}.`);
+    showNotice(normalizedRole === "ADMIN" ? `${getName(m)} ist jetzt Admin mit Standardrechten. Zusätzliche Rechte kannst du einzeln vergeben.` : `${getName(m)} ist jetzt ${roleLabel(normalizedRole)}.`);
     await loadAll();
     if (normalizedRole === "ADMIN") await loadPermissions(m.id);
   }
@@ -1831,7 +1839,7 @@ export default function App() {
     setCommunityRequests(current => current.filter(row => row.id !== request.id)); showNotice("Beitrag gelöscht.");
   }
   async function closeCommunityRequest(request) { if (request.author_id !== user?.id || !confirm("Diesen Aufruf als erledigt schließen?")) return; const { error } = await supabase.from("community_requests").update({ status: "CLOSED" }).eq("id", request.id).eq("author_id", user.id); if (error) return showSaveError("Der Community-Aufruf", error); await loadAll(); }
-  async function reviewProfileVerification(item, approved) { if (!isHeadAdmin(profile?.role)) return showNotice("Nur der Head Admin darf Verifizierungsanfragen abschließen."); if (approved && !confirm(`Die Echtheit von ${item.nickname || getName(item)} wurde geprüft und wird bestätigt?`)) return; const { error } = await supabase.rpc("admin_review_profile_verification", { p_user_id: item.user_id || item.id, p_approved: approved }); if (error) return showNotice(/function|schema cache|does not exist|relation/i.test(error.message || "") ? "Die Verifizierungsfunktion ist in der Datenbank noch nicht aktiv. Bitte führe registration_and_forum_repair.sql einmal im Supabase SQL Editor aus." : error.message); showNotice(approved ? "Profil wurde verifiziert." : "Verifizierungsanfrage wurde abgelehnt."); await openAccountReview(); await loadAll(); }
+  async function reviewProfileVerification(item, approved) { if (!hasAdminPermission("manage_verifications")) return showNotice("Keine Berechtigung für Profil-Verifizierungen."); if (approved && !confirm(`Die Echtheit von ${item.nickname || getName(item)} wurde geprüft und wird bestätigt?`)) return; const { error } = await supabase.rpc("admin_review_profile_verification", { p_user_id: item.user_id || item.id, p_approved: approved }); if (error) return showNotice(/function|schema cache|does not exist|relation/i.test(error.message || "") ? "Die Verifizierungsfunktion ist in der Datenbank noch nicht aktiv. Bitte führe registration_and_forum_repair.sql einmal im Supabase SQL Editor aus." : error.message); showNotice(approved ? "Profil wurde verifiziert." : "Verifizierungsanfrage wurde abgelehnt."); await openAccountReview(); await loadAll(); }
   async function setProfileVerification(member, verified) { return reviewProfileVerification({ user_id: member.id, nickname: getName(member) }, verified); }
   async function setMemberFeatureLock(member, feature, locked) { if (!isHeadAdmin(profile?.role)) return showNotice("Nur der Head Admin darf Funktionen sperren."); const label = feature === "FORUM_POSTING" ? "Forum schreiben" : feature === "MESSAGING" ? "Nachrichten" : "Freundschaftsanfragen"; const reason = locked ? prompt(`Grund für die Sperre „${label}" bei ${getName(member)}:`, "Verstoß gegen die Community-Regeln") : prompt(`Grund für die Freigabe „${label}" bei ${getName(member)}:`, "Funktion wieder freigegeben"); if (reason === null || reason.trim().length < 3) return showNotice("Bitte einen Grund angeben."); const { error } = await supabase.rpc("admin_set_feature_lock", { p_target_user: member.id, p_feature_key: feature, p_is_locked: locked, p_reason: reason.trim() }); if (error) return showNotice(error.message); showNotice(`${label} wurde ${locked ? "gesperrt" : "freigegeben"}; die automatische Nachricht wurde versendet.`); await loadAll(); }
 
@@ -1967,7 +1975,7 @@ export default function App() {
         {page === "admin-log" && profile?.is_primary_head_admin && profile?.account_status === "ACTIVE" && <section className="admin-log-page head-admin-tools-page ec-audit-page"><AdminLogPage adminLog={adminLog} members={adminMembers.length ? adminMembers : members} onRefresh={loadAll}/></section>}
         {page === "admin" && hasAnyAdminPermission && <AdminPanel members={adminMembers.length ? adminMembers : members} memberEmails={memberEmails} adminLog={adminLog} activationDashboard={activationDashboard} onRefreshActivation={loadActivationDashboard} forumPosts={forumPosts} forumReplies={forumReplies} communityEvents={communityEvents} eventRsvps={eventRsvps} memberPhotos={memberPhotos} photoComments={photoComments} profile={profile} user={user} permissions={myAdminPermissions} canViewPersonalData={canViewPersonalData} onOpen={openMember} updateMemberRole={updateMemberRole} toggleSuspension={toggleSuspension} setBusinessAccount={setBusinessAccount} editingMember={editingMember} setEditingMember={setEditingMember} saveMemberData={saveMemberData} adminTarget={adminTarget} loadPermissions={loadPermissions} permissionDraft={permissionDraft} setPermissionDraft={setPermissionDraft} savePermissions={savePermissions} savingPermissions={savingPermissions} openAccountReview={openAccountReview}/>}
         {page === "account-approvals" && canReviewAccounts && <AccountApprovals isHeadAdmin={profile?.role === "HEAD_ADMIN"} canConfigureMail={profile?.is_primary_head_admin === true} onBack={() => window.dispatchEvent(new CustomEvent("ec:open-admin-central"))}/>}
-        {page === "admin-account-review" && (profile?.is_primary_head_admin || hasAdminPermission("manage_members")) && <AccountReview queue={accountReviewQueue} members={members} canReview={Boolean(profile?.is_primary_head_admin || hasAdminPermission("manage_members"))} onBack={() => setPage("admin")} onOpen={openMember} onReview={reviewProfileVerification}/>}
+        {page === "admin-account-review" && hasAdminPermission("manage_verifications") && <AccountReview queue={accountReviewQueue} members={members} canReview={hasAdminPermission("manage_verifications")} onBack={() => setPage("admin")} onOpen={openMember} onReview={reviewProfileVerification}/>}
         {page === "impressum" && <LegalPage type="impressum"/>}
         {page === "privacy" && <LegalPage type="privacy"/>}
         {page === "rules" && <CommunityRules/>}
@@ -2717,7 +2725,7 @@ function AdminPanel({ members, memberEmails, adminLog, activationDashboard, onRe
   const canManageRoles = Boolean(profile?.is_primary_head_admin);
 
 
-  return <section className="admin-page">{profile?.is_primary_head_admin && <OperatorErasePanel profile={profile} members={members}/>}<div className="page-heading"><div><span className="eyebrow">VERWALTUNG</span><h1>Admin-Zentrale</h1><p>Nur der Betreiber ernennt Admins. Jede Verwaltungsberechtigung wird einzeln vergeben.</p></div><button type="button" className="primary-button admin-review-button" onClick={openAccountReview}>✓ Verifizierungen prüfen</button></div>
+  return <section className="admin-page">{profile?.is_primary_head_admin && <OperatorErasePanel profile={profile} members={members}/>}<div className="page-heading"><div><span className="eyebrow">VERWALTUNG</span><h1>Admin-Zentrale</h1><p>Nur der Betreiber ernennt Admins. Jede Verwaltungsberechtigung wird einzeln vergeben.</p></div>{(profile?.is_primary_head_admin || permissions?.manage_verifications) && <button type="button" className="primary-button admin-review-button" onClick={openAccountReview}>✓ Verifizierungen prüfen</button>}</div>
     <div className="admin-dashboard-shortcuts-host" />
     {profile?.is_primary_head_admin && <ActivationDashboard data={activationDashboard} onRefresh={onRefreshActivation} forumPosts={forumPosts} forumReplies={forumReplies} events={communityEvents} eventRsvps={eventRsvps} photos={memberPhotos} photoComments={photoComments}/>}
     <div id="ec-head-municipality-manager-host" className="ec-head-municipality-manager-host" />

@@ -53,6 +53,7 @@ function rightsFor({ profile, permissions, regionalAdmin, regionalPermissions, a
     news: head || (global && !!p.manage_news),
     community: head || (global && !!p.manage_events),
     reports: head || (global && !!p.manage_reports),
+    verifications: head || (global && !!p.manage_verifications),
     fullAdmin: head,
   };
 }
@@ -191,6 +192,7 @@ async function openHub() {
     r.groups && tile('Gruppen', 'Gruppenverwaltung nach deinen Rechten', 'groups', hubIcons.groups, 'teal'),
     r.news && tile('Neuigkeiten', 'Regionale Beiträge verwalten', 'news', hubIcons.news, 'orange'),
     r.community && tile('Community', 'Termine und Community-Bereiche', 'community', hubIcons.community, 'green'),
+    r.verifications && tile('Profil-Verifizierungen', 'Profilprüfungen bearbeiten', 'admin-account-review', hubIcons.approvals, 'green'),
     r.fullAdmin && tile('Verwaltung', 'Erweiterte globale Admin-Verwaltung', 'admin', hubIcons.manage, 'red'),
     r.accountApprovals && tile('Accounts freigeben', 'Accounts prüfen, Auflagen senden und Brevo-Mailversand einrichten', 'account-approvals', hubIcons.approvals, 'green'),
     r.head && tile('Team-Aktivitäten', 'Alle privilegierten Aktionen kontrollieren', 'admin-log', hubIcons.activity, 'gold'),
