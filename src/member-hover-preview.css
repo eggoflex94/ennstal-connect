@@ -19,3 +19,11 @@ button:not(:disabled) [data-member-preview-id],
 .ec-right-dock .ec-online-nickname{
   pointer-events:auto!important;
 }
+
+/* A read-only hover card must never intercept the link beneath it, including
+   member-card children styled as interactive elsewhere in the directory. */
+html body .ec-member-hover-preview,
+html body .ec-member-hover-preview *,
+html body .ec-member-hover-preview *::before,
+html body .ec-member-hover-preview *::after { pointer-events: none !important; }
+.ec-right-dock a.ec-profile-visitor-link { text-decoration:none; color:inherit; cursor:pointer; touch-action:manipulation; }

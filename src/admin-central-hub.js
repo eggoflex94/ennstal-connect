@@ -48,7 +48,7 @@ function rightsFor({ profile, permissions, regionalAdmin, regionalPermissions, a
     global,
     regional,
     forum: head || (global && !!profile.forum_moderator),
-    members: head || (global && !!p.manage_members),
+    members: head || (global && ["warn_members","suspend_accounts","restore_accounts","edit_member_identity","request_verification","request_profile_photo","lock_forum","lock_messages","lock_friend_requests","view_point_history"].some(key => p[key] === true)),
     groups: head || (global && !!p.manage_groups),
     news: head || (global && !!p.manage_news),
     community: head || (global && !!p.manage_events),
@@ -94,7 +94,7 @@ async function loadAccess() {
     access.rights = rightsFor(access);
 
     const permissionValues = Object.entries(access.permissions || {})
-      .filter(([key]) => key.startsWith('manage_') || key === 'view_profile_visits' || key === 'view_personal_data')
+      .filter(([key]) => key.startsWith('manage_') || key.startsWith('view_') || ["warn_members","suspend_accounts","restore_accounts","edit_member_identity","request_verification","request_profile_photo","lock_forum","lock_messages","lock_friend_requests","view_point_history","award_points","deduct_points"].includes(key))
       .some(([, value]) => value === true);
     const locallyAuthorized = access.rights.accountApprovals
       || access.rights.head

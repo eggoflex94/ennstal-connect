@@ -5,7 +5,17 @@ import { pointScoreBreakdownMarkup, pointCategoryLabel } from './point-score-bre
 import { activityTimestamp } from './community-calendar.js';
 
 const PERMISSIONS = [
-  ['manage_members','Mitglieder verwalten'],['manage_points','Erweiterte Punkteverwaltung (Sammelrecht)'],['manage_messages','Nachrichten verwalten'],['manage_media','Medien verwalten'],['view_profile_visits','Profilbesuche sehen'],['manage_news','Neuigkeiten verwalten'],['manage_groups','Gruppen verwalten'],['manage_events','Veranstaltungen verwalten'],['manage_marketplace','Marktplatz verwalten'],['manage_friend_requests','Freundschaftsanfragen verwalten'],['manage_homepage','Startseite verwalten'],['manage_reports','Meldungen verwalten'],['manage_community_photographers','Community-Fotografen verwalten'],['view_personal_data','Persönliche Daten einsehen'],["award_points","Community-Pluspunkte vergeben"],["deduct_points","Community-Punkte abziehen"],["manage_verifications","Profil-Verifizierungen verwalten"],["free_marketplace","Marktplatzartikel kostenlos erwerben"],["forum_moderator","Forum-Moderation"],["account_review","Neue Accounts freigeben"]
+  ["warn_members","Mitglieder verwarnen"],
+  ["suspend_accounts","Konten sperren"],
+  ["restore_accounts","Gesperrte Konten freischalten"],
+  ["edit_member_identity","Mitgliedsdaten ändern"],
+  ["request_verification","Verifizierung mit Frist anfordern"],
+  ["request_profile_photo","Profilfoto anfordern"],
+  ["lock_forum","Forum-Funktion sperren / freigeben"],
+  ["lock_messages","Nachrichtenfunktion sperren / freigeben"],
+  ["lock_friend_requests","Freundschaftsanfragen sperren / freigeben"],
+  ["view_point_history","Community-Punkteverlauf einsehen"],
+  ['manage_members','Ältere Mitglieder-Verwaltung (Kompatibilität)'],['manage_points','Erweiterte Punkteverwaltung (Sammelrecht)'],['manage_messages','Nachrichten verwalten'],['manage_media','Medien verwalten'],['view_profile_visits','Profilbesuche sehen'],['manage_news','Neuigkeiten verwalten'],['manage_groups','Gruppen verwalten'],['manage_events','Veranstaltungen verwalten'],['manage_marketplace','Marktplatz verwalten'],['manage_friend_requests','Freundschaftsanfragen verwalten'],['manage_homepage','Startseite verwalten'],['manage_reports','Meldungen verwalten'],['manage_community_photographers','Community-Fotografen verwalten'],['view_personal_data','Persönliche Daten einsehen'],["award_points","Community-Pluspunkte vergeben"],["deduct_points","Community-Punkte abziehen"],["manage_verifications","Profil-Verifizierungen verwalten"],["free_marketplace","Marktplatzartikel kostenlos erwerben"],["forum_moderator","Forum-Moderation"],["account_review","Neue Accounts freigeben"]
 ];
 const REGIONAL_LABELS={FORUM:'Forum',GROUPS:'Gruppen',EVENTS:'Events',NEWS:'Neuigkeiten',HOMEPAGE:'Startseite',MEMBERS:'Mitglieder',BUSINESSES:'Unternehmen',ANNOUNCEMENTS:'Ankündigungen'};
 let busy=false;
@@ -55,17 +65,18 @@ async function loadContext(targetId){
 
 const canGlobal=(ctx,key)=>ctx.isHead||(ctx.isGlobalAdmin&&bool(ctx.permissions?.[key]));
 const canRegional=(ctx,key)=>ctx.isHead||ctx.targetRegionalPermissions.has(key);
-const canWarn=ctx=>ctx.hasBasicAdmin||canGlobal(ctx,'manage_members')||canRegional(ctx,'MEMBERS')||bool(ctx.viewer.forum_moderator);
-const canSuspend=ctx=>ctx.hasBasicAdmin||canGlobal(ctx,'manage_members')||canRegional(ctx,'MEMBERS');
-const canForumLock=ctx=>ctx.hasBasicAdmin||canGlobal(ctx,'manage_members')||canRegional(ctx,'MEMBERS')||canRegional(ctx,'FORUM')||bool(ctx.viewer.forum_moderator);
-const canMessageLock=ctx=>ctx.hasBasicAdmin||canGlobal(ctx,'manage_members')||canGlobal(ctx,'manage_messages')||canRegional(ctx,'MEMBERS');
-const canFriendLock=ctx=>ctx.hasBasicAdmin||canGlobal(ctx,'manage_members')||canGlobal(ctx,'manage_friend_requests')||canRegional(ctx,'MEMBERS');
-const canVerificationRequest=ctx=>ctx.hasBasicAdmin||canGlobal(ctx,'manage_members')||canRegional(ctx,'MEMBERS');
+const canWarn=ctx=>canGlobal(ctx,'warn_members');
+const canSuspend=ctx=>canGlobal(ctx,ctx.target.account_status==='SUSPENDED'?'restore_accounts':'suspend_accounts');
+const canForumLock=ctx=>canGlobal(ctx,'lock_forum');
+const canMessageLock=ctx=>canGlobal(ctx,'lock_messages');
+const canFriendLock=ctx=>canGlobal(ctx,'lock_friend_requests');
+const canVerificationRequest=ctx=>canGlobal(ctx,'request_verification');
 const canPoints=ctx=>!(bool(ctx.target?.is_primary_head_admin)&&ctx.viewer?.id!==ctx.target?.id)&&(ctx.hasBasicAdmin||canGlobal(ctx,'manage_points')||canGlobal(ctx,'award_points')||canGlobal(ctx,'deduct_points'));
 const canVerify=ctx=>ctx.isHead||(!['HEAD_ADMIN','ADMIN'].includes(role(ctx.target.role))&&canGlobal(ctx,'manage_verifications'));
 const canReports=ctx=>ctx.hasBasicAdmin||canGlobal(ctx,'manage_reports')||canRegional(ctx,'MEMBERS');
 const canManagePhotographers=ctx=>ctx.isHead||(ctx.isGlobalAdmin&&bool(ctx.permissions?.manage_community_photographers));
-const canEditIdentity=ctx=>canGlobal(ctx,'manage_members');
+const canEditIdentity=ctx=>canGlobal(ctx,'edit_member_identity');
+const canPointHistory=ctx=>!(bool(ctx.target?.is_primary_head_admin)&&ctx.viewer?.id!==ctx.target?.id)&&canGlobal(ctx,'view_point_history');
 const targetName=t=>t.nickname||[t.first_name,t.last_name].filter(Boolean).join(' ')||'Mitglied';
 const toolButton=(label,action,cls='')=>`<button type="button" class="ec-profile-admin-action ${cls}" data-admin-action="${esc(action)}">${esc(label)}</button>`;
 const section=(icon,title,subtitle,body,cls='')=>`<section class="ec-profile-admin-section ${cls}"><header class="ec-profile-admin-section-head"><span class="ec-profile-admin-section-icon">${icon}</span><div><h3>${esc(title)}</h3>${subtitle?`<p>${esc(subtitle)}</p>`:''}</div></header>${body}</section>`;
@@ -98,6 +109,7 @@ function buildModal(ctx){
   if(canSuspend(ctx))moderation.push(toolButton(isSuspended?'Konto freischalten':'Profil/Konto sperren','suspend',isSuspended?'success':'danger'));
   if(canReports(ctx))moderation.push(toolButton('Meldungen bearbeiten','reports'));
   if(canVerificationRequest(ctx)&&!t.is_verified)moderation.push(toolButton('Verifizierung mit Frist anfordern','verification-request'));
+  if(canGlobal(ctx,'request_profile_photo')&&!t.avatar_url)moderation.push(toolButton('Profilfoto anfordern','photo-request'));
   if(moderation.length)blocks.push(section('⚠','Moderation',ctx.hasBasicAdmin?'Admin-Grundfunktionen für dieses Profil':'Freigegebene Moderationsrechte',`<div class="ec-profile-admin-grid">${moderation.join('')}</div>`));
 
   const locks=[];
@@ -107,7 +119,7 @@ function buildModal(ctx){
   if(locks.length)blocks.push(section('⛔','Funktionssperren','Bei Sperren durch andere Admins wird der Hauptadmin automatisch informiert',`<div class="ec-profile-admin-grid">${locks.join('')}</div>`));
 
   if(!ctx.isHead&&canVerify(ctx))blocks.push(section('✓','Verifizierungen','Freigegebene Profilprüfung',`<div class="ec-profile-admin-grid">${toolButton(t.is_verified?'Verifizierung entfernen':'Profil verifizieren','verify')}</div>`));
-  if(canPoints(ctx))blocks.push(section('★','Punkte',ctx.hasBasicAdmin?'Admin-Grundfunktion':'Zusätzlich freigegebenes Punkterecht',`<div class="ec-profile-admin-summary"><span>Community-Punkte</span><strong>${Number(t.community_points||0).toLocaleString('de-AT')}</strong><span>Kaufpunkte</span><strong>${Number(t.purchase_points||0).toLocaleString('de-AT')}</strong></div><div class="ec-profile-admin-grid">${toolButton('Plus- oder Minuspunkte vergeben','points')}${(ctx.isHead||canGlobal(ctx,'manage_points'))?toolButton('Punkteverlauf anzeigen','point-history'):''}</div>`));
+  if(canPoints(ctx)||canPointHistory(ctx))blocks.push(section('★','Punkte',ctx.hasBasicAdmin?'Admin-Grundfunktion':'Zusätzlich freigegebenes Punkterecht',`<div class="ec-profile-admin-summary"><span>Community-Punkte</span><strong>${Number(t.community_points||0).toLocaleString('de-AT')}</strong><span>Kaufpunkte</span><strong>${Number(t.purchase_points||0).toLocaleString('de-AT')}</strong></div><div class="ec-profile-admin-grid">${canPoints(ctx)?toolButton('Plus- oder Minuspunkte vergeben','points'):''}${canPointHistory(ctx)?toolButton('Punkteverlauf anzeigen','point-history'):''}</div>`));
 
   if(ctx.isHead){
     const media=[String(t.avatar_url||'').startsWith('http')&&toolButton('Profilbild entfernen','media:avatar_url','danger'),String(t.profile_background||'').startsWith('http')&&toolButton('Hintergrundfoto entfernen','media:profile_background','danger'),String(t.bio_image_url||'').startsWith('http')&&toolButton('Über-mich-Bild entfernen','media:bio_image_url','danger')].filter(Boolean).join('');
@@ -271,17 +283,17 @@ async function handleAction(ctx,action,modal){
   if(action==='warn-name'&&canWarn(ctx)){
     const warning='Offizielle Verwarnung – Vor- und Nachname: Uns liegen Hinweise vor, dass dein angegebener Vor- oder Nachname möglicherweise nicht korrekt ist. Bei Ennstal Connect MÜSSEN Vor- und Nachnamen vollständig und wahrheitsgemäß angegeben werden. Bitte korrigiere deine Angaben zeitnah in deinem Profil und übermittle deinen richtigen Vor- und Nachnamen. Sollten die Angaben trotz dieser Aufforderung weiterhin nicht korrekt sein, kann nach einer erneuten Prüfung eine Sperre deines Accounts erfolgen. Bei einem Missverständnis kontaktiere bitte die Administration.';
     if(!window.confirm(`Namensverwarnung an ${targetName(ctx.target)} senden?`))return;
-    const moderator=bool(ctx.viewer.forum_moderator)&&!ctx.hasBasicAdmin&&!canGlobal(ctx,'manage_reports')&&!canGlobal(ctx,'manage_members')&&!canRegional(ctx,'MEMBERS');
-    const {error}=moderator?await supabase.rpc('forum_moderator_warn_user',{p_target_user:ctx.target.id,p_warning:warning}):await supabase.rpc('admin_warn_user',{target_user:ctx.target.id,warning_text:warning});
+    const {error}=await supabase.rpc('admin_warn_user',{target_user:ctx.target.id,warning_text:warning});
     return notify(error?error.message:'Namensverwarnung wurde gesendet.');
   }
-  if(action==='warn'&&canWarn(ctx)){const text=window.prompt(`Verwarnung für ${targetName(ctx.target)}:`,'Bitte beachte die Community-Regeln.');if(text===null||text.trim().length<10)return notify('Bitte einen Verwarnungstext mit mindestens 10 Zeichen eingeben.');if(bool(ctx.viewer.forum_moderator)&&!ctx.hasBasicAdmin&&!canGlobal(ctx,'manage_reports')&&!canGlobal(ctx,'manage_members')&&!canRegional(ctx,'MEMBERS')){const {error}=await supabase.rpc('forum_moderator_warn_user',{p_target_user:ctx.target.id,p_warning:text.trim()});return notify(error?error.message:'Verwarnung wurde gesendet.');}const {error}=await supabase.rpc('admin_warn_user',{target_user:ctx.target.id,warning_text:text.trim()});return notify(error?error.message:'Verwarnung wurde gesendet.');}
+  if(action==='warn'&&canWarn(ctx)){const text=window.prompt(`Verwarnung für ${targetName(ctx.target)}:`,'Bitte beachte die Community-Regeln.');if(text===null||text.trim().length<10)return notify('Bitte einen Verwarnungstext mit mindestens 10 Zeichen eingeben.');const {error}=await supabase.rpc('admin_warn_user',{target_user:ctx.target.id,warning_text:text.trim()});return notify(error?error.message:'Verwarnung wurde gesendet.');}
   if(action==='suspend'&&canSuspend(ctx)){const next=ctx.target.account_status==='SUSPENDED'?'ACTIVE':'SUSPENDED';const ok=await withPreparedAction(next==='SUSPENDED'?'Profil/Konto sperren':'Profil/Konto freischalten',ctx.target.id,reason=>supabase.rpc('admin_set_account_status',{target_user:ctx.target.id,new_status:next,p_reason:reason}));if(ok){notify(next==='SUSPENDED'?'Profil wurde gesperrt.':'Profil wurde freigeschaltet. Belegte Sperrabzüge werden automatisch zurückgebucht.');openTools(ctx.target.id);}return;}
   if(action.startsWith('feature:')){const feature=action.split(':')[1],allowed=feature==='FORUM_POSTING'?canForumLock(ctx):feature==='MESSAGING'?canMessageLock(ctx):canFriendLock(ctx);if(!allowed)return;const ok=await toggleFeature(ctx.target.id,feature);if(ok){notify('Funktionsstatus wurde aktualisiert.');openTools(ctx.target.id);}return;}
   if(action==='reports'&&canReports(ctx))return showReports(ctx,modal);
+  if(action==='photo-request'&&canGlobal(ctx,'request_profile_photo')){if(!window.confirm('Offizielle Profilfoto-Empfehlung senden?'))return;const {error}=await supabase.rpc('admin_request_profile_photo',{p_target_user:ctx.target.id});return notify(error?error.message:'Profilfoto-Empfehlung wurde gesendet.');}
   if(action==='verification-request'&&canVerificationRequest(ctx)){const reason=window.prompt(`Warum soll ${targetName(ctx.target)} sein Profil verifizieren?`,'Bitte bestätige zur Sicherheit die Echtheit deines Profils.');if(reason===null||reason.trim().length<3)return;const days=Number(window.prompt('Frist in Tagen (1 bis 30):','7'));if(!Number.isInteger(days)||days<1||days>30)return notify('Bitte eine Frist zwischen 1 und 30 Tagen eingeben.');const {error}=await supabase.rpc('admin_require_profile_verification',{p_target_user:ctx.target.id,p_reason:reason.trim(),p_due_days:days});return notify(error?error.message:'Verifizierung wurde angefordert.');}
   if(action==='points'&&canPoints(ctx)){const amount=Number(window.prompt('Punkteänderung: positive Zahl für Pluspunkte, negative Zahl für Minuspunkte:',''));if(!Number.isInteger(amount)||amount===0)return notify('Bitte eine ganze Zahl ungleich 0 eingeben.');if(!ctx.isHead&&!canGlobal(ctx,'manage_points')&&!canGlobal(ctx,amount>0?'award_points':'deduct_points'))return notify('Dieses Punkterecht wurde nicht freigegeben.');const actionLabel=amount>0?'Pluspunkte vergeben':'Minuspunkte vergeben';let reason='';if(ctx.isHead){const entered=window.prompt(`Begründung für „${actionLabel}“ (optional):`,'');if(entered===null)return;reason=entered.trim();if(reason.length>500)return notify('Die Begründung darf maximal 500 Zeichen lang sein.');}else{reason=await askReason(actionLabel);if(!reason)return;}const prepared=await preparePrivilegedAction(actionLabel,ctx.target.id,reason);if(prepared?.error)return notify(prepared.error.message);const {error}=await supabase.rpc('award_member_points',{target_user:ctx.target.id,point_delta:amount,reason_text:reason,category_text:'ADMIN_ADJUSTMENT',notify_member:true});if(error)return notify(error.message);notify(reason?'Punkte wurden mit Begründung aktualisiert.':'Punkte wurden aktualisiert.');return openTools(ctx.target.id);}
-  if(action==='point-history'&&(ctx.isHead||canGlobal(ctx,'manage_points')))return showPointHistory(ctx,modal);
+  if(action==='point-history'&&canPointHistory(ctx))return showPointHistory(ctx,modal);
   if(action==='verify'&&canVerify(ctx)){const enabled=!bool(ctx.target.is_verified);const ok=await withPreparedAction(`Profilverifizierung ${enabled?'vergeben':'entfernen'}`,ctx.target.id,()=>supabase.rpc('admin_set_profile_verification',{p_user_id:ctx.target.id,p_verified:enabled}));if(ok){notify('Verifizierung wurde aktualisiert.');openTools(ctx.target.id);}return;}
   if(action==='direct-message-policy'&&ctx.isHead){
     const {data,error}=await supabase.rpc('head_admin_get_direct_message_policy',{p_target_user:ctx.target.id});
@@ -318,7 +330,7 @@ async function openPointHistoryDirect(targetId){
   try{
     document.querySelector('.ec-profile-admin-overlay')?.remove();
     const ctx=await loadContext(targetId);
-    if(!ctx||!canPoints(ctx))return notify('Für dieses Profil steht dir keine Punkteliste zur Verfügung.');
+    if(!ctx||!canPointHistory(ctx))return notify('Für dieses Profil steht dir keine Punkteliste zur Verfügung.');
     document.body.insertAdjacentHTML('beforeend',buildModal(ctx));
     const modal=document.querySelector('.ec-profile-admin-overlay');
     modal.querySelector('.ec-profile-admin-close').onclick=()=>modal.remove();

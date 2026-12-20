@@ -33,9 +33,17 @@ function setCount(selector, value) {
 
 function bindProfileRows(panel) {
   panel?.querySelectorAll('[data-profile-id]').forEach((button) => {
-    button.onclick = () => {
+    button.onclick = (event) => {
       const profileId = button.dataset.profileId;
-      if (profileId && profileId !== userId) window.dispatchEvent(new CustomEvent('ec:open-profile', { detail:{ profileId } }));
+      if (!profileId || profileId === userId || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if (typeof window.__ecOpenProfile === 'function' && window.__ecOpenProfile(profileId)) {
+        event.preventDefault();
+        document.body.classList.remove('ec-dock-open');
+        return;
+      }
+      const navigation = new CustomEvent('ec:open-profile', {cancelable:true,detail:{profileId,source:'profile-visitors'}});
+      if (!window.dispatchEvent(navigation)) {event.preventDefault();document.body.classList.remove('ec-dock-open');}
+      else if (button.tagName !== 'A') window.location.assign('/?profile='+encodeURIComponent(profileId));
     };
   });
 }
@@ -96,7 +104,9 @@ async function refreshData() {
         const nickname=person?.nickname || 'Mitglied';
         const star=roleStarDisplaySrc(profileStar(person || {id:row.visitor_id}));
         const markup=`<span class="ec-profile-visitor-copy"><strong>${star?`<img class="ec-inline-role-star" src="${esc(star)}" alt="" aria-hidden="true">`:''}<span class="ec-profile-visitor-name" data-member-preview-id="${esc(row.visitor_id)}"><span${nickColorAttr(person)}>${esc(nickname)}</span> <span class="ec-inline-points">[${esc(Number(person?.total_score??person?.points??0).toLocaleString('de-AT'))}]</span></span></strong><small>hat dein Profil besucht</small><time datetime="${esc(row.visited_at)}">${esc(fmt(row.visited_at))}</time></span>`;
-        if(!node){node=document.createElement('button');node.type='button';node.className='ec-dock-detail-row ec-profile-visitor-link';node.dataset.profileId=row.visitor_id;}
+        if(node && node.tagName!=='A'){node.remove();node=null;}
+        if(!node){node=document.createElement('a');node.className='ec-dock-detail-row ec-profile-visitor-link';node.dataset.profileId=row.visitor_id;}
+        node.href='/?profile='+encodeURIComponent(row.visitor_id);
         if(node.dataset.visitMarkup!==markup){node.dataset.visitMarkup=markup;node.innerHTML=markup;node.setAttribute('aria-label',`Profil von ${nickname} öffnen`);}
         const reference=visitsPanel.children[index];
         if(reference!==node)visitsPanel.insertBefore(node,reference||null);
