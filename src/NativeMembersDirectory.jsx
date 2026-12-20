@@ -64,6 +64,7 @@ export default function NativeMembersDirectory({ members = [], regions = [], act
   const [memberType, setMemberType] = useState("ALL");
   const [districtFilter, setDistrictFilter] = useState("ALL");
   const [newOnly, setNewOnly] = useState(false);
+  const [crossRegionSearch, setCrossRegionSearch] = useState(false);
   const [regionalAssignments, setRegionalAssignments] = useState([]);
   const [presenceUpdates, setPresenceUpdates] = useState({});
   const [page, setPage] = useState(1);
@@ -167,7 +168,7 @@ export default function NativeMembersDirectory({ members = [], regions = [], act
     };
     return (showSuspended && canViewSuspended ? suspendedMembers : liveMembers)
       .filter((member) => member && (showSuspended && canViewSuspended ? member.account_status === "SUSPENDED" : member.account_status !== "SUSPENDED") && !member.is_test_account)
-      .filter((member) => regionId === "ALL" || member.home_region_id === regionId)
+      .filter((member) => crossRegionSearch || regionId === "ALL" || member.home_region_id === regionId)
       .filter((member) => districtFilter === "ALL" || (member.district_code === districtFilter && publicDistrict(member)))
       .filter((member) => !onlineOnly || (!member.hide_online_status && presenceOnline(member)))
       .filter((member) => {
@@ -196,7 +197,7 @@ export default function NativeMembersDirectory({ members = [], regions = [], act
         if (aRank !== bRank) return aRank - bRank;
         return displayName(a).localeCompare(displayName(b), "de", { sensitivity: "base" });
       });
-  }, [liveMembers, suspendedMembers, showSuspended, canViewSuspended, regionId, districtFilter, onlineOnly, memberType, newOnly, query, regionById, regionalAdminByUser, activeRegion?.id]);
+  }, [liveMembers, suspendedMembers, showSuspended, canViewSuspended, regionId, districtFilter, onlineOnly, memberType, newOnly, query, crossRegionSearch, regionById, regionalAdminByUser, activeRegion?.id]);
 
   const pageCount = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
   const pagedVisible = useMemo(() => {
@@ -206,7 +207,7 @@ export default function NativeMembersDirectory({ members = [], regions = [], act
 
   useEffect(() => {
     setPage(1);
-  }, [query, regionId, districtFilter, onlineOnly, memberType, newOnly, showSuspended, activeRegion?.id]);
+  }, [query, regionId, districtFilter, onlineOnly, memberType, newOnly, crossRegionSearch, showSuspended, activeRegion?.id]);
 
   // Do not mutate React-owned member-directory children from effects.
   // Older cleanup code removed text/element nodes behind React's back, which
@@ -281,7 +282,11 @@ export default function NativeMembersDirectory({ members = [], regions = [], act
       <label><input type="checkbox" checked={newOnly} onChange={(event) => setNewOnly(event.target.checked)} /> Neu seit 30 Tagen</label>
       <div className="native-member-quick-filters">
         <span className="native-member-region-lock">Region: <strong>{activeRegion?.name || "Global"}</strong> · Wechsel nur über die Anmeldeseite</span>
-        {(query || districtFilter !== "ALL" || onlineOnly || memberType !== "ALL" || newOnly) && <button type="button" className="native-member-reset-filter" onClick={() => { setQuery(""); setRegionId(activeRegion?.id || "ALL"); setOnlineOnly(false); setMemberType("ALL"); setDistrictFilter("ALL"); setNewOnly(false); }}>Filter zurücksetzen</button>}
+        <button type="button" className={crossRegionSearch ? "active" : ""} aria-pressed={crossRegionSearch} onClick={() => setCrossRegionSearch(value => !value)}>
+          {crossRegionSearch ? "✓ Alle Regionen werden durchsucht" : "🔎 Alle Regionen durchsuchen"}
+        </button>
+        {crossRegionSearch && <small className="native-member-cross-region-note">Nur die Suche ist regionsübergreifend. Deine aktive Community, Rechte und Inhalte bleiben in {activeRegion?.name || "Global"}.</small>}
+        {(query || districtFilter !== "ALL" || onlineOnly || memberType !== "ALL" || newOnly || crossRegionSearch) && <button type="button" className="native-member-reset-filter" onClick={() => { setQuery(""); setRegionId(activeRegion?.id || "ALL"); setOnlineOnly(false); setMemberType("ALL"); setDistrictFilter("ALL"); setNewOnly(false); setCrossRegionSearch(false); }}>Filter zurücksetzen</button>}
       </div>
     </div>
 
