@@ -378,3 +378,7 @@ import "./alpine-standard.css";
 import "./sideboard-background-runtime.js";
 import "./groups-modern.css";
 
+
+import "./alpine-panorama.css";
+import "./mandatory-alerts.css";
+import "./mandatory-alerts.js";

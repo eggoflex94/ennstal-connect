@@ -39,7 +39,7 @@ export default function MobileQuickNav({ page, onNavigate, isAdmin, canReviewAcc
         </div>
       </section>}
       <nav className="ec-mobile-quicknav-bar" aria-label="Mobile Schnellnavigation">
-        {shortcuts.map(({ page: target, label, symbol }) => <button type="button" key={target} onClick={() => navigate(target)} aria-current={page === target ? "page" : undefined}><span className="ec-mobile-nav-icon" aria-hidden="true">{symbol}</span><span>{label}</span>{target === "messages" && unread > 0 && <span className="ec-mobile-count">{unread}</span>}</button>)}
+        {shortcuts.map(({ page: target, label, symbol }) => <button type="button" key={target} data-ec-alert-target={target === "messages" ? "messages" : undefined} onClick={() => navigate(target)} aria-current={page === target ? "page" : undefined}><span className="ec-mobile-nav-icon" aria-hidden="true">{symbol}</span><span>{label}</span>{target === "messages" && unread > 0 && <span className="ec-mobile-count">{unread}</span>}</button>)}
         <button type="button" aria-expanded={expanded} aria-controls="ec-mobile-complete-menu" onClick={() => setExpanded((value) => !value)}><span className="ec-mobile-nav-icon" aria-hidden="true">{expanded ? "✕" : "☰"}</span><span>Mehr</span></button>
       </nav>
     </div>

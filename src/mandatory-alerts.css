@@ -1,0 +1,49 @@
+/* One confirmation layer and a readable, orange alert in every color theme. */
+html body .ec-mandatory-alert {
+  position: fixed !important; inset: 0 !important; margin: auto !important;
+  width: min(440px, calc(100vw - 32px)) !important; max-height: calc(100dvh - 40px);
+  box-sizing: border-box; padding: 26px !important; overflow: auto;
+  border: 1px solid #d5e0d9 !important; border-radius: 22px !important;
+  background: #fff !important; color: #17352e !important;
+  box-shadow: 0 24px 80px #102e2855 !important; text-align: center;
+}
+html body .ec-mandatory-alert::backdrop { background: #112a25a8; backdrop-filter: blur(4px); }
+.ec-mandatory-alert-icon { display: grid; place-items: center; margin: 0 auto 15px; width: 54px; height: 54px; border-radius: 16px; background: linear-gradient(135deg,#ffdd8a,#ff8a26); color: #65310b; font-size: 30px; box-shadow: 0 6px 20px #e7762840; }
+html body .ec-mandatory-alert h2 { font-size: 24px !important; margin: 0 0 10px !important; color: #17352e !important; }
+html body .ec-mandatory-alert p { margin: 0 0 22px !important; color: #435c53 !important; line-height: 1.5; font-size: 15px !important; overflow-wrap: anywhere; }
+.ec-mandatory-alert-actions { display: grid; gap: 9px; }
+html body .ec-mandatory-alert-actions button { min-height: 46px; border: 1px solid #c8d8cf !important; border-radius: 10px !important; background: #f0f5f2 !important; color: #17352e !important; font-weight: 750 !important; cursor: pointer; }
+html body .ec-mandatory-alert-actions .ec-alert-ok { background: #154e3c !important; color: #fff !important; border-color: #154e3c !important; }
+html body .ec-mandatory-alert-actions button:focus-visible { outline: 3px solid #e88831 !important; outline-offset: 3px; }
+html body .ec-unread-message-float[hidden] { display: none !important; }
+html body .ec-unread-message-float:not([hidden]) {
+ position: fixed !important; z-index: 9800 !important; right: 12px !important;
+ bottom: max(14px, env(safe-area-inset-bottom)) !important;
+ border-radius: 100px !important; padding: 11px 15px !important;
+ max-width: calc(100vw - 24px); font-weight: 800 !important; font-size: 14px !important;
+}
+@media (max-width:900px) { html body .ec-unread-message-float:not([hidden]) { bottom: calc(75px + env(safe-area-inset-bottom)) !important; } }
+/* Pulsing glow, not opacity: the text and orange surface never disappear. */
+html[data-ec-theme] body .ec-right-dock.ec-compact-personal-dock > .ec-compact-menu-grid > [data-ec-page="messages"][data-ec-unread],
+html body :is(.modern-nav,.ec-mobile-quicknav-bar,.ec-top-nav) [data-ec-unread],
+html body .ec-unread-message-float:not([hidden]) {
+  background: linear-gradient(135deg,#ffdc75,#ff9b30) !important;
+  color: #462300 !important; border: 1px solid #ed7409 !important;
+  box-shadow: 0 0 0 2px #f4a44b99,0 0 12px #fb8e4259 !important;
+  animation: ec-unread-orange-glow 1.55s ease-in-out infinite !important;
+  opacity: 1 !important; visibility: visible;
+}
+html body [data-ec-unread] :is(.ec-compact-menu-label,.ec-compact-menu-icon,.ec-mobile-nav-icon,span,strong,b) { color: #462300 !important; }
+html body .ec-right-dock [data-ec-page="messages"][data-ec-unread]::after {
+  content: attr(data-ec-unread); display: inline-grid; place-items: center; min-width: 20px; height: 20px;
+  padding: 0 4px; background: #8d3c00; color: white; font-size: 10px; font-weight: 800; border-radius: 99px;
+}
+@keyframes ec-unread-orange-glow {
+  0%,100% { outline: 1px solid #ed74094d; outline-offset: 1px; }
+  50% { outline: 3px solid #f99125bb; outline-offset: 2px; }
+}
+@media (prefers-reduced-motion: reduce) { html body [data-ec-unread],html body .ec-unread-message-float { animation: none !important; } }
+
+html body .ec-mandatory-alert:not([open]) { display: none !important; }
+html[data-ec-theme] body .ec-right-dock.ec-compact-personal-dock > .ec-compact-menu-grid > [data-ec-page="messages"][data-ec-unread] { position: relative; padding-right: 23px !important; }
+html body .ec-right-dock [data-ec-page="messages"][data-ec-unread]::after { position:absolute; right:3px; top:3px; min-width:17px; height:17px; box-sizing:border-box; }

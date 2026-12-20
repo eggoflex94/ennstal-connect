@@ -43,69 +43,9 @@ function navigate(type){
   }
 }
 
-async function prefs(){
-  const fallback={notify_message_popup:true,notify_friend_request_popup:true,notify_forum_reply_popup:true,notify_social_popup:true,notify_admin_popup:true,notify_reward_popup:false};
-  try{
-    let result=await retry(()=>withTimeout(supabase.rpc("member_notification_settings_v2"),7000,"Benachrichtigungseinstellungen antworten nicht."));
-    if(result.error&&/function|schema cache|does not exist/i.test(String(result.error.message||"")))result=await retry(()=>withTimeout(supabase.rpc("member_notification_settings"),7000));
-    if(result.error)throw result.error;
-    return {...fallback,...(result.data?.[0]||{})};
-  }catch{return fallback}
-}
-
 async function markRead(id){
   if(!id)return;
   try{await withTimeout(supabase.rpc("member_mark_notification_read",{p_notification_id:id}),7000)}catch{}
-}
-
-async function popup(n){
-  const p=await prefs();
-  const socialTypes=new Set(["GIFT_RECEIVED","POKE","NUDGE","PHOTO_LIKE","PHOTO_COMMENT","WELCOME_GREETING","RELATIONSHIP_CONFIRMATION","RELATIONSHIP_ACCEPTED"]);
-  const adminTypes=new Set(["SYSTEM_ERROR","ADMIN_FORUM_POST","BUSINESS_ACCOUNT"]);
-  const allowed=n.type==="MESSAGE"?p.notify_message_popup:n.type==="FRIEND_REQUEST"?p.notify_friend_request_popup:n.type==="FORUM_REPLY"?p.notify_forum_reply_popup:socialTypes.has(n.type)?p.notify_social_popup:adminTypes.has(n.type)?p.notify_admin_popup:n.type==="ACTIVITY_REWARD"?p.notify_reward_popup:true;
-  if(!allowed)return;
-  let host=document.querySelector(".ec-toast-host");
-  if(!host){host=el("div","ec-toast-host");host.setAttribute("aria-live","polite");document.body.append(host)}
-  const existing=host.querySelector(`[data-type="${CSS.escape(String(n.type||"GENERAL"))}"]`);
-  if(existing){const c=Number(existing.dataset.count||1)+1;existing.dataset.count=String(c);existing.querySelector("strong").textContent=`${c} neue ${typeLabel(n.type)}`;existing.querySelector("small").textContent=n.body||n.title||"Neue Aktivität";return}
-  const t=el("div","ec-live-toast");t.dataset.type=n.type||"GENERAL";t.dataset.count="1";t.setAttribute("role","status");
-  const isNudge=["POKE","NUDGE"].includes(String(n.type||"").toUpperCase());
-  t.innerHTML=`<button type="button" class="ec-live-toast-main"><span class="ec-toast-icon">${icon(n.type)}</span><span><strong></strong><small></small></span></button><div class="ec-live-toast-actions"></div><button type="button" class="ec-toast-x" aria-label="Schließen">×</button>`;
-  t.querySelector("strong").textContent=n.title||typeLabel(n.type);
-  t.querySelector("small").textContent=n.body||"Neue Aktivität";
-  t.querySelector(".ec-live-toast-main").onclick=async()=>{await markRead(n.id);t.remove();navigate(n.type);scheduleBadge()};
-  t.querySelector(".ec-toast-x").onclick=()=>t.remove();
-
-  if(isNudge){
-    try{
-      const inbox=await withTimeout(supabase.rpc("member_nudge_inbox"),6000);
-      const sender=inbox.data?.[0];
-      if(sender?.sender_id){
-        const actions=t.querySelector(".ec-live-toast-actions");
-        const back=el("button","ec-toast-nudge-back","👋 Zurückstupsen");back.type="button";
-        back.onclick=async(event)=>{
-          event.preventDefault();event.stopPropagation();
-          back.disabled=true;back.textContent="Wird gestupst …";
-          try{
-            const result=await withTimeout(supabase.rpc("member_nudge",{p_recipient_id:sender.sender_id}),7000);
-            if(result.error)throw result.error;
-            await markRead(n.id);
-            back.textContent="✓ Zurückgestupst";
-            scheduleBadge();
-            setTimeout(()=>t.remove(),1200);
-          }catch(error){
-            back.disabled=false;
-            back.textContent="👋 Zurückstupsen";
-            const msg=String(error?.message||error||"Anstupsen nicht möglich");
-            t.querySelector("small").textContent=msg;
-          }
-        };
-        actions.appendChild(back);
-      }
-    }catch{}
-  }
-
-  if(host.isConnected)host.appendChild(t);setTimeout(()=>t.remove(),isNudge?14000:9000);
 }
 
 async function refreshBadge(){
@@ -167,30 +107,7 @@ async function openCenter(){
     const close=el("button","ec-notification-close","×");close.type="button";close.setAttribute("aria-label","Schließen");close.onclick=closeCenter;
     actions.append(all,close);head.append(title,actions);card.append(head);
 
-    const settings=document.createElement("details");settings.className="ec-notification-settings";settings.innerHTML="<summary>Popup-Einstellungen</summary><div></div>";
-    const box=settings.lastElementChild,pr=await prefs();
-    const options=[
-      ["Private Nachrichten","notify_message_popup","Nachrichten erscheinen sofort als Popup."],
-      ["Freundschaftsanfragen","notify_friend_request_popup","Neue Anfragen direkt anzeigen."],
-      ["Soziale Aktivitäten","notify_social_popup","Likes, Kommentare, Grüße, Anstupser und Beziehungen."],
-      ["Admin- & Systemhinweise","notify_admin_popup","Admin-Forum, Systemfehler und administrative Hinweise."],
-      ["Aktivitätsbelohnungen","notify_reward_popup","Punkte- und Aktivitätserfolge als Popup anzeigen."]
-    ];
-    options.forEach(([label,key,help])=>{const l=el("label","ec-notification-setting-row"),c=el("input"),copy=el("span");c.type="checkbox";c.dataset.pref=key;c.checked=!!pr[key];copy.append(el("strong",null,label),el("small",null,help));l.append(c,copy);box.append(l)});
-    const save=el("button","primary-button","Speichern");save.type="button";save.onclick=async()=>{
-      const value=key=>!!box.querySelector(`input[data-pref="${key}"]`)?.checked;
-      save.disabled=true;
-      save.textContent="Wird gespeichert …";
-      try{
-        let r=await withTimeout(supabase.rpc("member_update_notification_settings_v2",{p_message:value("notify_message_popup"),p_friend:value("notify_friend_request_popup"),p_forum:value("notify_forum_reply_popup"),p_social:value("notify_social_popup"),p_admin:value("notify_admin_popup"),p_reward:value("notify_reward_popup")}),8000);
-        if(r.error&&/function|schema cache|does not exist/i.test(String(r.error.message||"")))r=await withTimeout(supabase.rpc("member_update_notification_settings",{p_message:value("notify_message_popup"),p_friend:value("notify_friend_request_popup"),p_forum:value("notify_forum_reply_popup")}),8000);
-        if(r.error)throw r.error;
-        save.textContent="✓ Gespeichert";
-        setTimeout(()=>{save.textContent="Speichern";settings.open=false},900);
-      }catch(error){save.textContent="Speichern";window.alert(isNetworkError(error)?"Einstellungen konnten wegen einer Verbindungsunterbrechung nicht gespeichert werden.":error.message)}
-      finally{save.disabled=false}
-    };box.append(save);
-    card.append(settings,el("div","ec-notification-list","Lade …"));overlay.append(card);document.body.append(overlay);document.body.classList.add("ec-notification-open");
+    card.append(el("p","ec-notification-popup-info","Neue Benachrichtigungen werden angezeigt, bis du sie bestätigst."),el("div","ec-notification-list","Lade …"));overlay.append(card);document.body.append(overlay);document.body.classList.add("ec-notification-open");
     overlay.onclick=e=>{if(e.target===overlay)closeCenter()};
     void renderList(card);
     close.focus();
@@ -213,7 +130,7 @@ async function mount(){
     const user=result.data?.session?.user;if(!user)return;
     uid=user.id;mounted=true;ensureOptionalBell();scheduleBadge();
     if(channel)try{await supabase.removeChannel(channel)}catch{}
-    channel=supabase.channel(`ec-notification-center-${uid}`).on("postgres_changes",{event:"INSERT",schema:"public",table:"notifications",filter:`user_id=eq.${uid}`},payload=>{scheduleBadge();void popup(payload.new)}).on("postgres_changes",{event:"UPDATE",schema:"public",table:"notifications",filter:`user_id=eq.${uid}`},scheduleBadge).subscribe();
+    channel=supabase.channel(`ec-notification-center-${uid}`).on("postgres_changes",{event:"INSERT",schema:"public",table:"notifications",filter:`user_id=eq.${uid}`},scheduleBadge).on("postgres_changes",{event:"UPDATE",schema:"public",table:"notifications",filter:`user_id=eq.${uid}`},scheduleBadge).subscribe();
   }catch(error){console.warn("Benachrichtigungscenter konnte nicht initialisiert werden:",error?.message||error)}
 }
 

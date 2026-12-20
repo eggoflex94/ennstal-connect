@@ -227,7 +227,6 @@ export default function App() {
   const [loginFeedback, setLoginFeedback] = useState("");
   const [sectionStatus, setSectionStatus] = useState({ pending: [], failed: [] });
   const [networkIssue, setNetworkIssue] = useState(() => !globalThis.navigator?.onLine);
-  const [incomingMessage, setIncomingMessage] = useState(null);
   const [messageText, setMessageText] = useState("");
   const [adminTarget, setAdminTarget] = useState("");
   const [permissionDraft, setPermissionDraft] = useState({});
@@ -258,7 +257,7 @@ export default function App() {
     setProfileActivities([]); setRulesAccepted(null); setViewingMember(null);
     setViewingFriends([]); setChatMember(null); setSelectedMember(null);
     setEditingMember(null); setAccountReviewQueue([]); setGroupOwnerChanges([]);
-    setPermissionDraft({}); setAdminTarget(""); setIncomingMessage(null);
+    setPermissionDraft({}); setAdminTarget("");
     setMessageText(""); setActiveRegion(null); setRegionalAssignments([]);
     setHomepageSections([]); setNews([]); setEvents([]); setGroups([]); setAllGroups([]);
     setForumPosts([]); setForumReplies([]); setForumHelpful([]); setWeeklyPoll(null); setFeaturedGroup(null);
@@ -717,13 +716,7 @@ export default function App() {
   useEffect(() => {
     if (!supabase || !user?.id) return;
     const refresh = createRefreshScheduler(() => loadAllRef.current());
-    const handleIncomingMessage = (payload) => {
-      if (payload.eventType === "INSERT" && payload.new?.sender_id && payload.new.sender_id !== user.id) {
-        const sender = membersRef.current.find((member) => member.id === payload.new.sender_id);
-        setIncomingMessage({ senderId: payload.new.sender_id, senderName: getName(sender) || "Ein Mitglied", content: String(payload.new.content || "") });
-      }
-      refresh();
-    };
+    const handleIncomingMessage = () => refresh();
     const messageChannel = supabase.channel(`ec-messages-${user.id}`).on("postgres_changes", { event: "*", schema: "public", table: "messages", filter: `receiver_id=eq.${user.id}` }, handleIncomingMessage).subscribe();
     const friendChannel = supabase.channel(`ec-friends-${user.id}`).on("postgres_changes", { event: "*", schema: "public", table: "friendships", filter: `receiver_id=eq.${user.id}` }, refresh).subscribe();
     return () => { refresh.dispose(); supabase.removeChannel(messageChannel); supabase.removeChannel(friendChannel); };
@@ -1931,7 +1924,7 @@ export default function App() {
           <button onClick={() => setPage("friends")}>♥ <span>Freunde</span></button>
           <button onClick={() => setPage("friend-requests")}>♢ <span>Anfragen</span>{incomingRequests.length > 0 && <em>{incomingRequests.length}</em>}</button>
           <button onClick={() => setPage("blocked")}>⊘ <span>Blockiert</span></button>
-          <button onClick={() => setPage("messages")}>☏ <span>Nachrichten</span>{unread > 0 && <em>{unread}</em>}</button>
+          <button data-ec-alert-target="messages" onClick={() => setPage("messages")}>☏ <span>Nachrichten</span>{unread > 0 && <em>{unread}</em>}</button>
           <button onClick={() => setPage("notifications")}>◎ <span>Aktuelles</span>{unreadNotifications > 0 && <em>{unreadNotifications}</em>}</button>
           <button onClick={() => setPage("news")}>▣ <span>Neuigkeiten</span></button>
           <button onClick={() => setPage("community")}>✦ <span>Community</span></button>
@@ -1944,7 +1937,7 @@ export default function App() {
         </nav>
         <button className="sidebar-logout" onClick={logout}>⇥ <span>Abmelden</span></button>
       </aside>
-      <main className="modern-main"><div className="content-root"><AccountApprovalNotice key={user.id} userId={user.id} onUpdated={() => void loadAll()}/>{networkIssue && <aside className="network-recovery-banner" role="status" aria-live="polite"><div><strong>Verbindung unterbrochen</strong><span>Ennstal Connect bleibt geöffnet. Bereits geladene Inhalte sind weiter sichtbar.</span></div><button type="button" className="secondary-button" onClick={() => { setNetworkIssue(false); void loadAllRef.current?.(); }}>Erneut versuchen</button></aside>}{(sectionStatus.pending.length > 0 || sectionStatus.failed.length > 0) && <aside className="panel" role="status" aria-live="polite">{sectionStatus.pending.length > 0 && <p>Weitere Inhalte werden geladen …</p>}{sectionStatus.failed.length > 0 && <><p>Noch nicht aktualisiert: {sectionStatus.failed.join(", ")}. Bereits geladene Inhalte bleiben verfügbar.</p><button type="button" className="secondary-button" disabled={sectionStatus.pending.length > 0} onClick={() => void loadAllRef.current()}>Erneut laden</button></>}</aside>}{notice && <div className="toast">{notice}</div>}{incomingMessage && <aside className="incoming-message-popup" role="status"><strong>✉ Neue Nachricht von {incomingMessage.senderName}</strong><p>{incomingMessage.content || "Du hast eine neue private Nachricht erhalten."}</p><div><button className="primary-button" onClick={() => { const sender = members.find((member) => member.id === incomingMessage.senderId); setIncomingMessage(null); if (sender) openChat(sender); else setPage("messages"); }}>Nachricht öffnen</button><button className="secondary-button" onClick={() => setIncomingMessage(null)}>Später</button></div></aside>}
+      <main className="modern-main"><div className="content-root"><AccountApprovalNotice key={user.id} userId={user.id} onUpdated={() => void loadAll()}/>{networkIssue && <aside className="network-recovery-banner" role="status" aria-live="polite"><div><strong>Verbindung unterbrochen</strong><span>Ennstal Connect bleibt geöffnet. Bereits geladene Inhalte sind weiter sichtbar.</span></div><button type="button" className="secondary-button" onClick={() => { setNetworkIssue(false); void loadAllRef.current?.(); }}>Erneut versuchen</button></aside>}{(sectionStatus.pending.length > 0 || sectionStatus.failed.length > 0) && <aside className="panel" role="status" aria-live="polite">{sectionStatus.pending.length > 0 && <p>Weitere Inhalte werden geladen …</p>}{sectionStatus.failed.length > 0 && <><p>Noch nicht aktualisiert: {sectionStatus.failed.join(", ")}. Bereits geladene Inhalte bleiben verfügbar.</p><button type="button" className="secondary-button" disabled={sectionStatus.pending.length > 0} onClick={() => void loadAllRef.current()}>Erneut laden</button></>}</aside>}{notice && <div className="toast">{notice}</div>}
         {page === "marketplace" && <KaufpunkteMarket user={user} profile={profile} canManage={hasAdminPermission("manage_marketplace")} onNickColorChange={(color,balance)=>{setProfile(current=>current?{...current,market_nickname_color:color,...(Number.isFinite(balance)?{purchase_points:balance}:{})}:current);setMembers(current=>current.map(m=>m.id===user.id?{...m,market_nickname_color:color}:m));}} />}
         {page === "properties" && <PropertyListings user={user} canManage={hasAdminPermission("manage_marketplace")} />}
         {page === "home" && (

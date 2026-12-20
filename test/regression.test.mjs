@@ -1256,3 +1256,32 @@ test("every reward theme inherits the compact Alpine shell geometry without chan
 test("profile visitor links have native URL fallback and hover cards are click-through",async()=>{const [dashboard,hover,app]=await Promise.all(["src/dashboard-community-realtime.js","src/member-hover-preview.css","src/App.jsx"].map(source));assert.ok(dashboard.includes("node=document.createElement('a')"));assert.ok(dashboard.includes("node.href='/?profile='+encodeURIComponent(row.visitor_id)"));assert.ok(dashboard.includes("window.__ecOpenProfile(profileId)"));assert.ok(dashboard.includes("cancelable:true"));assert.ok(hover.includes(".ec-member-hover-preview *::after { pointer-events: none !important; }"));assert.ok(app.includes('window.__ecOpenProfile = openProfileDirect'));});
 
 test("operator can independently grant ten new profile moderation permissions",async()=>{const [app,tools,sql,hub]=await Promise.all(["src/App.jsx","src/profile-admin-tools-runtime.js","supabase/migrations/20261220171129_operator_individual_profile_moderation_permissions.sql","src/admin-central-hub.js"].map(source));for(const key of ["warn_members","suspend_accounts","restore_accounts","edit_member_identity","request_verification","request_profile_photo","lock_forum","lock_messages","lock_friend_requests","view_point_history"]){assert.ok(app.includes(key));assert.ok(tools.includes(key));assert.ok(hub.includes(key));assert.ok(sql.includes('ADD COLUMN IF NOT EXISTS '+key+' boolean NOT NULL DEFAULT false'));assert.ok(sql.includes("when '"+key+"' then coalesce(up."+key+",false)"));}assert.ok(sql.includes("case when new_status='SUSPENDED' then 'suspend_accounts' else 'restore_accounts' end"));assert.ok(sql.includes("when 'FORUM_POSTING' then 'lock_forum' when 'MESSAGING' then 'lock_messages' else 'lock_friend_requests' end"));assert.ok(sql.includes("p_manage_roles => false"));assert.ok(sql.includes("p_manage_admins => false"));assert.ok(sql.includes("Nur der Betreiber darf Rechte vergeben."));});
+
+test("mandatory activity acknowledgement is account-scoped and never marks messages read", async () => {
+  const alerts=await source("src/mandatory-alerts.js");
+  const center=await source("src/notification-center.js");
+  const app=await source("src/App.jsx");
+  assert.match(alerts,/ec-confirmed-alerts-v1:/);
+  assert.match(alerts,/\.eq\('receiver_id',account\)/);
+  assert.match(alerts,/\.eq\('user_id',account\)/);
+  assert.match(alerts,/dialog\.showModal\(\)/);
+  assert.match(alerts,/cancel', event => event\.preventDefault/);
+  assert.match(alerts,/ok\.onclick=acknowledge/);
+  assert.doesNotMatch(alerts,/mark_messages_read|member_mark_notification_read/);
+  assert.match(alerts,/setInterval\(.*15000/);
+  assert.match(alerts,/targets\.some\(visible\)/);
+  assert.doesNotMatch(center,/void popup\(payload\.new\)/);
+  assert.doesNotMatch(app,/incoming-message-popup/);
+});
+test("panorama is confined to Standard while orange alerts support every layout", async () => {
+  const design=await source("src/alpine-panorama.css");
+  const alert=await source("src/mandatory-alerts.css");
+  const main=await source("src/main.jsx");
+  assert.match(design,/html\[data-ec-theme="standard"\]/);
+  assert.match(design,/not\(\[data-ec-sideboard-custom="1"\]\)/);
+  assert.match(design,/url\('\/hero\.jpg'\)/);
+  assert.match(alert,/ec-unread-orange-glow/);
+  assert.match(alert,/prefers-reduced-motion/);
+  assert.match(alert,/opacity: 1 !important/);
+  assert.match(main,/mandatory-alerts\.js/);
+});
