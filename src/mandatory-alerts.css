@@ -17,7 +17,7 @@ html body .ec-mandatory-alert-actions .ec-alert-ok { background: #154e3c !import
 html body .ec-mandatory-alert-actions button:focus-visible { outline: 3px solid #e88831 !important; outline-offset: 3px; }
 html body .ec-unread-message-float[hidden] { display: none !important; }
 html body .ec-unread-message-float:not([hidden]) {
- position: fixed !important; z-index: 9800 !important; right: 12px !important;
+ position: fixed !important; z-index: 19010 !important; right: 12px !important;
  bottom: max(14px, env(safe-area-inset-bottom)) !important;
  border-radius: 100px !important; padding: 11px 15px !important;
  max-width: calc(100vw - 24px); font-weight: 800 !important; font-size: 14px !important;
@@ -42,8 +42,33 @@ html body .ec-right-dock [data-ec-page="messages"][data-ec-unread]::after {
   0%,100% { outline: 1px solid #ed74094d; outline-offset: 1px; }
   50% { outline: 3px solid #f99125bb; outline-offset: 2px; }
 }
-@media (prefers-reduced-motion: reduce) { html body [data-ec-unread],html body .ec-unread-message-float { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) {
+  html[data-ec-theme] body .ec-right-dock.ec-compact-personal-dock > .ec-compact-menu-grid > [data-ec-page="messages"][data-ec-unread][data-ec-unread],
+  html body :is(.modern-nav,.ec-mobile-quicknav-bar,.ec-top-nav) [data-ec-unread],
+  html body .ec-unread-message-float:not([hidden]) { animation: none !important; }
+}
 
 html body .ec-mandatory-alert:not([open]) { display: none !important; }
 html[data-ec-theme] body .ec-right-dock.ec-compact-personal-dock > .ec-compact-menu-grid > [data-ec-page="messages"][data-ec-unread][data-ec-unread] { position: relative; padding-right: 23px !important; }
 html body .ec-right-dock [data-ec-page="messages"][data-ec-unread]::after { position:absolute; right:3px; top:3px; min-width:17px; height:17px; box-sizing:border-box; }
+
+/* Narrow desktop screens keep the navigation on one line without stretching
+   the whole document. Do not clip the municipality dropdown or touch phone
+   desktop mode (which intentionally exposes the wide desktop layout). */
+@media (min-width:901px) and (max-width:1180px) {
+  html[data-ec-theme][data-ec-theme] body .ec-regional-shell .ec-top-nav {
+    padding-inline: 8px !important; gap: 3px !important;
+  }
+  html[data-ec-theme][data-ec-theme] body .ec-regional-shell .ec-top-nav > button[data-ec-page] {
+    flex: 0 1 auto !important; min-width: 0 !important; padding-inline: 5px !important; gap: 4px !important;
+  }
+  html[data-ec-theme][data-ec-theme] body .ec-regional-shell .ec-top-nav > button[data-ec-page] > :is(b,span) {
+    font-size: 12px !important;
+  }
+  html[data-ec-theme][data-ec-theme] body .ec-regional-shell .ec-top-nav > button[data-ec-page] > b {
+    flex: 0 0 auto !important; min-width: 0 !important; width: auto !important;
+  }
+}
+@media (max-width:900px) {
+  html:not(.ec-phone-desktop-view) body.ec-regional-ui { overflow-x: clip !important; }
+}

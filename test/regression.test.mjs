@@ -1285,3 +1285,16 @@ test("panorama is confined to Standard while orange alerts support every layout"
   assert.match(alert,/opacity: 1 !important/);
   assert.match(main,/mandatory-alerts\.js/);
 });
+
+test("unread shortcut survives collapsed, clipped and obscured navigation", async () => {
+  const script=await source("src/mandatory-alerts.js");
+  const css=await source("src/mandatory-alerts.css");
+  assert.match(script,/document\.elementFromPoint\(x, y\)/);
+  assert.match(script,/style\.pointerEvents === 'none'/);
+  assert.match(script,/observe\(document\.body,\{attributes:true,attributeFilter:\['class'\]\}\)/);
+  assert.match(script,/transitionend/);
+  assert.match(css,/z-index: 19010 !important/);
+  assert.match(css,/@media \(min-width:901px\) and \(max-width:1180px\)/);
+  assert.match(css,/html:not\(\.ec-phone-desktop-view\) body\.ec-regional-ui/);
+  assert.match(css,/@media \(prefers-reduced-motion: reduce\) \{[\s\S]*?data-ec-unread\]\[data-ec-unread\][\s\S]*?animation: none !important/);
+});
