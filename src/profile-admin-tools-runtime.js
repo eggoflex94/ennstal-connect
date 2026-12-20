@@ -1,6 +1,8 @@
 import { canEraseProfile, previewProfileErasure, commitProfileErasure, validErasurePlan, ERASURE_CONFIRMATION } from './profile-account-erasure.js';
 import { preparePrivilegedAction, supabase } from './supabaseClient';
 import { renderPurchasePointOverview, wirePointListTabs } from './purchase-point-history.js';
+import { pointScoreBreakdownMarkup, pointCategoryLabel } from './point-score-breakdown.js';
+import { activityTimestamp } from './community-calendar.js';
 
 const PERMISSIONS = [
   ['manage_members','Mitglieder verwalten'],['manage_points','Punkte verwalten'],['manage_messages','Nachrichten verwalten'],['manage_media','Medien verwalten'],['view_profile_visits','Profilbesuche sehen'],['manage_news','Neuigkeiten verwalten'],['manage_groups','Gruppen verwalten'],['manage_events','Veranstaltungen verwalten'],['manage_marketplace','Marktplatz verwalten'],['manage_friend_requests','Freundschaftsanfragen verwalten'],['manage_homepage','Startseite verwalten'],['manage_reports','Meldungen verwalten'],['manage_community_photographers','Community-Fotografen verwalten'],['view_personal_data','Persönliche Daten einsehen']
@@ -124,6 +126,7 @@ async function toggleFeature(targetId,feature){const {data}=await supabase.from(
 async function showPointHistory(ctx,modal){
  if(bool(ctx.target?.is_primary_head_admin)&&ctx.viewer?.id!==ctx.target?.id)return notify('Die Punkteliste des Hauptadmins ist privat.');
  const panel=modal.querySelector('.ec-profile-admin-body');
+ panel.classList.add('ec-profile-admin-point-history');
  panel.innerHTML=`<button class="ec-profile-admin-back" type="button">← Zurück</button>${ctx.isHead?'<div class="ec-point-list-tabs"></div>':''}<section class="ec-profile-admin-section ec-admin-community-overview"><h3>Community-Punkte / Verlauf</h3><div class="ec-profile-point-feed" role="status">Punkteliste wird geladen …</div></section>${ctx.isHead?'<div class="ec-profile-admin-section ec-admin-purchase-overview"></div>':''}`;
  panel.querySelector('.ec-profile-admin-back').onclick=()=>openTools(ctx.target.id);
  const feed=panel.querySelector('.ec-profile-point-feed');
@@ -134,8 +137,8 @@ async function showPointHistory(ctx,modal){
   const {data,error}=await supabase.rpc('profile_point_feed',{p_user_id:ctx.target.id});
   if(!feed.isConnected)return;
   if(error)throw error;
-  const rows=(data?.history||[]).map(x=>`<tr><td>${esc(new Date(x.created_at).toLocaleString('de-AT'))}</td><td class="${Number(x.amount)<0?'minus':'plus'}">${Number(x.amount)>0?'+':''}${Number(x.amount)}</td><td>${esc(x.category||x.kind||'Punkte')}</td><td>${esc(x.reason||'Kein Grund gespeichert')}</td></tr>`).join('');
-  feed.innerHTML=`<p><strong>Aktueller Punktestand: ${Number(data?.score??0).toLocaleString('de-AT')}</strong></p><div class="ec-profile-admin-table-wrap"><table><thead><tr><th>Zeitpunkt</th><th>Punkte</th><th>Art</th><th>Grund</th></tr></thead><tbody>${rows||'<tr><td colspan="4">Noch keine Einträge.</td></tr>'}</tbody></table></div>`;
+  const rows=(data?.history||[]).map(x=>`<tr><td data-label="Zeitpunkt">${esc(activityTimestamp(x.created_at))}</td><td data-label="Punkte" class="${Number(x.amount)<0?'minus':'plus'}">${Number(x.amount)>0?'+':''}${Number(x.amount)}</td><td data-label="Art">${esc(pointCategoryLabel(x.category||x.kind))}${x.actor_nickname?`<small class="ec-point-history-actor">von ${esc(x.actor_nickname)}</small>`:""}</td><td data-label="Grund">${esc(x.reason||'Kein Grund gespeichert')}</td></tr>`).join('');
+  feed.innerHTML=`<p><strong>Aktueller Punktestand: ${Number(data?.score??0).toLocaleString('de-AT')}</strong></p>${pointScoreBreakdownMarkup(data)}<h4 class="ec-point-history-heading">Buchungsverlauf</h4><div class="ec-profile-admin-table-wrap"><table><thead><tr><th>Zeitpunkt</th><th>Punkte</th><th>Art</th><th>Grund</th></tr></thead><tbody>${rows||'<tr><td colspan="4">Noch keine Einträge.</td></tr>'}</tbody></table></div>`;
  }catch(error){if(feed.isConnected)feed.textContent='Punkteliste konnte nicht geladen werden: '+(error?.message||'Unbekannter Fehler');}
  await purchaseLoad;
 }

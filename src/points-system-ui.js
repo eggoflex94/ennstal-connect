@@ -1,4 +1,5 @@
 import { supabase } from './supabaseClient';
+import { pointScoreBreakdownMarkup, pointCategoryLabel } from './point-score-breakdown.js';
 
 const POINT_REASON_PRESETS = {
   ADMIN_BONUS: ['Besonderes Engagement in der Community', 'Dank für freiwillige Unterstützung', 'Außergewöhnlich hilfreicher Beitrag'],
@@ -56,19 +57,7 @@ const fmtDate = (value) => {
   return date.toLocaleString('de-AT', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(',', ' ·');
 };
 
-const categoryLabel = (value) => ({
-  ADMIN_WARNING: 'Offizielle Verwarnung',
-  RULE_VIOLATION: 'Regelverstoß',
-  ADMIN_BONUS: 'Bonus',
-  FORUM_HELPFUL: 'Hilfreicher Forenbeitrag',
-  COMMUNITY_HELPFUL: 'Community-Hilfe',
-  EVENT_HELP: 'Event-Hilfe',
-  ADMIN_ADJUSTMENT: 'Admin-Anpassung',
-  ONLINE_TIME: 'Onlinezeit',
-  FORUM_POST: 'Forenbeitrag',
-  FORUM_REPLY: 'Forum-Antwort',
-  OTHER: 'Sonstiges'
-}[String(value || '').toUpperCase()] || String(value || 'Punkte'));
+const categoryLabel = pointCategoryLabel;
 
 async function loadViewer() {
   if (viewer) return viewer;
@@ -106,7 +95,7 @@ function closeModal() {
 }
 
 function actorMarkup(entry) {
-  if (entry.automated || !entry.actor_id) return '<span class="ec-points-actor is-system">System</span>';
+  if (!entry.actor_id) return '<span class="ec-points-actor is-system">System</span>';
   const star = entry.actor_star ? `<img src="${esc(entry.actor_star)}" alt="" aria-hidden="true">` : '';
   const nickname = esc(entry.actor_nickname || 'Admin');
   return `<span class="ec-points-actor">${star}<b>${nickname}</b></span>`;
@@ -154,6 +143,7 @@ async function openPoints(targetUserId, { suspensionMode = false, focusAdminForm
       <div><span>GESAMTPUNKTE</span><strong>${Number(data.score || 0)}</strong></div>
       <div><span>ADMIN-ÄNDERUNGEN</span><strong>${Number(data.manual_adjustment || 0)}</strong></div>
     </div>
+    ${pointScoreBreakdownMarkup(data)}
     ${canManage ? `<form class="ec-points-admin-form">
       <div class="ec-points-form-title"><strong>Punkte vergeben oder abziehen</strong><span>${String(current?.role || '').toUpperCase() === 'HEAD_ADMIN' ? 'Als Head Admin sind Begründung und Punkteobergrenze optional bzw. unbegrenzt.' : 'Jede Änderung wird mit Begründung protokolliert und dem Mitglied automatisch mitgeteilt.'}</span></div>
       <label>Änderung<input name="delta" type="number" ${String(current?.role || '').toUpperCase() === 'HEAD_ADMIN' ? '' : 'min="-100" max="100"'} step="1" required placeholder="z. B. 5 oder -3"></label>

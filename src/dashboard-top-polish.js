@@ -3,6 +3,8 @@ import {isMemberOnline} from './memberPresence.js';
 import { supabase } from './supabaseClient';
 import { loadMemberScores } from './member-score.js';
 import { renderPurchasePointOverview, wirePointListTabs } from './purchase-point-history.js';
+import { pointScoreBreakdownMarkup } from './point-score-breakdown.js';
+import { activityTimestamp } from './community-calendar.js';
 import { isOperatorProfile, operatorStarSrc } from './operator-identity.js';
 
 const ADMIN_STAR='/role-star-admin.svg';
@@ -157,8 +159,10 @@ function ensurePointsWallet(dock){
    if(error){rows.textContent='Punkteliste konnte nicht geladen werden: '+error.message;return}
    const entries=Array.isArray(data)?data:Array.isArray(data?.entries)?data.entries:Array.isArray(data?.history)?data.history:[];
    const heading=document.createElement('h3');heading.textContent='Community-Punkte: '+Number(data?.score??state.profile?.display_score??0).toLocaleString('de-AT');rows.appendChild(heading);
+   rows.insertAdjacentHTML('beforeend',pointScoreBreakdownMarkup(data));
+   const historyTitle=document.createElement('h4');historyTitle.textContent='Buchungsverlauf';rows.appendChild(historyTitle);
    if(!entries.length){const empty=document.createElement('p');empty.textContent='Keine Punktbuchungen vorhanden.';rows.appendChild(empty);return}
-   entries.slice(0,50).forEach(entry=>{const line=document.createElement('p');line.textContent=[entry.created_at?new Date(entry.created_at).toLocaleDateString('de-AT'):'',entry.reason||entry.description||'Punkte',String(entry.delta??entry.amount??entry.points??'')].filter(Boolean).join(' · ');rows.appendChild(line)});
+   entries.slice(0,50).forEach(entry=>{const line=document.createElement('p');line.textContent=[entry.created_at?activityTimestamp(entry.created_at):'',entry.reason||entry.description||'Punkte',String(entry.delta??entry.amount??entry.points??'')].filter(Boolean).join(' · ');rows.appendChild(line)});
   });
  }
  const normal=Number(state.profile.display_score??state.profile.points??0).toLocaleString('de-AT');const normalNode=wallet.querySelector('.ec-wallet-normal');if(normalNode.textContent!==normal)normalNode.textContent=normal;
