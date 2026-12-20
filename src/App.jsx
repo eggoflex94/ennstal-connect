@@ -1094,8 +1094,8 @@ export default function App() {
     const reason = next === "SUSPENDED" ? prompt(`Warum wird ${getName(m)} gesperrt?`, "Verstoß gegen die Community-Regeln") : null;
     if (next === "SUSPENDED" && (reason === null || reason.trim().length < 3)) return showNotice("Bitte gib einen Sperrgrund mit mindestens 3 Zeichen an.");
     if (!confirm(`${getName(m)} ${next === "ACTIVE" ? "freischalten" : "sperren"}?`)) return;
-    const { error } = await supabase.rpc("admin_set_account_status", { target_user: m.id, new_status: next, p_reason: reason?.trim() || null });
-    if (error) return showNotice(error.message); showNotice(next === "SUSPENDED" ? "Konto wurde gesperrt." : "Konto wurde freigeschaltet."); await loadAll();
+    const { error } = await supabase.rpc("admin_set_account_status", { target_user: m.id, new_status: next, p_reason: next === "ACTIVE" ? "Kontofreischaltung mit automatischer Rückbuchung" : reason?.trim() || null });
+    if (error) return showNotice(error.message); showNotice(next === "SUSPENDED" ? "Konto wurde gesperrt." : "Konto wurde freigeschaltet. Belegte Sperrabzüge werden automatisch zurückgebucht."); await loadAll();
   }
   async function toggleTestAccount(m) {
     if (!isHeadAdmin(profile?.role) || m.role === "HEAD_ADMIN") return showNotice("Nur der Head Admin darf Testkonten verwalten.");
