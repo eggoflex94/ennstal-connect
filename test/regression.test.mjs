@@ -1242,7 +1242,9 @@ test("every reward theme inherits the compact Alpine shell geometry without chan
     assert.ok(parity.includes(".layout-theme-" + theme), theme + " geometry");
   }
   assert.ok(parity.includes('html[data-ec-theme]:not([data-ec-theme="standard"])'));
-  assert.ok(main.lastIndexOf('import "./theme-layout-parity.css"') > main.lastIndexOf('import "./alpine-standard.css"'));
+  assert.ok(main.lastIndexOf('import "./theme-layout-parity.css"') > main.lastIndexOf('import "./home-seasonal-card-fix.css"'));
+  assert.ok(main.lastIndexOf('import "./theme-layout-parity.css"') < main.lastIndexOf('import "./alpine-standard.css"'));
+  assert.ok(main.trimEnd().endsWith('import "./groups-modern.css";'));
   for (const declaration of ["width: 264px !important","width: 280px !important","padding-right: 300px !important","padding-right: 316px !important","grid-template-columns: 38px minmax(0,1fr) !important","grid-template-columns: 18px minmax(0,1fr) !important","min-height: 44px !important","border-radius: 20px !important","@media (min-width: 1181px)"]) {
     assert.ok(standard.includes(declaration), "standard reference: " + declaration);
     assert.ok(parity.includes(declaration), "reward theme parity: " + declaration);

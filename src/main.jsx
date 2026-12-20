@@ -372,10 +372,9 @@ import "./home-seasonal-card-fix.css";
 /* Free Standard only: Alpine visual layer; group layout retains final authority. */
 import "./role-palette-final.css";
 import "./nickname-color-final.css";
+/* Uniform authenticated shell geometry for every purchased color theme. */
+import "./theme-layout-parity.css";
 import "./alpine-standard.css";
 import "./sideboard-background-runtime.js";
 import "./groups-modern.css";
 
-
-/* Uniform authenticated shell geometry for every purchased color theme. */
-import "./theme-layout-parity.css";

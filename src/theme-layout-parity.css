@@ -1,5 +1,5 @@
 /* Theme layout parity. The geometry below mirrors Alpine Standard, while all
- * reward skins keep their own colors. This file is loaded last; it does not
+ * reward skins keep their own colors. Loaded after the legacy theme layers; it does not
  * alter navigation handlers, role-card styling, paid backgrounds, or visibility. */
 html[data-ec-theme]:not([data-ec-theme="standard"]) {
   --ec-parity-shadow: 0 6px 20px color-mix(in srgb, var(--ec-parity-deep) 10%, transparent);
