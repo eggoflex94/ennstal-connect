@@ -16,7 +16,7 @@ test("global identity layer is loaded last and uses role star plus nickname only
 
 test("member card and registration are native source without build-time layout rewriting",async()=>{const app=await source("src/App.jsx"),config=await source("vite.config.js");assert.match(app,/import MemberCardView from "\.\/MemberCardView\.jsx"/);assert.match(app,/function MemberCard\(props\).*MemberCardView/s);assert.match(app,/home_region_slug/);assert.doesNotMatch(config,/ennstal-native-member-card|transform\(code/);});
 
-test("regional shell loads server regions, regional roles and home-region directory rules",async()=>{const code=await source("src/regional-shell.js");assert.match(code,/from\('regions'\)/);assert.match(code,/regional_admin_assignments/);assert.match(code,/homeRegionId|home-region-id/i);assert.match(code,/HEAD_ADMIN/);assert.match(code,/ADMIN/);assert.match(code,/Regional Admin/);assert.match(code,/home_region_id===activeRegion\.id/);assert.match(code,/ec:region-change/);assert.doesNotMatch(code,/location\.reload\(\)/);});
+test("regional shell loads server regions and uses canonical current role labels",async()=>{const code=await source("src/regional-shell.js");assert.match(code,/from\('regions'\)/);assert.match(code,/regional_admin_assignments/);assert.match(code,/homeRegionId|home-region-id/i);assert.match(code,/HEAD_ADMIN/);assert.match(code,/ADMIN/);assert.doesNotMatch(code,/Regional Admin|Global Admin/);assert.match(code,/function roleLabel\(p\)\{return roleIdentity\(p\)\.label\}/);assert.match(code,/home_region_id===activeRegion\.id/);assert.match(code,/ec:region-change/);assert.doesNotMatch(code,/location\.reload\(\)/);});
 
 test("native directory owns all-region and active-region filtering",async()=>{const code=await source("src/regional-shell.js"),native=await source("src/NativeMembersDirectory.jsx");assert.match(code,/if\(card\.closest\('\.native-members-directory'\)\)card\.hidden=false/);assert.doesNotMatch(code,/card\.hidden=!searching&&p\.home_region_id!==activeRegion\.id/);assert.match(native,/regionId === "ALL"/);assert.match(native,/member\.home_region_id === regionId/);});
 
@@ -1215,3 +1215,6 @@ test("delegated Head Admin never gets legal evidence or primary system head acce
   assert.match(workspace,/role==="HEAD_ADMIN"[\s\S]*is_primary_head_admin===true/);
   assert.match(hub,/role === 'HEAD_ADMIN' && profile\?\.is_primary_head_admin === true/);
 });
+
+
+test("protected admin member directory only loads after server access confirmation", async()=>{const app=await source("src/App.jsx");assert.match(app,/const canLoadAdminDirectory = p\.is_primary_head_admin \|\| \(\["ADMIN", "HEAD_ADMIN"\]\.includes\(p\.role\) && await readOptional\(supabase\.rpc\("ec_has_admin_central_access"\), false,/);assert.match(app,/if \(canLoadAdminDirectory\) \{\s*tasks\.push\(\s*\{ name: "Admin-Mitglieder", load: \(\) => read\(supabase\.rpc\("admin_full_member_directory"\)\)/);});
