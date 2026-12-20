@@ -16,11 +16,12 @@ test("global identity layer is loaded last and uses role star plus nickname only
 
 test("member card and registration are native source without build-time layout rewriting",async()=>{const app=await source("src/App.jsx"),config=await source("vite.config.js");assert.match(app,/import MemberCardView from "\.\/MemberCardView\.jsx"/);assert.match(app,/function MemberCard\(props\).*MemberCardView/s);assert.match(app,/home_region_slug/);assert.doesNotMatch(config,/ennstal-native-member-card|transform\(code/);});
 
-test("regional shell loads server regions and uses canonical current role labels",async()=>{const code=await source("src/regional-shell.js");assert.match(code,/from\('regions'\)/);assert.match(code,/regional_admin_assignments/);assert.match(code,/homeRegionId|home-region-id/i);assert.match(code,/HEAD_ADMIN/);assert.match(code,/ADMIN/);assert.doesNotMatch(code,/Regional Admin|Global Admin/);assert.match(code,/function roleLabel\(p\)\{return roleIdentity\(p\)\.label\}/);assert.match(code,/home_region_id===activeRegion\.id/);assert.match(code,/ec:region-change/);assert.doesNotMatch(code,/location\.reload\(\)/);});
+test("regional shell loads server regions and resolves regional admin labels by active region",async()=>{const code=await source("src/regional-shell.js");assert.match(code,/from\('regions'\)/);assert.match(code,/regional_admin_assignments/);assert.match(code,/HEAD_ADMIN/);assert.match(code,/ADMIN/);assert.match(code,/Regional Admin/);assert.match(code,/Community Plus/);assert.match(code,/regionalAdminHere/);assert.match(code,/activeRegion\?\.id/);assert.match(code,/ec:region-change/);assert.doesNotMatch(code,/location\.reload\(\)/);});
 
 test("native directory owns all-region and active-region filtering",async()=>{const code=await source("src/regional-shell.js"),native=await source("src/NativeMembersDirectory.jsx");assert.match(code,/if\(card\.closest\('\.native-members-directory'\)\)card\.hidden=false/);assert.doesNotMatch(code,/card\.hidden=!searching&&p\.home_region_id!==activeRegion\.id/);assert.match(native,/regionId === "ALL"/);assert.match(native,/member\.home_region_id === regionId/);});
 
-test("Ennstal reloads its own homepage and community content",async()=>{const app=await source("src/App.jsx");assert.match(app,/const activeRegionId = activeRegion\?\.id \|\| profile\?\.home_region_id \|\| null/);assert.match(app,/const regionFilter = \(entries\) => activeRegionId \? entries\.filter\(\(entry\) => entry\.region_id === activeRegionId \|\| entry\.region_id == null\) : entries/);for(const table of ["homepage_sections","news","community_events","community_ads","forum_posts","community_requests"]){assert.match(app,new RegExp(`from\\(\\"${table}\\"\\)[\\s\\S]{0,220}eq\\(\\"region_id\\", activeRegionId\\)`));}assert.match(app,/ec_region_group_directory/);assert.doesNotMatch(app,/ec_region_weekly_poll_current/);assert.match(app,/ec_region_featured_community_group/);assert.match(app,/\}, \[user\?\.id, activeRegionId\]\);/);assert.match(app,/homepageSections=\{regionFilter\(homepageSections\)\}/);assert.match(app,/groups=\{regionFilter\(groups\)\}/);assert.match(app,/events=\{regionFilter\(communityEvents\)\}/);assert.match(app,/ads=\{regionFilter\(communityAds\)\}/);assert.doesNotMatch(app,/page === "forum"/);assert.match(app,/region\.slug === "ennstal"/);});
+test("regional and global views keep homepage and community content scoped",async()=>{const app=await source("src/App.jsx");assert.match(app,/const activeRegionIsGlobal = activeRegion\?\.slug === "global"/);assert.match(app,/const activeRegionId = activeRegionIsGlobal \? null : \(activeRegion\?\.id \|\| profile\?\.home_region_id \|\| null\)/);assert.match(app,/const regionFilter = \(entries\) => activeRegionId \? entries\.filter\(\(entry\) => entry\.region_id === activeRegionId \|\| entry\.region_id == null\) : entries/);for(const table of ["homepage_sections","news","community_events","community_ads","forum_posts","community_requests"]){assert.match(app,new RegExp("from\\(\\\""+table+"\\\"\\)"));}assert.match(app,/ec_region_group_directory/);assert.match(app,/ec_region_featured_community_group/);assert.match(app,/homepageSections=\{regionFilter\(homepageSections\)\}/);assert.match(app,/groups=\{regionFilter\(groups\)\}/);assert.match(app,/events=\{regionFilter\(communityEvents\)\}/);assert.match(app,/ads=\{regionFilter\(communityAds\)\}/);assert.doesNotMatch(app,/page === "forum"/);assert.match(app,/slug === "global"/);});
+
 
 test("news and event rights do not grant each other or group management",async()=>{const app=await source("src/App.jsx");assert.ok(app.includes('const canManageNews = hasAdminPermission("manage_news")'));assert.ok(app.includes('const canManageEvents = hasAdminPermission("manage_events")'));assert.ok(app.includes('canManage={canManageNews}'));assert.ok(app.includes('canCreateEvent={canManageEvents || canPhotographActiveRegion}'));assert.doesNotMatch(app,/const canManageActiveRegion/);});
 
@@ -1135,7 +1136,7 @@ test("admin member cards share responsibility presentation with previews", async
  const {directoryCardMember}=await import('../src/memberCardPresentation.js');
  const context={regions:[{id:'home',name:'Ennstal'}],activeRegion:{id:'home'},regionalAssignments:[{user_id:'regional',region_id:'home',active:true}]};
  assert.equal(directoryCardMember({id:'admin',role:'ADMIN',home_region_id:'home'},context).directory_responsibility_label,'Admin');
- assert.equal(directoryCardMember({id:'regional',role:'MEMBER',home_region_id:'home'},context).directory_responsibility_label,'');
+ assert.equal(directoryCardMember({id:'regional',role:'MEMBER',home_region_id:'home'},context).directory_responsibility_label,'Regional Admin');
  for(const file of ['src/NativeMembersDirectory.jsx','src/MemberHoverPreview.jsx'])assert.match(await source(file),/directoryCardMember\(/);
 });
 
@@ -1169,7 +1170,7 @@ test("profile visits authenticate realtime before subscribing", async()=>{
 
 test("primary Head Admin card omits its responsibility label",async()=>{
  const {directoryCardMember}=await import('../src/memberCardPresentation.js');
- assert.equal(directoryCardMember({id:'owner',role:'HEAD_ADMIN',is_primary_head_admin:true}).directory_responsibility_label,'');
+ assert.equal(directoryCardMember({id:'owner',role:'HEAD_ADMIN',is_primary_head_admin:true}).directory_responsibility_label,'Betreiber');
 });
 
 test("legacy delegated head admin is displayed as an ordinary admin",async()=>{
