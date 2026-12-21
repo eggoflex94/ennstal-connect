@@ -276,9 +276,13 @@ function syncTheme() {
   if (app) [...LEGACY_LAYOUTS].forEach((legacy) => app.classList.remove(`layout-${legacy}`));
   if (app) {
     app.classList.remove('layout-standard', ...Object.keys(THEMES));
-    if (shownLayout() === 'standard') app.classList.add('layout-standard');
+    if (previewLayout) {
+      const trialClass = `layout-${previewLayout}`;
+      if (THEMES[trialClass]) app.classList.add(trialClass);
+      else app.classList.add('layout-standard');
+    } else if (savedLayout === 'standard') app.classList.add('layout-standard');
     else {
-      const wantedClass = `layout-${shownLayout()}`;
+      const wantedClass = `layout-${savedLayout}`;
       if (THEMES[wantedClass]) app.classList.add(wantedClass);
       else app.classList.add('layout-standard');
     }
