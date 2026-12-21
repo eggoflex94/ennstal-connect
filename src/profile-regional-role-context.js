@@ -59,10 +59,30 @@ async function applyProfileRoleContext() {
   const profileId = page.dataset.profileId;
   if (!profileId) return;
 
-  const {data:profile}=await supabase.from('profiles').select('id,role,account_badge,is_primary_head_admin,role_star_url,role_display_label,role_accent_color,supporter_until').eq('id',profileId).maybeSingle();
+  await ensureContext();
+  const [{data:profile},{data:assignments}] = await Promise.all([
+    supabase.from('profiles').select('id,role,account_badge,is_primary_head_admin,role_star_url,role_display_label,role_accent_color,supporter_until').eq('id',profileId).maybeSingle(),
+    supabase.from('regional_admin_assignments').select('region_id,active').eq('user_id',profileId).eq('active',true)
+  ]);
   if (!page.isConnected || page.dataset.profileId !== profileId || !profile) return;
+
   const identity=roleIdentity(profile);
-  setFunctionPresentation(box,identity.label,identity.icon);
+  if (isOperatorProfile(profile) || ['HEAD_ADMIN','ADMIN','GLOBAL_ADMIN'].includes(norm(profile.role))) {
+    setFunctionPresentation(box,identity.label,identity.icon);
+    return;
+  }
+
+  const activeAssignments=(assignments||[]).filter((row)=>row?.active!==false);
+  if (!activeAssignments.length) {
+    setFunctionPresentation(box,identity.label,identity.icon);
+    return;
+  }
+
+  const names=activeAssignments
+    .map((row)=>regions.find((region)=>region.id===row.region_id)?.short_name || regions.find((region)=>region.id===row.region_id)?.name)
+    .filter(Boolean);
+  const label=names.length ? `Regional Admin · ${names.join(' · ')}` : 'Regional Admin';
+  setFunctionPresentation(box,label,'/role-star-admin.svg');
 }
 
 function schedule(delay = 40) {
