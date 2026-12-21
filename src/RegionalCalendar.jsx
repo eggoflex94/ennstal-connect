@@ -1,0 +1,16 @@
+import React,{useState,useMemo} from 'react';
+import './community-upgrades.css';
+const zone='Europe/Vienna';
+export function dateKey(value){const d=new Date(value);if(!Number.isFinite(d.getTime()))return '';const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d).map(x=>[x.type,x.value]));return p.year+'-'+p.month+'-'+p.day;}
+export function calendarDays(year,month){const start=(new Date(Date.UTC(year,month-1,1)).getUTCDay()+6)%7;const count=new Date(Date.UTC(year,month,0)).getUTCDate();return [...Array(start).fill(null),...Array.from({length:count},(_,i)=>i+1)];}
+export default function RegionalCalendar({events=[],region}){
+ const today=dateKey(Date.now()),[month,setMonth]=useState(today.slice(0,7)),[selected,setSelected]=useState(today);
+ const [y,m]=month.split('-').map(Number);
+ const byDay=useMemo(()=>{const map=new Map();for(const e of events){if(e.status==='CANCELLED'||(e.region_id&&region?.id&&e.region_id!==region.id))continue;const key=dateKey(e.event_at);if(key)map.set(key,[...(map.get(key)||[]),e]);}return map;},[events,region?.id]);
+ function move(offset){const d=new Date(Date.UTC(y,m-1+offset,1));const next=d.toISOString().slice(0,7);setMonth(next);setSelected(next+'-01');}
+ const dayEvents=(byDay.get(selected)||[]).slice().sort((a,b)=>new Date(a.event_at)-new Date(b.event_at));
+ const monthLabel=new Intl.DateTimeFormat('de-AT',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(Date.UTC(y,m-1,1)));
+ return <section className="panel ec-regional-calendar" aria-label="Regionaler Veranstaltungskalender"><header className="ec-upgrade-heading"><div><h2>Veranstaltungskalender</h2><p>{region?.name||'Deine Region'}</p></div><div className="ec-calendar-controls"><button type="button" aria-label="Vorheriger Monat" onClick={()=>move(-1)}>‹</button><strong>{monthLabel}</strong><button type="button" aria-label="Nächster Monat" onClick={()=>move(1)}>›</button><button type="button" onClick={()=>{setMonth(today.slice(0,7));setSelected(today);}}>Heute</button></div></header>
+ <div className="ec-calendar-grid">{['Mo','Di','Mi','Do','Fr','Sa','So'].map(d=><small key={d}>{d}</small>)}{calendarDays(y,m).map((day,i)=>{const key=month+'-'+String(day).padStart(2,'0'),amount=byDay.get(key)?.length||0;return day?<button type="button" key={key} aria-pressed={selected===key} aria-label={day+'. '+monthLabel+', '+amount+' Veranstaltungen'} data-today={key===today} onClick={()=>setSelected(key)}><strong>{day}</strong>{amount>0&&<span>{amount} <span className="ec-calendar-event-word">{amount===1?'Termin':'Termine'}</span></span>}</button>:<span key={'blank'+i}/>;})}</div>
+ <div className="ec-calendar-selected"><h3>{new Intl.DateTimeFormat('de-AT',{dateStyle:'full',timeZone:'UTC'}).format(new Date(selected+'T12:00:00Z'))}</h3>{dayEvents.length?dayEvents.map(e=><button key={e.id} type="button" onClick={()=>document.getElementById('ec-event-'+e.id)?.scrollIntoView({behavior:'smooth',block:'center'})}><strong>{e.title}</strong><span>{new Intl.DateTimeFormat('de-AT',{timeStyle:'short',timeZone:zone}).format(new Date(e.event_at))} Uhr{e.location?' · '+e.location:''} →</span></button>):<p>Keine Veranstaltungen an diesem Tag.</p>}</div></section>;
+}

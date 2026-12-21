@@ -34,6 +34,8 @@ let progress = null;
 let progressLoadedAt = 0;
 let progressPromise = null;
 let savedLayout = 'standard';
+let previewLayout = null;
+const shownLayout=()=>previewLayout||savedLayout;
 let pendingLayout = null;
 let savedLayoutLoadedAt = 0;
 let businessUnlocked = false;
@@ -250,7 +252,7 @@ function watchApp(app) {
   appObserver?.disconnect();
   observedApp = app;
   appObserver = new MutationObserver(() => {
-    const expected = savedLayout === 'standard' ? 'layout-standard' : `layout-${savedLayout}`;
+    const expected = shownLayout() === 'standard' ? 'layout-standard' : `layout-${shownLayout()}`;
     if (!app.classList.contains(expected)) queueSync();
   });
   appObserver.observe(app, { attributes: true, attributeFilter: ['class'] });
@@ -261,6 +263,7 @@ function watchShell() {
   shellObserver = new MutationObserver(() => {
     const app = document.querySelector('.app');
     if (app && app !== observedApp) queueSync();
+    if (!app && previewLayout) endPreview();
   });
   shellObserver.observe(document.documentElement, { childList: true, subtree: true });
 }
@@ -273,9 +276,9 @@ function syncTheme() {
   if (app) [...LEGACY_LAYOUTS].forEach((legacy) => app.classList.remove(`layout-${legacy}`));
   if (app) {
     app.classList.remove('layout-standard', ...Object.keys(THEMES));
-    if (savedLayout === 'standard') app.classList.add('layout-standard');
+    if (shownLayout() === 'standard') app.classList.add('layout-standard');
     else {
-      const wantedClass = `layout-${savedLayout}`;
+      const wantedClass = `layout-${shownLayout()}`;
       if (THEMES[wantedClass]) app.classList.add(wantedClass);
       else app.classList.add('layout-standard');
     }
@@ -326,6 +329,7 @@ else boot();
 document.addEventListener('change', (event) => {
   const select = event.target?.closest?.('select[name="profile_layout"]');
   if (!select) return;
+  if(previewLayout)endPreview();
   pendingLayout = String(select.value || 'standard');
   savedLayout = pendingLayout;
   savedLayoutLoadedAt = Date.now();
@@ -335,7 +339,7 @@ window.addEventListener('ec:navigate', () => {
   queueSync();
   if (document.querySelector('select[name="profile_layout"]')) void loadProgress(false);
 });
-window.addEventListener('ec:region-change', queueSync);
+window.addEventListener('ec:region-change', () => { endPreview();queueSync(); });
 window.addEventListener('focus', queueSync);
 window.addEventListener('ec:profile-layout-saved', (event) => {
   const layout = String(event.detail?.layout || '');
@@ -349,3 +353,24 @@ window.addEventListener('ec:profile-layout-saved', (event) => {
 window.addEventListener('ec:activity-progress-refresh', refreshProgress);
 window.addEventListener('ec:online-reward', refreshProgress);
 
+
+// Preview is a temporary display override only. Never call persistSavedLayout or mutate the saved choice.
+const previewNames={'standard':'Standard','theme-red':'Connect Rot','theme-blue':'Connect Blau','theme-alpine':'Alpin Grün','theme-teal':'Bergsee Türkis','theme-violet':'Enzian Violett','theme-copper':'Kupfer Nacht','theme-aurora':'Polarlicht','theme-neon':'Neon Grün','theme-neon-pink':'Neon Pink','theme-graphite':'Graphit'};
+function endPreview(){previewLayout=null;document.querySelector('.ec-design-preview-banner')?.remove();delete document.documentElement.dataset.ecThemePreview;queueSync();}
+function startPreview(layout){
+ if(layout!=='standard'&&!Object.hasOwn(THEMES,'layout-'+layout))return;
+ previewLayout=layout;document.documentElement.dataset.ecThemePreview='true';
+ let banner=document.querySelector('.ec-design-preview-banner');
+ if(!banner){banner=document.createElement('section');banner.className='ec-design-preview-banner';banner.setAttribute('aria-label','Temporäre Designvorschau');const title=document.createElement('strong');title.className='ec-preview-title';const copy=document.createElement('span');copy.textContent='Nur Vorschau – kein Kauf, keine Speicherung';const close=document.createElement('button');close.type='button';close.textContent='Vorschau beenden';close.onclick=endPreview;banner.append(title,copy,close);document.body.appendChild(banner);}
+ banner.querySelector('.ec-preview-title').textContent='Live-Vorschau · '+previewNames[layout];queueSync();
+}
+window.addEventListener('ec:theme-preview',e=>startPreview(String(e.detail?.layout||'')));
+window.addEventListener('ec:theme-preview-end',endPreview);
+window.addEventListener('pagehide',endPreview);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&previewLayout)endPreview();});
+supabase?.auth?.onAuthStateChange((event)=>{if(event==='SIGNED_OUT')endPreview();});
+const appearanceMedia=window.matchMedia('(prefers-color-scheme: dark)');
+function applyAppearance(mode){if(!['light','dark','system'].includes(mode))mode='light';document.documentElement.dataset.ecAppearance=mode==='dark'||(mode==='system'&&appearanceMedia.matches)?'dark':'light';}
+function currentAppearance(){try{return localStorage.getItem('ec-appearance-mode')||'light';}catch{return 'light';}}
+applyAppearance(currentAppearance());appearanceMedia.addEventListener?.('change',()=>applyAppearance(currentAppearance()));
+window.addEventListener('ec:appearance-change',e=>{const mode=e.detail?.mode;if(!['light','dark','system'].includes(mode))return;try{localStorage.setItem('ec-appearance-mode',mode);}catch{}applyAppearance(mode);});

@@ -192,7 +192,7 @@ function renderQuickAccess(menu,ctx){
   const r=ctx.rights;
   const items=[
     ['Admin-Zentrale','hub',true],
-    ['Regionale Verwaltung','admin',r.regionalManagement],
+    ['Regionales Dashboard','admin',r.regionalManagement],
     ['Mitglieder','members',r.members],
     ['Account-Freigaben','account-approvals',r.accountApprovals],
     ['Meldungen','reports',r.reports],
@@ -245,7 +245,7 @@ async function openHub() {
     r.news && tile('Neuigkeiten', 'Regionale Beiträge verwalten', 'news', hubIcons.news, 'orange'),
     r.community && tile('Veranstaltungen', 'Termine und Veranstaltungen verwalten', 'events', hubIcons.community, 'green'),
     r.properties && tile('Immobilien', 'Regionale Immobilienangebote', 'properties', hubIcons.manage, 'teal'),
-    r.regionalManagement && tile('Regionale Verwaltung', 'Mitglieder, Unternehmen und Marktplatz – je nach Freigabe', 'admin', hubIcons.manage, 'blue'),
+    r.regionalManagement && tile('Regionales Dashboard', 'Kennzahlen, Aufgaben und regionale Verwaltung', 'admin', hubIcons.manage, 'blue'),
     r.reports && tile('Meldungen', 'Offene Meldungen prüfen', 'reports', hubIcons.approvals, 'orange'),
     r.verifications && tile('Profil-Verifizierungen', 'Profilprüfungen bearbeiten', 'admin-account-review', hubIcons.approvals, 'green'),
     r.fullAdmin && tile('Verwaltung', 'Freigegebene Verwaltungsfunktionen', 'admin', hubIcons.manage, 'red'),
