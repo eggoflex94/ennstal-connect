@@ -3506,7 +3506,6 @@ function EventsPage({ guest=false, members, showNotice, events, eventRsvps, user
   const selectedGalleryEvent = events.find((event) => event.id === photoGalleryEventId);
   const galleryPhotos = photoGalleryEventId ? photosFor(photoGalleryEventId) : [];
   return <section className="events-page">
-    <RegionalCalendar key={activeRegion?.id} events={visibleEvents} region={activeRegion}/>
     {photoGalleryEventId && <div className="modal-overlay" role="presentation" onClick={() => !photoUploadBusy && setPhotoGalleryEventId(null)} style={{position:"fixed",inset:0,zIndex:12000,display:"grid",placeItems:"center",padding:12,background:"rgba(4,14,24,.8)"}}>
       <section className="panel" role="dialog" aria-modal="true" aria-label="Eventfotogalerie" onClick={(e) => e.stopPropagation()} style={{width:"min(100%,900px)",maxHeight:"90dvh",overflowY:"auto",padding:20}}>
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12}}>
@@ -3524,10 +3523,11 @@ function EventsPage({ guest=false, members, showNotice, events, eventRsvps, user
     </div>}
 
     <div className="page-heading">
-      <div><span className="eyebrow">VERANSTALTUNGEN</span><h1>Events</h1><p>Veranstaltungen aus dem Ennstal und darüber hinaus. Auch Termine von außerhalb sind willkommen.</p></div>
+      <div><span className="eyebrow">VERANSTALTUNGEN</span><h1>Events</h1><p>Veranstaltungen aus {activeRegion?.name || "deiner Region"} und darüber hinaus. Auch Termine von außerhalb sind willkommen.</p></div>
       <button type="button" className="secondary-button" onClick={()=>window.dispatchEvent(new CustomEvent("ec:navigate",{detail:{page:"board",source:"events"}}))}>Veranstaltungstipp teilen</button>{canCreateEvent && <button type="button" className="primary-button community-create-event-cta" onClick={() => { document.getElementById("event-create")?.scrollIntoView({ behavior:"smooth", block:"start" }); window.setTimeout(() => document.querySelector("#event-create input[name=title]")?.focus(), 450); }}>＋ Veranstaltung erstellen</button>}
     </div>
 
+    <RegionalCalendar key={activeRegion?.id} events={visibleEvents} region={activeRegion}/>
     <div className="events-modern-grid">
       {orderedEvents.length ? orderedEvents.map((event) => {
         const responses = eventRsvps.filter((item) => item.event_id === event.id);
