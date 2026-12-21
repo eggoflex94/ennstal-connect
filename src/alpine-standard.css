@@ -762,3 +762,40 @@ html[data-ec-theme="standard"] body .app.layout-standard > .site-footer {
     background-image: linear-gradient(90deg,#f9fcfaed 0%,#f9fcfadb 52%,#f9fcfa5c 100%),url('/hero.jpg') !important;
   }
 }
+
+
+/* Guests use the same Alpine navigation with a separately identified set of
+   React-owned buttons. Preserve readable text and icons on the dark shell. */
+html body.ec-regional-ui .ec-regional-shell.ec-guest-shell .ec-top-nav{
+  background:#173b33!important;
+  color:#fff!important;
+}
+html body.ec-regional-ui .ec-regional-shell.ec-guest-shell .ec-top-nav > button[data-ec-guest-page]{
+  background:transparent!important;
+  color:#fff!important;
+  border:1px solid transparent!important;
+  box-shadow:none!important;
+  text-shadow:none!important;
+  opacity:1!important;
+  font-weight:700!important;
+}
+html body.ec-regional-ui .ec-regional-shell.ec-guest-shell .ec-top-nav > button[data-ec-guest-page] > :is(b,span){
+  color:#fff!important;
+  opacity:1!important;
+  text-shadow:none!important;
+  font-weight:700!important;
+}
+html body.ec-regional-ui .ec-regional-shell.ec-guest-shell .ec-top-nav > button[data-ec-guest-page]:hover{
+  background:#2b574b!important;
+  border-color:#84ada0!important;
+}
+html body.ec-regional-ui .ec-regional-shell.ec-guest-shell .ec-top-nav > button[data-ec-guest-page]:focus-visible{
+  outline:2px solid #fff!important;
+  outline-offset:2px!important;
+}
+html body.ec-regional-ui .ec-regional-shell.ec-guest-shell .ec-top-nav > button[data-ec-guest-page][aria-current="page"]{
+  color:#fff!important;
+  background:#b74415!important;
+  border-color:#f6a17d!important;
+  box-shadow:inset 0 -2px 0 #f6a17d!important;
+}
