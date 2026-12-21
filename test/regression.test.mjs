@@ -1238,7 +1238,8 @@ test("admin standard permissions are limited and editable independently",async()
 test("every reward theme inherits the compact Alpine shell geometry without changing Standard", async () => {
   const [main, runtime, standard, parity] = await Promise.all(["src/main.jsx","src/standard-theme-runtime.js","src/alpine-standard.css","src/theme-layout-parity.css"].map(source));
   const themes = [...runtime.matchAll(/'layout-theme-([^']+)'\s*:/g)].map(match => match[1]);
-  assert.equal(themes.length, 9);
+  assert.equal(themes.length, 10);
+  assert.ok(themes.includes("graphite"), "purchased Graphit layout");
   for (const theme of themes) {
     assert.ok(parity.includes('html[data-ec-theme="' + theme + '"]'), theme + " palette");
     assert.ok(parity.includes(".layout-theme-" + theme), theme + " geometry");

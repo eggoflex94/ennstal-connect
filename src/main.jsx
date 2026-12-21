@@ -376,9 +376,7 @@ import "./nickname-color-final.css";
 import "./theme-layout-parity.css";
 import "./mandatory-alerts.css";
 import "./mandatory-alerts.js";
+import "./community-experience-polish.css";
 import "./alpine-standard.css";
 import "./sideboard-background-runtime.js";
 import "./groups-modern.css";
-
-
-import "./community-experience-polish.css";

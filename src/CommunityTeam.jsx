@@ -14,7 +14,7 @@ export default function CommunityTeam({activeRegion,guest=false}){
  {status==='ready'&&(!rows.length?<p>Derzeit sind keine Ansprechpartner eingetragen.</p>:<div className="ec-team-cards">{orderTeam(rows,activeRegion).map(row=>{
  const regional=row.role_label==='Regional Admin';const operator=row.role_label==='Betreiber';const star=operator?operatorStarSrc:regional||row.role_label==='Admin'?'/role-star-admin.svg?v=20261219-orange':'/supporter-star.svg?v=20261219-violet';
  return <article className="ec-team-card" key={row.user_id+':'+(row.region_id||'all')} data-in-region={row.region_id===activeRegion?.id?'true':'false'}>
- <div className="ec-team-person"><img className="ec-team-avatar" src={row.avatar_url||'/community-default-avatar.png'} alt=""/><div><strong {...(!guest?{'data-member-preview-id':row.user_id}:{})}>{row.nickname}</strong><span className="ec-team-role"><img src={star} alt=""/>{row.role_label}</span></div></div>
+ <div className="ec-team-person"><img className="ec-team-avatar" src={row.avatar_url||'/community-default-avatar-fast.svg'} alt=""/><div><strong {...(!guest?{'data-member-preview-id':row.user_id}:{})}>{row.nickname}</strong><span className="ec-team-role"><img src={star} alt=""/>{row.role_label}</span></div></div>
  <span className="ec-team-region">{row.region_name||'Keine Region zugeordnet'}</span>
  {row.responsibilities?.length?<ul>{[...new Set(row.responsibilities)].map(item=><li key={item}>{item}</li>)}</ul>:<p className="ec-team-muted">Noch keine öffentlichen Zuständigkeiten hinterlegt.</p>}
  </article>})}</div>)}
