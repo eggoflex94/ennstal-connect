@@ -205,7 +205,7 @@ function renderQuickAccess(menu,ctx){
   if(section?.dataset.signature===signature)return;
   if(!section){section=document.createElement('section');section.className='ec-admin-quick-access';menu.insertAdjacentElement('afterend',section);}
   section.dataset.signature=signature;
-  section.innerHTML=`<header><strong>Admin Tools</strong><small>${escapeHtml(ctx.regionName)} · Schnellzugriff</small></header><div>${items.map(([label,action])=>`<button type="button" data-quick-action="${action}">${escapeHtml(label)}<span aria-hidden="true">›</span></button>`).join('')}</div>`;
+  section.innerHTML=`<header class="ec-admin-quick-head"><strong>Admin Tools</strong><small>${escapeHtml(ctx.regionName)} · Schnellzugriff</small></header><div class="ec-admin-quick-list">${items.map(([label,action])=>`<button type="button" class="ec-admin-quick-button" data-quick-action="${action}"><span class="ec-admin-quick-label">${escapeHtml(label)}</span><span class="ec-admin-quick-arrow" aria-hidden="true">›</span></button>`).join('')}</div>`;
   section.querySelectorAll('button').forEach(button=>button.onclick=async()=>{
     // Re-check the current region and permissions when a shortcut is used.
     const next=await loadAccess();
