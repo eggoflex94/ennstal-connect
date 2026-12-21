@@ -1122,3 +1122,156 @@ article.member-card[data-role-theme="business"]:hover{
   .ec-auth-region-form-page{width:calc(100% - 10px)!important;margin:5px auto 18px!important}
   .ec-auth-form-region-banner{padding:16px!important;border-radius:20px!important}
 }
+
+
+/* Monochrome region landing — final authority. */
+.auth-page{
+  background:#efefec!important;
+}
+.ec-region-landing{
+  background:#f7f6f2!important;
+  border:1px solid #d6d4cf!important;
+  box-shadow:0 24px 70px rgba(0,0,0,.14)!important;
+  color:#202020!important;
+}
+.ec-region-landscape{
+  background:
+    linear-gradient(180deg,rgba(247,246,242,.12),rgba(247,246,242,.28)),
+    url('/region-mountain-sketch.svg') center/cover no-repeat!important;
+  filter:grayscale(1)!important;
+  opacity:1!important;
+}
+.ec-region-landscape::after{
+  background:linear-gradient(180deg,transparent 58%,rgba(247,246,242,.80) 86%,#f7f6f2 100%)!important;
+}
+.ec-region-brand{
+  background:rgba(255,255,255,.92)!important;
+  border:1px solid #d5d3cf!important;
+  box-shadow:0 10px 24px rgba(0,0,0,.08)!important;
+}
+.ec-region-brand img{
+  max-width:min(520px,82vw)!important;
+  max-height:84px!important;
+  filter:none!important;
+}
+.ec-region-mountain-mark{color:#2c2c2c!important}
+.ec-region-hero{color:#1f1f1f!important}
+.ec-region-hero h1{color:#1d1d1d!important;font-family:Georgia,"Times New Roman",serif!important;font-weight:700!important}
+.ec-region-hero p{color:#55524e!important}
+.ec-region-map{
+  min-height:560px!important;
+  background:transparent!important;
+}
+.ec-region-map::before{
+  inset:4% 2% 5%!important;
+  border:1px solid rgba(38,38,38,.22)!important;
+  background:rgba(255,255,255,.10)!important;
+  box-shadow:none!important;
+}
+.ec-region-map-mountains{display:none!important}
+.ec-region-map-zone{
+  min-height:118px!important;
+  border:1px solid #c9c7c2!important;
+  background:rgba(250,249,246,.94)!important;
+  color:#222!important;
+  border-radius:20px!important;
+  box-shadow:0 12px 28px rgba(0,0,0,.10)!important;
+  backdrop-filter:blur(8px)!important;
+}
+.ec-region-map-zone strong{
+  color:#222!important;
+  font-family:Georgia,"Times New Roman",serif!important;
+}
+.ec-region-map-zone small{color:#66615b!important}
+.ec-region-pin{
+  background:#fff!important;
+  border-color:#2b2b2b!important;
+  box-shadow:0 4px 12px rgba(0,0,0,.15)!important;
+}
+.zone-salzkammergut{
+  left:4%!important;top:15%!important;width:34%!important;
+  background:rgba(250,249,246,.94)!important;color:#222!important;
+}
+.zone-ennstal{
+  left:34%!important;top:48%!important;width:32%!important;
+  background:rgba(250,249,246,.94)!important;color:#222!important;
+}
+.zone-leoben{
+  right:4%!important;top:28%!important;width:34%!important;
+  background:rgba(250,249,246,.94)!important;color:#222!important;
+}
+.ec-region-map-zone:hover,
+.ec-region-map-zone.is-selected{
+  transform:translateY(-4px)!important;
+  filter:none!important;
+  border-color:#2b2b2b!important;
+  box-shadow:0 16px 34px rgba(0,0,0,.16),0 0 0 2px rgba(0,0,0,.06)!important;
+}
+.ec-region-map-zone.is-selected::before{
+  background:#262626!important;color:#fff!important;
+}
+.ec-region-global-choice{display:none!important}
+.ec-region-actions{
+  background:rgba(255,255,255,.92)!important;
+  border:1px solid #d3d0cb!important;
+  box-shadow:0 16px 34px rgba(0,0,0,.10)!important;
+}
+.ec-region-selected-summary span,
+.ec-region-selected-summary small{color:#6b6761!important}
+.ec-region-selected-summary strong{color:#222!important}
+.ec-region-action-primary{
+  background:#292929!important;
+  color:#fff!important;
+  box-shadow:0 10px 22px rgba(0,0,0,.18)!important;
+}
+.ec-region-action-secondary{
+  background:#fff!important;
+  color:#252525!important;
+  border:1px solid #aaa7a1!important;
+}
+.ec-region-actions>p{color:#68645e!important}
+.ec-auth-form-region-banner{
+  background:#f7f6f2!important;
+  border:1px solid #d6d4cf!important;
+}
+.ec-auth-form-region-banner>span,
+.ec-auth-form-region-banner h1,
+.ec-auth-form-region-banner p,
+.ec-auth-form-region-banner>strong{
+  color:#2d2d2d!important;
+}
+.ec-register-home-region button{
+  background:#faf9f6!important;
+  color:#272727!important;
+  border-color:#cecbc5!important;
+}
+.ec-register-home-region button.is-selected{
+  background:#f0efeb!important;
+  border-color:#2c2c2c!important;
+  box-shadow:0 0 0 2px rgba(0,0,0,.08)!important;
+}
+.ec-regional-admin-assign{
+  display:grid!important;
+  grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto!important;
+  gap:12px!important;
+  align-items:end!important;
+  margin:16px 0 18px!important;
+}
+.ec-regional-admin-assign label{display:grid!important;gap:6px!important}
+.ec-regional-admin-assign label>span{font-size:.76rem!important;font-weight:800!important;color:#52606b!important}
+.ec-regional-admin-assign select{min-height:44px!important}
+
+@media(max-width:900px){
+  .ec-region-map{min-height:620px!important}
+  .zone-salzkammergut{left:3%!important;top:10%!important;width:56%!important}
+  .zone-ennstal{left:8%!important;top:40%!important;width:54%!important}
+  .zone-leoben{right:3%!important;top:64%!important;width:58%!important}
+  .ec-regional-admin-assign{grid-template-columns:1fr!important}
+}
+@media(max-width:560px){
+  .ec-region-map{min-height:640px!important}
+  .zone-salzkammergut{left:2%!important;top:7%!important;width:76%!important}
+  .zone-ennstal{left:6%!important;top:36%!important;width:72%!important}
+  .zone-leoben{right:2%!important;top:62%!important;width:78%!important}
+  .ec-region-brand img{max-width:92vw!important;max-height:64px!important}
+}
