@@ -167,6 +167,7 @@ export default function App() {
   const [user, setUser] = useState(null);
   const [passwordRecovery, setPasswordRecovery] = useState(false);
   const [profile, setProfile] = useState(null);
+  const [approvalGate,setApprovalGate]=useState(null);
   const [suspendedAccount, setSuspendedAccount] = useState(null);
   const [reactivationPending, setReactivationPending] = useState(false);
   const [reactivationFeedback, setReactivationFeedback] = useState("");
@@ -261,7 +262,7 @@ export default function App() {
   const resetSession = () => {
     initializedProfileUser.current = null;
     setSectionStatus({ pending: [], failed: [] });
-    setUser(null); setProfile(null); setMembers([]); setFriendships([]);
+    setUser(null); setProfile(null); setApprovalGate(null); setMembers([]); setFriendships([]);
     setMessages([]); setNotifications([]); setWelcomeGreetings([]); setAdminMembers([]); setAdminLog([]); setActivationDashboard(null); setMemberEmails({}); setCanViewPersonalData(false); setMyAdminPermissions({});
     setReports([]); setBlockedUsers([]); setFeatureLocks([]); setProfileVisits([]);
     setProfileActivities([]); setRulesAccepted(null); setViewingMember(null);
@@ -635,6 +636,15 @@ export default function App() {
         return;
       }
       setSuspendedAccount(null);
+      // Fail closed: profile creation does not grant access to the community.
+      const approvalResult=await supabase.rpc("ec_my_account_approval");
+      if(!isCurrent()) return;
+      const approvalStatus=approvalResult.error ? "ERROR" : approvalResult.data?.status || "PENDING";
+      setApprovalGate({userId:currentUser.id,status:approvalStatus});
+      if(!["APPROVED","LEGACY_ACTIVE"].includes(approvalStatus)) {
+        setProfile(null); setMembers([]); setMessages([]); setFriendships([]); setNotifications([]);
+        setSectionStatus({pending:[],failed:[]}); return;
+      }
       const [bs, locks, ruleAcceptance, personalDataAllowed, loadedAdminPermissions] = await Promise.all([
         readOptional(supabase.from("user_blocks").select("*").eq("blocker_id", currentUser.id), [], "Blockierungen"),
         readOptional(supabase.from("user_feature_locks").select("*").eq("user_id", currentUser.id), [], "Funktionssperren"),
@@ -708,6 +718,11 @@ export default function App() {
     }
   };
   loadAllRef.current = loadAll;
+  useEffect(()=>{
+    if(!user?.id || approvalGate?.userId!==user.id || !["PENDING","CHANGES_REQUIRED"].includes(approvalGate.status)) return;
+    const timer=window.setInterval(()=>{if(!document.hidden)void loadAllRef.current?.();},30000);
+    return ()=>window.clearInterval(timer);
+  },[user?.id,approvalGate?.userId,approvalGate?.status]);
 
 
   async function openAccountReview() {
@@ -1989,6 +2004,8 @@ export default function App() {
     /><button className="forgot-password-button" onClick={requestPasswordReset}>Passwort vergessen?</button>{notice && <div className="toast">{notice}</div>}</div>;
   }
 
+  if(approvalGate?.userId!==user.id || !["APPROVED","LEGACY_ACTIVE"].includes(approvalGate.status)) return <div className="auth-page"><section className="panel" style={{maxWidth:540,margin:"10vh auto",padding:24,textAlign:"center"}}><div role="status"><h1>{approvalGate?.status==="ERROR" ? "Freigabe konnte nicht geprüft werden" : approvalGate?.userId===user.id ? "Dein Account wartet auf Freigabe" : "Dein Account wird geprüft …"}</h1><p>Die Community ist erst nach der ausdrücklichen Account-Freigabe verfügbar.</p></div><AccountApprovalNotice key={user.id} userId={user.id} onUpdated={()=>void loadAll()}/><button type="button" className="primary-button" onClick={()=>void loadAll()}>Freigabestatus aktualisieren</button><p><button type="button" className="secondary-button" onClick={leaveSuspendedAccount}>Abmelden</button></p></section></div>;
+
   const unread = messages.filter((m) => m.receiver_id === user.id && !m.is_read).length;
   const unreadNotifications = notifications.filter((item) => !item.read_at).length;
   const myRole = roleLabel(profile?.role);
@@ -2018,7 +2035,7 @@ export default function App() {
         </nav>
         <button className="sidebar-logout" onClick={logout}>⇥ <span>Abmelden</span></button>
       </aside>
-      <main className="modern-main"><div className="content-root"><AccountApprovalNotice key={user.id} userId={user.id} onUpdated={() => void loadAll()}/>{networkIssue && <aside className="network-recovery-banner" role="status" aria-live="polite"><div><strong>Verbindung unterbrochen</strong><span>Ennstal Connect bleibt geöffnet. Bereits geladene Inhalte sind weiter sichtbar.</span></div><button type="button" className="secondary-button" onClick={() => { setNetworkIssue(false); void loadAllRef.current?.(); }}>Erneut versuchen</button></aside>}{(sectionStatus.pending.length > 0 || sectionStatus.failed.length > 0) && <aside className="panel" role="status" aria-live="polite">{sectionStatus.pending.length > 0 && <p>Weitere Inhalte werden geladen …</p>}{sectionStatus.failed.length > 0 && <><p>Noch nicht aktualisiert: {sectionStatus.failed.join(", ")}. Bereits geladene Inhalte bleiben verfügbar.</p><button type="button" className="secondary-button" disabled={sectionStatus.pending.length > 0} onClick={() => void loadAllRef.current()}>Erneut laden</button></>}</aside>}{notice && <div className="toast">{notice}</div>}
+      <main className="modern-main"><div className="content-root">{networkIssue && <aside className="network-recovery-banner" role="status" aria-live="polite"><div><strong>Verbindung unterbrochen</strong><span>Ennstal Connect bleibt geöffnet. Bereits geladene Inhalte sind weiter sichtbar.</span></div><button type="button" className="secondary-button" onClick={() => { setNetworkIssue(false); void loadAllRef.current?.(); }}>Erneut versuchen</button></aside>}{(sectionStatus.pending.length > 0 || sectionStatus.failed.length > 0) && <aside className="panel" role="status" aria-live="polite">{sectionStatus.pending.length > 0 && <p>Weitere Inhalte werden geladen …</p>}{sectionStatus.failed.length > 0 && <><p>Noch nicht aktualisiert: {sectionStatus.failed.join(", ")}. Bereits geladene Inhalte bleiben verfügbar.</p><button type="button" className="secondary-button" disabled={sectionStatus.pending.length > 0} onClick={() => void loadAllRef.current()}>Erneut laden</button></>}</aside>}{notice && <div className="toast">{notice}</div>}
         {page === "marketplace" && <KaufpunkteMarket user={user} profile={profile} canManage={hasAdminPermission("manage_marketplace")} onNickColorChange={(color,balance)=>{setProfile(current=>current?{...current,market_nickname_color:color,...(Number.isFinite(balance)?{purchase_points:balance}:{})}:current);setMembers(current=>current.map(m=>m.id===user.id?{...m,market_nickname_color:color}:m));}} />}
         {page === "properties" && <PropertyListings user={user} profile={profile} activeRegion={activeRegion} regions={regions} canManage={hasAdminPermission("manage_marketplace") || hasRegionalRight("properties")} />}
         {page === "home" && (
