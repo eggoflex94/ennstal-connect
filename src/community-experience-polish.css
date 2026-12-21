@@ -58,6 +58,10 @@ html body .ec-right-dock > .ec-admin-quick-access > .ec-admin-quick-list > butto
 }
 html body .ec-right-dock > .ec-admin-quick-access .ec-admin-quick-button:hover,
 html body .ec-right-dock > .ec-admin-quick-access .ec-admin-quick-button:focus-visible { outline:2px solid currentColor!important; outline-offset:1px!important; }
+/* A late legacy dock refresh must not reintroduce a second Admin-Zentrale. */
+html[data-ec-theme] body .ec-right-dock:has(> .ec-admin-quick-access) > .ec-compact-menu-grid > :is([data-ec-admin-central-hub="1"],.ec-admin-central-entry) {
+  display:none!important;
+}
 .ec-admin-hub .ec-admin-hub-tile { min-height:96px; }
 .ec-admin-hub .ec-admin-hub-tile small { color:#4d6277; }
 .admin-page .ec-regional-management-summary { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin:14px 0; }

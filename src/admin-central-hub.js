@@ -1,9 +1,5 @@
 import { supabase } from './supabaseClient';
 
-const svg = {
-  admin: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><path d="m17 13 .9 2.2 2.3.2-1.8 1.5.6 2.2-2-1.2-2 1.2.6-2.2-1.8-1.5 2.3-.2L17 13Z"/></svg>',
-};
-
 let access = null;
 let loading = false;
 let refreshTimer = null;
@@ -142,38 +138,16 @@ async function ensureButton() {
   const ctx = access || await loadAccess();
   const menu = grid();
   if (!menu) return false;
+
+  // The regional quick-access list is the sole entry point in the sideboard.
+  // Remove the previous compact-grid hub shortcut, including any stale copies.
+  menu.querySelectorAll('[data-ec-admin-central-hub="1"], .ec-admin-central-entry').forEach(node => node.remove());
   if (!ctx) {
-    menu.querySelector('[data-ec-admin-central-hub="1"]')?.remove();
     renderQuickAccess(menu,null);
     return false;
   }
 
-  let button = menu.querySelector('[data-ec-admin-central-hub="1"]');
-  if (!button) {
-    button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'ec-compact-menu-item ec-dashboard-utility-button ec-admin-central-entry';
-  }
-
-  button.dataset.ecAdminCentralHub = '1';
-  button.dataset.ecCompactLabel = 'Admin-Zentrale';
-  button.dataset.ecIconTone = 'admin';
-  button.title = 'Admin-Zentrale';
-  button.setAttribute('aria-label', 'Admin-Zentrale');
-  button.innerHTML = `<span class="ec-compact-menu-icon ec-admin-central-icon">${svg.admin}<b class="ec-admin-central-badge" aria-hidden="true">A</b></span><span class="ec-compact-menu-label">Admin-Zentrale</span>`;
-  button.dataset.ecAdminCentralReady = '1';
-
-  if (button.parentElement !== menu) {
-    menu.appendChild(button);
-  }
-
-  button.onclick = async (event) => {
-    event.preventDefault();
-    event.stopPropagation();
-    document.body.classList.remove('ec-dock-open');
-    await openHub();
-  };
-  removeCompetingAdminButtons(button);
+  removeCompetingAdminButtons(null);
   renderQuickAccess(menu,ctx);
   return true;
 }
@@ -213,7 +187,7 @@ function renderQuickAccess(menu,ctx){
     const action=button.dataset.quickAction;
     const allowed={hub:true,admin:next.rights.fullAdmin||next.rights.regionalManagement,members:next.rights.members,'account-approvals':next.rights.accountApprovals,reports:next.rights.reports,'admin-forum':next.rights.forum,'system-errors':next.rights.head,'admin-log':next.rights.head};
     if(!allowed[action]){scheduleRefresh(0);return;}
-    if(action==='hub')return openHub();
+    if(action==='hub'){document.body.classList.remove('ec-dock-open');return openHub();}
     navigateAdmin(action);
   });
 }

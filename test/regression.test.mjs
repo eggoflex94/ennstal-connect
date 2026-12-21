@@ -403,11 +403,13 @@ test("regional dashboard renders its compact icon grid natively", async()=>{
 });
 
 
-test("Admin Central stays in the compact dashboard icon grid", async()=>{
+test("Admin Central is only in the regional quick-access list, not the compact dashboard grid", async()=>{
   const hub=await source("src/admin-central-hub.js");
   const placement=await source("src/admin-access-placement-final.js");
   assert.match(hub,/querySelector\(':scope > \.ec-compact-menu-grid'\)/);
-  assert.match(hub,/dataset\.ecAdminCentralHub = '1'/);
+  assert.match(hub,/menu\.querySelectorAll\('\[data-ec-admin-central-hub="1"\], \.ec-admin-central-entry'\)\.forEach\(node => node\.remove\(\)\)/);
+  assert.match(hub,/\['Admin-Zentrale','hub',true\]/);
+  assert.doesNotMatch(hub,/menu\.appendChild\(button\)/);
   assert.match(placement,/:not\(\[data-ec-admin-central-hub="1"\]\)/);
 });
 
