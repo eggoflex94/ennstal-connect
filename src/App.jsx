@@ -2853,10 +2853,48 @@ function ActivationDashboard({ data, onRefresh, forumPosts, forumReplies, events
 
 function RegionalAdminManager({ members = [], regions = [], assignments = [], onChange }) {
   const activeAssignments = assignments.filter((item) => item?.active !== false);
+  const [memberId,setMemberId]=useState("");
+  const [regionId,setRegionId]=useState("");
+  const [busy,setBusy]=useState(false);
+  const candidates=members
+    .filter((member)=>!member?.is_primary_head_admin && member?.account_status === "ACTIVE")
+    .slice()
+    .sort((a,b)=>getName(a).localeCompare(getName(b),"de"));
+
+  const assign=async()=>{
+    const member=candidates.find((item)=>item.id===memberId);
+    if(!member||!regionId||busy)return;
+    setBusy(true);
+    try{
+      await onChange?.(member,regionId,true);
+      setMemberId("");
+      setRegionId("");
+    } finally { setBusy(false); }
+  };
+
   return <section className="panel ec-regional-admin-manager">
     <span className="eyebrow">REGIONALADMINISTRATION</span>
     <h2>Regional Admins ernennen</h2>
-    <p>Nur der Betreiber kann Regionaladmins vergeben. Die Adminrechte gelten ausschließlich in der gewählten Region; außerhalb davon und in Global erscheint das Mitglied als Community Plus.</p>
+    <p>Nur der Betreiber kann Regionaladmins vergeben. Die Rechte gelten ausschließlich in der zugewiesenen Region. In allen anderen Regionen wird das Mitglied als Community Plus angezeigt.</p>
+
+    <div className="ec-regional-admin-assign">
+      <label><span>Mitglied</span>
+        <select value={memberId} onChange={(event)=>setMemberId(event.target.value)}>
+          <option value="">Mitglied auswählen …</option>
+          {candidates.map((member)=><option key={member.id} value={member.id}>{getName(member)}</option>)}
+        </select>
+      </label>
+      <label><span>Region</span>
+        <select value={regionId} onChange={(event)=>setRegionId(event.target.value)}>
+          <option value="">Region auswählen …</option>
+          {regions.map((region)=><option key={region.id} value={region.id}>{region.name}</option>)}
+        </select>
+      </label>
+      <button type="button" className="primary-button" disabled={!memberId||!regionId||busy} onClick={assign}>
+        {busy?"Wird vergeben …":"Regional Admin ernennen"}
+      </button>
+    </div>
+
     <div className="ec-regional-admin-grid">
       {regions.map((region) => {
         const assigned = activeAssignments.filter((item) => item.region_id === region.id);
@@ -2869,14 +2907,6 @@ function RegionalAdminManager({ members = [], regions = [], assignments = [], on
             })}
             {!assigned.length && <small>Noch niemand zugewiesen.</small>}
           </div>
-          <select defaultValue="" onChange={(event) => {
-            const member = members.find((item) => item.id === event.target.value);
-            if (member) void onChange(member, region.id, true);
-            event.target.value = "";
-          }}>
-            <option value="">Regional Admin hinzufügen …</option>
-            {members.filter((member) => !member.is_primary_head_admin && member.account_status === "ACTIVE" && !assigned.some((item) => item.user_id === member.id)).map((member) => <option key={member.id} value={member.id}>{getName(member)}</option>)}
-          </select>
         </article>;
       })}
     </div>
