@@ -22,3 +22,6 @@
 @media(max-width:760px){.ec-guest-shell .ec-guest-auth-dock{position:fixed!important;top:0!important;right:0!important;bottom:0!important;max-height:100dvh!important;height:100dvh!important;overflow-y:auto!important;transform:translateX(110%)!important;visibility:hidden!important;z-index:12000!important;padding:60px 16px 18px!important;width:min(90vw,340px)!important}.ec-guest-drawer-open .ec-guest-shell .ec-guest-auth-dock{transform:none!important;visibility:visible!important}.ec-guest-auth-dock .ec-guest-sidebar{max-height:none;overflow:visible}.ec-guest-shell .ec-guest-dock-toggle{display:flex!important}.ec-guest-shell .ec-dock-close{display:grid!important}.app[data-ec-guest] .dashboard-layout>.modern-main{padding-right:12px!important}.app[data-ec-guest]>.site-footer{margin:18px 12px!important}}
 
 body.ec-regional-ui > .ec-guest-shell > .ec-guest-auth-dock .ec-guest-sidebar{scroll-margin-top:145px}
+
+/* Signed-in-only legacy widgets must not appear in the guest account dock. */
+body .ec-guest-shell .ec-guest-auth-dock > :not(.ec-dock-close):not(.ec-guest-sidebar){display:none!important}

@@ -283,7 +283,7 @@ export default function NativeMembersDirectory({ guest=false, members = [], regi
       {!guest&&!showSuspended && <label><input type="checkbox" checked={onlineOnly} onChange={(event) => setOnlineOnly(event.target.checked)} /> Nur online</label>}
       {!guest&&<label><input type="checkbox" checked={newOnly} onChange={(event) => setNewOnly(event.target.checked)} /> Neu seit 30 Tagen</label>}
       <div className="native-member-quick-filters">
-        <span className="native-member-region-lock">Region: <strong>{activeRegion?.name || "Global"}</strong> · Wechsel nur über die Anmeldeseite</span>
+        <span className="native-member-region-lock">Region: <strong>{activeRegion?.name || "Global"}</strong> · {guest?"Wechsel über die Regionsauswahl":"Wechsel nur über die Anmeldeseite"}</span>
         {!guest&&<button type="button" className={crossRegionSearch ? "active" : ""} aria-pressed={crossRegionSearch} onClick={() => setCrossRegionSearch(value => !value)}>
           {crossRegionSearch ? "✓ Alle Regionen werden durchsucht" : "🔎 Alle Regionen durchsuchen"}
         </button>}
@@ -294,7 +294,8 @@ export default function NativeMembersDirectory({ guest=false, members = [], regi
 
     <div className="member-grid native-member-grid" style={showSuspended && canViewSuspended ? {display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(min(100%,260px),1fr))",gap:16,alignItems:"stretch"} : undefined}>
       {pagedVisible.map((member) => {
-        const cardMember = directoryCardMember(member,{regions,activeRegion,regionalAssignments});
+        const cardAssignments = guest ? explicitRegionalRegions(member).map(region=>({user_id:member.id,region_id:region.id,active:true})) : regionalAssignments;
+        const cardMember = directoryCardMember(member,{regions,activeRegion,regionalAssignments:cardAssignments});
         return showSuspended && canViewSuspended
           ? <article key={member.id} className="panel" style={{padding:16,borderRadius:16,display:"flex",flexDirection:"column",gap:10,minWidth:0}}>
               <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,flexWrap:"wrap"}}>
