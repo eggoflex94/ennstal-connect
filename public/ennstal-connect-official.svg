@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 118" role="img" aria-labelledby="title desc">
+<title id="title">Ennstal Connect</title>
+<desc id="desc">Offizielles Ennstal Connect Logo mit grünem Sternsymbol und Claim Regional. Echt. Gemeinsam.</desc>
+<defs>
+  <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#315f55"/>
+    <stop offset="1" stop-color="#173d35"/>
+  </linearGradient>
+  <filter id="s" x="-30%" y="-30%" width="160%" height="160%">
+    <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#173d35" flood-opacity=".22"/>
+  </filter>
+</defs>
+<g transform="translate(4 5)" filter="url(#s)">
+  <rect x="0" y="0" width="104" height="104" rx="22" fill="#eef5f1" stroke="#8da79f" stroke-width="2"/>
+  <rect x="8" y="8" width="88" height="88" rx="18" fill="url(#g)" stroke="#d7e5df" stroke-width="3"/>
+  <path d="M52 27.5l8.4 17 18.8 2.7-13.6 13.2 3.2 18.7L52 70.3 35.2 79.1l3.2-18.7-13.6-13.2 18.8-2.7z" fill="#fff"/>
+</g>
+<g fill="#173d35">
+  <text x="128" y="58" font-family="Arial,Helvetica,sans-serif" font-size="52" font-weight="800" letter-spacing="-1.2">Ennstal Connect</text>
+  <text x="130" y="88" font-family="Arial,Helvetica,sans-serif" font-size="15" font-weight="800" letter-spacing="3.1">REGIONAL. ECHT. GEMEINSAM.</text>
+</g>
+</svg>
