@@ -3307,7 +3307,7 @@ function NewAuth({ login, register, loginPending = false, loginFeedback = "", in
       <div className="ec-auth-region-form-shell">
         <button type="button" className="ec-auth-back-to-regions" onClick={() => setStage("gate")}>← Andere Region wählen</button>
         <div className={`ec-auth-form-region-banner region-${selected.tone}`}>
-          <img src="/ennstal-connect-community-logo.png" alt="Ennstal Connect"/>
+          <img src="/ennstal-connect-official.svg" alt="Ennstal Connect"/>
           <span>ANMELDUNG · {selectedLabel.toUpperCase()}</span>
           <h1>Willkommen in {selectedLabel}</h1>
           <p>Du öffnest jetzt die Community dieser Region. Wechseln kannst du erst wieder über diese Einstiegsseite.</p>
@@ -3332,7 +3332,7 @@ function NewAuth({ login, register, loginPending = false, loginFeedback = "", in
       <div className="ec-auth-region-form-shell">
         <button type="button" className="ec-auth-back-to-regions" onClick={() => setStage("gate")}>← Zur Regionsauswahl</button>
         <div className={`ec-auth-form-region-banner region-${homeChoice.tone}`}>
-          <img src="/ennstal-connect-community-logo.png" alt="Ennstal Connect"/>
+          <img src="/ennstal-connect-official.svg" alt="Ennstal Connect"/>
           <span>REGISTRIERUNG</span>
           <h1>Wähle deine Heimatregion</h1>
           <p>Deine Heimatregion gehört zu deinem Profil und kann später von dir geändert werden.</p>
@@ -3369,7 +3369,7 @@ function NewAuth({ login, register, loginPending = false, loginFeedback = "", in
   return <div className="ec-region-landing">
     <div className="ec-region-landscape" aria-hidden="true"/>
     <header className="ec-region-brand">
-      <img src="/ennstal-connect-community-logo.png" alt="Ennstal Connect"/>
+      <img src="/ennstal-connect-official.svg" alt="Ennstal Connect"/>
       <span>Regional. Echt. Gemeinsam.</span>
     </header>
 
