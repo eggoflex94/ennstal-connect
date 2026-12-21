@@ -1,0 +1,1 @@
+export const TOP_LINKS=[["⌂","Startseite","home"],["♟","Mitglieder","members"],["●","Gruppen","groups"],["▣","Events","events"],["▥","Community","community"],["🛍","Marktplatz","marketplace"],["🏡","Immobilien","properties"]];

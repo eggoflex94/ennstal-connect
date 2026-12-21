@@ -5,16 +5,18 @@ import {supabase} from "./supabaseClient";
 const TYPES={APARTMENT:"Wohnung",HOUSE:"Haus",LAND:"Grundstück",COMMERCIAL:"Gewerbe",OTHER:"Sonstiges"};
 const empty={title:"",description:"",offer_type:"SALE",property_type:"APARTMENT",location:"",price:"",area_sqm:"",rooms:"",contact_info:"",image_url:"",scope:"REGION",feature_requested:false};
 
-export default function PropertyListings({user,profile,activeRegion,regions=[],canManage=false}){
+export default function PropertyListings({guestListings=null,onRequireAccount,onGuestReload,user,profile,activeRegion,regions=[],canManage=false}){
  const [items,setItems]=useState([]),[error,setError]=useState(""),[busy,setBusy]=useState(false),[form,setForm]=useState(empty),[showForm,setShowForm]=useState(false);
  const [approvalOnly,setApprovalOnly]=useState(false),[photoBusy,setPhotoBusy]=useState(false);
  const [query,setQuery]=useState(""),[type,setType]=useState("ALL"),[offer,setOffer]=useState("ALL"),[maxPrice,setMaxPrice]=useState(""),[editing,setEditing]=useState(null);
+ const guest=Array.isArray(guestListings);
  const isGlobalView=activeRegion?.slug==="global";
  const activeRegionId=isGlobalView?null:activeRegion?.id||profile?.home_region_id||null;
  const activeRegionName=isGlobalView?"Global":activeRegion?.name||regions.find(r=>r.id===activeRegionId)?.name||"Region";
  const isBusiness=profile?.account_badge==="BUSINESS";
 
  async function load(){
+  if(guest){onGuestReload?.();return;}
   const {data,error:e}=await supabase.from("property_listings").select("*").order("created_at",{ascending:false}).limit(250);
   if(e)setError(e.message);else{setItems(data||[]);setError("");}
  }
@@ -73,7 +75,7 @@ export default function PropertyListings({user,profile,activeRegion,regions=[],c
  }
 
  const scopeMatches=(item)=>{
-  if(item.owner_id===user?.id)return true;
+  if(user?.id&&item.owner_id===user.id)return true;
   if(isGlobalView)return true;
   return item.is_global===true||item.region_id===activeRegionId;
  };
@@ -84,7 +86,7 @@ export default function PropertyListings({user,profile,activeRegion,regions=[],c
   return item.region_id===activeRegionId&&!item.is_global;
  }),[items,isGlobalView,activeRegionId]);
 
- const visible=items.filter(item=>
+ const visible=(guest?guestListings.map(item=>({...item,status:"ACTIVE",region_id:activeRegionId})):items).filter(item=>
   scopeMatches(item)
   &&(!approvalOnly||!canManage||item.status==="PENDING")
   &&(item.status==="ACTIVE"||item.owner_id===user?.id||(canManage&&(!isGlobalView?item.region_id===activeRegionId:true)))
@@ -97,7 +99,7 @@ export default function PropertyListings({user,profile,activeRegion,regions=[],c
  const scopeLabel=(item)=>item.is_global?"Global":regions.find(r=>r.id===item.region_id)?.short_name||regions.find(r=>r.id===item.region_id)?.name||activeRegionName;
 
  return <section className="panel ec-property-market" aria-label="Immobilienmarkt">
- <div className="ec-property-head"><div><span className="eyebrow">{isGlobalView?"GLOBALER IMMOBILIENMARKT":"REGIONALER IMMOBILIENMARKT"}</span><h2>🏡 Immobilien kaufen & mieten</h2><p>{isGlobalView?"Angebote aus allen Regionen gemeinsam.":`Angebote aus ${activeRegionName} sowie globale Inserate.`}</p></div><button type="button" className="primary-button" onClick={()=>{setEditing(null);setForm({...empty,scope:isGlobalView?"GLOBAL":"REGION"});setShowForm(v=>!v);}}>{showForm?"Abbrechen":"+ Immobilie anbieten"}</button></div>
+ <div className="ec-property-head"><div><span className="eyebrow">{isGlobalView?"GLOBALER IMMOBILIENMARKT":"REGIONALER IMMOBILIENMARKT"}</span><h2>🏡 Immobilien kaufen & mieten</h2><p>{isGlobalView?"Angebote aus allen Regionen gemeinsam.":`Angebote aus ${activeRegionName} sowie globale Inserate.`}</p></div><button type="button" className="primary-button" onClick={()=>{if(guest){onRequireAccount?.();return;}setEditing(null);setForm({...empty,scope:isGlobalView?"GLOBAL":"REGION"});setShowForm(v=>!v);}}>{showForm?"Abbrechen":"+ Immobilie anbieten"}</button></div>
 
  {showForm&&<form onSubmit={save} className="ec-property-form">
  <h3>{editing?"Immobilienangebot bearbeiten":"Neues Immobilienangebot"}</h3>
@@ -135,9 +137,10 @@ export default function PropertyListings({user,profile,activeRegion,regions=[],c
  {item.image_url&&<img src={item.image_url} alt={item.title} loading="lazy"/>}
  <div><small>{item.offer_type==="RENT"?"Zur Miete":"Zum Kauf"} · {TYPES[item.property_type]} · {scopeLabel(item)} {item.status==="CLOSED"?"· Beendet":item.status==="PENDING"?"· Wartet auf Freigabe":item.status==="REJECTED"?"· Abgelehnt":""}</small>
  {item.is_featured&&<span className="ec-property-featured">★ Hervorgehoben</span>}
- <h3>{item.title}</h3><strong>{Number(item.price).toLocaleString("de-AT",{style:"currency",currency:"EUR"})}{item.offer_type==="RENT"?"/Monat":""}</strong><span>📍 {item.location}</span><span>{item.area_sqm?item.area_sqm+" m²":""}{item.rooms?" · "+item.rooms+" Zimmer":""}</span><p>{item.description}</p><p><b>Kontakt:</b> {item.contact_info}</p>
+ <h3>{item.title}</h3><strong>{Number(item.price).toLocaleString("de-AT",{style:"currency",currency:"EUR"})}{item.offer_type==="RENT"?"/Monat":""}</strong><span>📍 {item.location}</span><span>{item.area_sqm?item.area_sqm+" m²":""}{item.rooms?" · "+item.rooms+" Zimmer":""}</span><p>{item.description}</p>{guest?<button type="button" className="secondary-button" onClick={onRequireAccount}>Kontakt & Details</button>:<p><b>Kontakt:</b> {item.contact_info}</p>}
  {canManage&&item.status==="PENDING"&&<div className="ec-property-actions"><button type="button" disabled={busy} onClick={()=>void review(item,"ACTIVE")}>✓ Freigeben</button><button type="button" disabled={busy} onClick={()=>void review(item,"REJECTED")}>✕ Ablehnen</button></div>}
- {(item.owner_id===user?.id||canManage)&&<div className="ec-property-actions">{item.status==="ACTIVE"&&<button type="button" disabled={busy} onClick={()=>{setForm({...empty,...item,scope:item.is_global?"GLOBAL":"REGION",price:String(item.price),area_sqm:item.area_sqm||"",rooms:item.rooms||"",image_url:item.image_url||""});setEditing(item.id);setShowForm(true);window.scrollTo({top:0,behavior:"smooth"});}}>Bearbeiten</button>}{item.owner_id===user?.id&&item.status==="ACTIVE"&&<button type="button" disabled={busy} onClick={()=>void close(item)}>Angebot beenden</button>}</div>}</div></article>)}</div>
+ {(!guest&&(item.owner_id===user?.id||canManage))&&<div className="ec-property-actions">{item.status==="ACTIVE"&&<button type="button" disabled={busy} onClick={()=>{setForm({...empty,...item,scope:item.is_global?"GLOBAL":"REGION",price:String(item.price),area_sqm:item.area_sqm||"",rooms:item.rooms||"",image_url:item.image_url||""});setEditing(item.id);setShowForm(true);window.scrollTo({top:0,behavior:"smooth"});}}>Bearbeiten</button>}{item.owner_id===user?.id&&item.status==="ACTIVE"&&<button type="button" disabled={busy} onClick={()=>void close(item)}>Angebot beenden</button>}</div>}</div></article>)}</div>
  {!visible.length&&!error&&<p>Hier sind derzeit keine passenden Immobilienangebote vorhanden.</p>}
  </section>;
 }
+

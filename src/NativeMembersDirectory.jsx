@@ -28,7 +28,7 @@ function presenceOnline(member) {
   return Number.isFinite(last) && Date.now() - last < 5 * 60 * 1000;
 }
 
-export default function NativeMembersDirectory({ members = [], regions = [], activeRegion, profile, friendships = [], onOpen }) {
+export default function NativeMembersDirectory({ guest=false, members = [], regions = [], activeRegion, profile, friendships = [], onOpen }) {
   const [query, setQuery] = useState("");
   const [showSuspended, setShowSuspended] = useState(false);
   const [suspendedMembers, setSuspendedMembers] = useState([]);
@@ -36,7 +36,7 @@ export default function NativeMembersDirectory({ members = [], regions = [], act
   const canViewSuspended = isGlobalAdmin(profile);
   const [foundingHighlights, setFoundingHighlights] = useState({});
   useEffect(() => {
-    if (!supabase) return undefined;
+    if (guest || !supabase) return undefined;
     let cancelled = false;
     const load = async () => {
       const { data, error } = await supabase.rpc("ec_active_founding_members");
@@ -74,7 +74,7 @@ export default function NativeMembersDirectory({ members = [], regions = [], act
   }, [activeRegion?.id, activeRegion?.slug]);
 
   useEffect(() => {
-    if (!supabase) return undefined;
+    if (guest || !supabase) return undefined;
     const channel = supabase.channel("ec-native-member-presence")
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "profiles" }, (payload) => {
         const row = payload.new;
@@ -90,6 +90,7 @@ export default function NativeMembersDirectory({ members = [], regions = [], act
   }, []);
 
   useEffect(() => {
+    if(guest)return undefined;
     let cancelled = false;
     const loadAssignments = async () => {
       const { data, error } = await supabase
@@ -242,7 +243,7 @@ export default function NativeMembersDirectory({ members = [], regions = [], act
     <div className="page-heading native-members-heading">
       <div><span className="eyebrow">COMMUNITY</span><h1>Mitglieder</h1><p>Nach Rollen und Namen sortiert.</p></div>
       <div className="native-members-heading-actions">
-        <button
+        {!guest&&<button
           type="button"
           className="native-members-online-summary"
           onClick={showHomeRegionOnline}
@@ -252,7 +253,7 @@ export default function NativeMembersDirectory({ members = [], regions = [], act
           <span className="native-members-online-dot" aria-hidden="true" />
           <strong>{onlineHomeMembers.length} online</strong>
           <small>{homeRegion?.short_name || homeRegion?.name || "Heimatregion"}</small>
-        </button>
+        </button>}
         <div className="native-members-count"><strong>{visible.length} Treffer</strong>{visible.length > PAGE_SIZE && <small>Seite {page} von {pageCount}</small>}</div>
       </div>
     </div>
@@ -269,7 +270,7 @@ export default function NativeMembersDirectory({ members = [], regions = [], act
         <option value="ALL">Alle Regionen</option>
         {regions.map((region) => <option value={region.id} key={region.id}>{region.name}</option>)}
       </select>
-      <select value={districtFilter} onChange={(event) => setDistrictFilter(event.target.value)} aria-label="Mitglieder nach Bezirk filtern"><option value="ALL">Alle Bezirke</option>{STYRIAN_DISTRICTS.map(([code, name]) => <option key={code} value={code}>{name}</option>)}</select>
+      {!guest&&<select value={districtFilter} onChange={(event) => setDistrictFilter(event.target.value)} aria-label="Mitglieder nach Bezirk filtern"><option value="ALL">Alle Bezirke</option>{STYRIAN_DISTRICTS.map(([code, name]) => <option key={code} value={code}>{name}</option>)}</select>}
       {profile?.district_code && <button type="button" onClick={() => { setDistrictFilter(profile.district_code); }}>Menschen aus deiner Umgebung</button>}
       <select value={memberType} onChange={(event) => setMemberType(event.target.value)} aria-label="Mitgliedertyp auswählen">
         <option value="ALL">Alle Typen</option>
@@ -279,13 +280,13 @@ export default function NativeMembersDirectory({ members = [], regions = [], act
         <option value="MUNICIPALITY">Gemeinden</option>
         <option value="ADMIN">Administration</option>
       </select>
-      {!showSuspended && <label><input type="checkbox" checked={onlineOnly} onChange={(event) => setOnlineOnly(event.target.checked)} /> Nur online</label>}
-      <label><input type="checkbox" checked={newOnly} onChange={(event) => setNewOnly(event.target.checked)} /> Neu seit 30 Tagen</label>
+      {!guest&&!showSuspended && <label><input type="checkbox" checked={onlineOnly} onChange={(event) => setOnlineOnly(event.target.checked)} /> Nur online</label>}
+      {!guest&&<label><input type="checkbox" checked={newOnly} onChange={(event) => setNewOnly(event.target.checked)} /> Neu seit 30 Tagen</label>}
       <div className="native-member-quick-filters">
         <span className="native-member-region-lock">Region: <strong>{activeRegion?.name || "Global"}</strong> · Wechsel nur über die Anmeldeseite</span>
-        <button type="button" className={crossRegionSearch ? "active" : ""} aria-pressed={crossRegionSearch} onClick={() => setCrossRegionSearch(value => !value)}>
+        {!guest&&<button type="button" className={crossRegionSearch ? "active" : ""} aria-pressed={crossRegionSearch} onClick={() => setCrossRegionSearch(value => !value)}>
           {crossRegionSearch ? "✓ Alle Regionen werden durchsucht" : "🔎 Alle Regionen durchsuchen"}
-        </button>
+        </button>}
         {crossRegionSearch && <small className="native-member-cross-region-note">Nur die Suche ist regionsübergreifend. Deine aktive Community, Rechte und Inhalte bleiben in {activeRegion?.name || "Global"}.</small>}
         {(query || districtFilter !== "ALL" || onlineOnly || memberType !== "ALL" || newOnly || crossRegionSearch) && <button type="button" className="native-member-reset-filter" onClick={() => { setQuery(""); setRegionId(activeRegion?.id || "ALL"); setOnlineOnly(false); setMemberType("ALL"); setDistrictFilter("ALL"); setNewOnly(false); setCrossRegionSearch(false); }}>Filter zurücksetzen</button>}
       </div>
@@ -334,3 +335,4 @@ export default function NativeMembersDirectory({ members = [], regions = [], act
     </nav>}
   </section>;
 }
+
