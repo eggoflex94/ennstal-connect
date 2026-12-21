@@ -163,7 +163,8 @@ export default function NativeMembersDirectory({ members = [], regions = [], act
       if (isGlobalAdmin(member) || isRegionalAdminHere(member)) return 1;
       if (normalized(member?.role) === "MUNICIPALITY") return 3;
       if (isBusiness(member)) return 2;
-      if (normalized(member?.role) === "SUPPORTER" || isRegionalAdmin(member)) return 4;
+      if (normalized(member?.role) === "SUPPORTER") return 4;
+      if (isRegionalAdmin(member)) return 4;
       return 5;
     };
     return (showSuspended && canViewSuspended ? suspendedMembers : liveMembers)
