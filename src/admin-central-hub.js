@@ -34,27 +34,30 @@ function selectedRegionId(regions, profile) {
     || null;
 }
 
-function rightsFor({ profile, permissions, regionalAdmin, regionalPermissions, accountReviewAllowed }) {
+function rightsFor({ profile, permissions, regionalAdmin, regionalPermissions, regionalProfileRights, accountReviewAllowed }) {
   const role = String(profile?.role || '').toUpperCase();
   const head = role === 'HEAD_ADMIN' && profile?.is_primary_head_admin === true;
   const global = role === 'ADMIN';
   const p = permissions || {};
   const rp = new Set(regionalPermissions || []);
-  const regional = false;
+  const regional = Boolean(regionalAdmin);
+  const profileRights = new Set(regionalProfileRights || []);
   const has = (...keys) => keys.some((key) => rp.has(key));
   return {
     head,
     accountApprovals: accountReviewAllowed === true,
     global,
     regional,
-    forum: head || (global && !!profile.forum_moderator),
-    members: head || (global && ["warn_members","suspend_accounts","restore_accounts","edit_member_identity","request_verification","request_profile_photo","lock_forum","lock_messages","lock_friend_requests","view_point_history"].some(key => p[key] === true)),
-    groups: head || (global && !!p.manage_groups),
-    news: head || (global && !!p.manage_news),
-    community: head || (global && !!p.manage_events),
+    forum: head || !!profile?.forum_moderator,
+    members: head || (global && ["warn_members","suspend_accounts","restore_accounts","edit_member_identity","request_verification","request_profile_photo","lock_forum","lock_messages","lock_friend_requests","view_point_history","award_points","deduct_points","manage_points","manage_media","manage_members","manage_messages","manage_friend_requests"].some(key => p[key] === true)) || (regional && (has('MEMBERS') || profileRights.size > 0)),
+    groups: head || (global && !!p.manage_groups) || (regional && has('GROUPS')),
+    news: head || (global && !!p.manage_news) || (regional && has('NEWS')),
+    community: head || (global && !!p.manage_events) || (regional && has('EVENTS')),
+    properties: head || (global && !!p.manage_marketplace) || (regional && has('PROPERTIES')),
+    regionalManagement: regional && (rp.size > 0 || profileRights.size > 0),
     reports: head || (global && !!p.manage_reports),
     verifications: head || (global && !!p.manage_verifications),
-    fullAdmin: head,
+    fullAdmin: head || (global && Object.entries(p).some(([key,value]) => key !== "free_marketplace" && value === true)),
   };
 }
 
@@ -62,7 +65,7 @@ async function loadAccess() {
   if (loading || !supabase) return access;
   loading = true;
   try {
-    const { data: { user } } = await supabase.auth.getUser();
+    const { data: { user } } = await supabase.auth.getSession().then(({data})=>({data:{user:data?.session?.user}}));
     if (!user) { access = null; return null; }
 
     const [profileResult, permissionResult, regionalResult, moderationResult, regionResult] = await Promise.all([
@@ -78,16 +81,21 @@ async function loadAccess() {
 
     const activeRegionId = selectedRegionId(regionResult.data || [], profile);
     const regionalAdmin = Boolean(activeRegionId && (regionalResult.data || []).some((row) => row.region_id === activeRegionId && row.active !== false));
-    const regionalPermissions = (moderationResult.data || [])
-      .filter((row) => activeRegionId && row.region_id === activeRegionId && row.active !== false)
-      .flatMap((row) => Array.isArray(row.permissions) ? row.permissions.map((x) => String(x).toUpperCase()) : []);
+    // The app binds regional access to the current authentication session. Never infer profile rights
+    // from a role or an assignment alone; only accept the server result for this exact region.
+    const rightsResult = regionalAdmin ? await supabase.rpc('ec_current_regional_admin_rights') : {data:null};
+    const verified = !rightsResult.error && rightsResult.data?.region_id === activeRegionId ? rightsResult.data : null;
+    const regionalPermissions = verified?.content || [];
+    const regionalProfileRights = verified?.profile || [];
     access = {
       user,
       profile,
       permissions: permissionResult.data || {},
       regionalAdmin,
       regionalPermissions,
+      regionalProfileRights,
       activeRegionId,
+      regionName:(regionResult.data || []).find(r=>r.id===activeRegionId)?.name || "Region nicht ausgewählt",
     };
     const { data: accountReviewAllowed } = await supabase.rpc('ec_can_review_accounts');
     access.accountReviewAllowed = accountReviewAllowed === true;
@@ -98,6 +106,7 @@ async function loadAccess() {
       .some(([, value]) => value === true);
     const locallyAuthorized = access.rights.accountApprovals
       || access.rights.head
+      || access.rights.regionalManagement
       || (access.rights.global && (Boolean(profile.forum_moderator) || permissionValues));
 
     if (!locallyAuthorized) {
@@ -105,6 +114,7 @@ async function loadAccess() {
       if (accessError || allowed !== true) { access = null; return null; }
     }
 
+    if (selectedRegionId(regionResult.data || [], profile) !== activeRegionId) { access = null; return null; }
     return access;
   } catch (error) {
     console.warn('Admin-Zentrale konnte nicht geprüft werden:', error);
@@ -134,6 +144,7 @@ async function ensureButton() {
   if (!menu) return false;
   if (!ctx) {
     menu.querySelector('[data-ec-admin-central-hub="1"]')?.remove();
+    renderQuickAccess(menu,null);
     return false;
   }
 
@@ -163,7 +174,48 @@ async function ensureButton() {
     await openHub();
   };
   removeCompetingAdminButtons(button);
+  renderQuickAccess(menu,ctx);
   return true;
+}
+
+function navigateAdmin(action) {
+  document.body.classList.remove('ec-dock-open');
+  if(action==='system-errors') return window.dispatchEvent(new CustomEvent('ec:open-system-errors'));
+  if(action==='admin-tools') return window.dispatchEvent(new CustomEvent('ec:open-admin-tools'));
+  window.dispatchEvent(new CustomEvent('ec:navigate',{detail:{page:action,source:'admin-central'}}));
+}
+
+function renderQuickAccess(menu,ctx){
+  const dock=menu.parentElement;
+  let section=dock.querySelector(':scope > .ec-admin-quick-access');
+  if(!ctx){section?.remove();return;}
+  const r=ctx.rights;
+  const items=[
+    ['Admin-Zentrale','hub',true],
+    ['Regionale Verwaltung','admin',r.regionalManagement],
+    ['Mitglieder','members',r.members],
+    ['Account-Freigaben','account-approvals',r.accountApprovals],
+    ['Meldungen','reports',r.reports],
+    ['Admin-Forum','admin-forum',r.forum],
+    ['Verwaltung','admin',r.fullAdmin && !r.regionalManagement],
+    ['Fehlerzentrale','system-errors',r.head],
+    ['Admin-Protokoll','admin-log',r.head],
+  ].filter(x=>x[2]);
+  const signature=JSON.stringify([ctx.regionName,items]);
+  if(section?.dataset.signature===signature)return;
+  if(!section){section=document.createElement('section');section.className='ec-admin-quick-access';menu.insertAdjacentElement('afterend',section);}
+  section.dataset.signature=signature;
+  section.innerHTML=`<header><strong>Admin Tools</strong><small>${escapeHtml(ctx.regionName)} · Schnellzugriff</small></header><div>${items.map(([label,action])=>`<button type="button" data-quick-action="${action}">${escapeHtml(label)}<span aria-hidden="true">›</span></button>`).join('')}</div>`;
+  section.querySelectorAll('button').forEach(button=>button.onclick=async()=>{
+    // Re-check the current region and permissions when a shortcut is used.
+    const next=await loadAccess();
+    if(!next||next.activeRegionId!==ctx.activeRegionId){scheduleRefresh(0);return;}
+    const action=button.dataset.quickAction;
+    const allowed={hub:true,admin:next.rights.fullAdmin||next.rights.regionalManagement,members:next.rights.members,'account-approvals':next.rights.accountApprovals,reports:next.rights.reports,'admin-forum':next.rights.forum,'system-errors':next.rights.head,'admin-log':next.rights.head};
+    if(!allowed[action]){scheduleRefresh(0);return;}
+    if(action==='hub')return openHub();
+    navigateAdmin(action);
+  });
 }
 
 function tile(label, detail, action, icon, tone) {
@@ -187,18 +239,23 @@ async function openHub() {
   document.querySelector('.ec-admin-hub-overlay')?.remove();
   const r = ctx.rights;
   const tiles = [
-    tile('Admin-Forum', 'Überregional für alle Admins und Moderatoren', 'admin-forum', hubIcons.forum, 'violet'),
+    r.forum && tile('Admin-Forum', 'Interner Austausch des Admin- und Moderationsteams', 'admin-forum', hubIcons.forum, 'violet'),
     r.members && tile('Mitglieder', 'Mitglieder und freigegebene Moderationsfunktionen', 'members', hubIcons.members, 'blue'),
     r.groups && tile('Gruppen', 'Gruppenverwaltung nach deinen Rechten', 'groups', hubIcons.groups, 'teal'),
     r.news && tile('Neuigkeiten', 'Regionale Beiträge verwalten', 'news', hubIcons.news, 'orange'),
-    r.community && tile('Community', 'Termine und Community-Bereiche', 'community', hubIcons.community, 'green'),
+    r.community && tile('Veranstaltungen', 'Termine und Veranstaltungen verwalten', 'events', hubIcons.community, 'green'),
+    r.properties && tile('Immobilien', 'Regionale Immobilienangebote', 'properties', hubIcons.manage, 'teal'),
+    r.regionalManagement && tile('Regionale Verwaltung', 'Mitglieder, Unternehmen und Marktplatz – je nach Freigabe', 'admin', hubIcons.manage, 'blue'),
+    r.reports && tile('Meldungen', 'Offene Meldungen prüfen', 'reports', hubIcons.approvals, 'orange'),
     r.verifications && tile('Profil-Verifizierungen', 'Profilprüfungen bearbeiten', 'admin-account-review', hubIcons.approvals, 'green'),
-    r.fullAdmin && tile('Verwaltung', 'Erweiterte globale Admin-Verwaltung', 'admin', hubIcons.manage, 'red'),
+    r.fullAdmin && tile('Verwaltung', 'Freigegebene Verwaltungsfunktionen', 'admin', hubIcons.manage, 'red'),
     r.accountApprovals && tile('Accounts freigeben', 'Accounts prüfen, Auflagen senden und Brevo-Mailversand einrichten', 'account-approvals', hubIcons.approvals, 'green'),
+    r.head && tile('Fehlerzentrale', 'Technische Meldungen und Fehler prüfen', 'system-errors', hubIcons.activity, 'red'),
+    (r.head || r.global) && tile('Weitere Admin Tools', 'Systemdiagnose und Backup-Prüfung', 'admin-tools', hubIcons.manage, 'blue'),
     r.head && tile('Team-Aktivitäten', 'Alle privilegierten Aktionen kontrollieren', 'admin-log', hubIcons.activity, 'gold'),
   ].filter(Boolean).join('');
 
-  document.body.insertAdjacentHTML('beforeend', `<div class="ec-admin-hub-overlay" role="dialog" aria-modal="true" aria-label="Admin-Zentrale"><section class="ec-admin-hub"><header><div><span>ADMIN-ZENTRALE</span><h2>${escapeHtml(roleName(ctx.profile.role))}</h2><p>Du siehst nur Bereiche, für die dein Konto freigeschaltet ist. Das Admin-Forum ist für das gesamte Admin- und Moderationsteam überregional.</p></div><button type="button" class="ec-admin-hub-close" aria-label="Schließen">×</button></header><div class="ec-admin-hub-grid">${tiles}</div><div class="ec-admin-hub-forum-host" hidden></div></section></div>`);
+  document.body.insertAdjacentHTML('beforeend', `<div class="ec-admin-hub-overlay" role="dialog" aria-modal="true" aria-label="Admin-Zentrale"><section class="ec-admin-hub"><header><div><span>ADMIN-ZENTRALE</span><h2>${escapeHtml(ctx.rights.regional && !ctx.rights.head && !ctx.rights.global ? 'Regional Admin' : roleName(ctx.profile.role))}</h2><p><strong>Aktive Region: ${escapeHtml(ctx.regionName)}</strong> · Nur für dich freigegebene Werkzeuge.</p></div><button type="button" class="ec-admin-hub-close" aria-label="Schließen">×</button></header><div class="ec-admin-hub-grid">${tiles}</div><div class="ec-admin-hub-forum-host" hidden></div></section></div>`);
   const overlay = document.querySelector('.ec-admin-hub-overlay');
   if (!overlay) return;
   const closeButton = overlay.querySelector('.ec-admin-hub-close');
@@ -208,7 +265,7 @@ async function openHub() {
     button.onclick = async () => {
       const action = button.dataset.adminHubAction;
       overlay.remove();
-      window.dispatchEvent(new CustomEvent('ec:navigate', { detail: { page: action, source: 'admin-central' } }));
+      navigateAdmin(action);
     };
   });
 }
@@ -289,15 +346,18 @@ function scheduleRefresh(delay = 80) {
 window.addEventListener('ec:open-admin-central', () => void openHub());
 window.addEventListener('focus', () => scheduleRefresh(30));
 window.addEventListener('ec:navigate', scheduleMountAttempts);
-window.addEventListener('ec:region-change', () => scheduleRefresh(30));
+window.addEventListener('ec:region-change', () => {access=null;document.querySelector('.ec-admin-quick-access')?.remove();scheduleRefresh(30);});
+window.addEventListener('ec:regional-rights-ready',()=>scheduleRefresh(30));
 supabase?.auth?.onAuthStateChange?.((event) => {
   if (event === 'SIGNED_OUT') {
     access = null;
     clearMountTimers();
     document.querySelector('[data-ec-admin-central-hub="1"]')?.remove();
+    document.querySelector('.ec-admin-quick-access')?.remove();
     return;
   }
   scheduleRefresh(50);
 });
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => scheduleRefresh(0), { once: true });
 else scheduleRefresh(0);
+

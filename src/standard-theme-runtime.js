@@ -10,6 +10,7 @@ const THEMES = {
   'layout-theme-violet': { key: 'violet', logo: '/ennstal-connect-wordmark-violet.svg' },
   'layout-theme-copper': { key: 'copper', logo: '/ennstal-connect-wordmark-copper.svg' },
   'layout-theme-aurora': { key: 'aurora', logo: '/ennstal-connect-wordmark-aurora.svg' },
+  'layout-theme-graphite': { key: 'graphite', logo: '/ennstal-connect-wordmark-graphite.svg' },
 };
 const DEFAULT_LOGO = '/ennstal-connect-wordmark.svg';
 const LEGACY_LAYOUTS = new Set(['alpine', 'aurora', 'ocean', 'slate', 'ember', 'redwood', 'lavender', 'midnight', 'sunrise', 'neon']);
@@ -187,7 +188,7 @@ async function loadSavedLayout(force = false) {
   if (!force && savedLayoutLoadedAt && Date.now() - savedLayoutLoadedAt < 120000) return savedLayout;
   try {
     const { data: { session } } = await withTimeout(supabase.auth.getSession(), 5000);
-    if (!session?.user) return savedLayout;
+    if (!session?.user) { savedLayout='standard'; pendingLayout=null; return savedLayout; }
     const { data, error } = await withTimeout(supabase.from('profiles').select('profile_layout,account_badge,role').eq('id', session.user.id).maybeSingle(), 7000);
     if (!error && data?.profile_layout && !pendingLayout) savedLayout = String(data.profile_layout);
     businessUnlocked = String(data?.account_badge || '').toUpperCase() === 'BUSINESS';
@@ -347,3 +348,4 @@ window.addEventListener('ec:profile-layout-saved', (event) => {
 });
 window.addEventListener('ec:activity-progress-refresh', refreshProgress);
 window.addEventListener('ec:online-reward', refreshProgress);
+

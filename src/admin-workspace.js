@@ -53,12 +53,7 @@ async function open(){
 function organize(){
   if(!allowed)return false;
   document.querySelectorAll(".ec-legal-entry").forEach(n=>n.classList.add("ec-admin-tool-hidden"));
-  const admin=[...document.querySelectorAll("button,a")].find(n=>/admin-zentrale/i.test(n.textContent||""));
-  if(admin){
-    let entry=document.querySelector(".ec-admin-workspace-entry");
-    if(!entry){entry=el("button","ec-admin-workspace-entry","🔧 Admin Tools");entry.type="button";entry.onclick=()=>void open();admin.insertAdjacentElement("afterend",entry)}
-    else if(entry.textContent!=="🔧 Admin Tools") entry.textContent="🔧 Admin Tools";
-  }
+  document.querySelector(".ec-admin-workspace-entry")?.remove();
   return true;
 }
 window.addEventListener("ec:open-admin-tools",()=>void open());
@@ -69,3 +64,4 @@ window.addEventListener('ec:region-change',()=>scheduleMount(80));
 window.addEventListener('focus',()=>scheduleMount(30));
 supabase?.auth?.onAuthStateChange?.(()=>scheduleMount(80));
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>scheduleMount(0),{once:true});else scheduleMount(0);
+

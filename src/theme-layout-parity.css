@@ -35,6 +35,7 @@ html[data-ec-theme="copper"] { --ec-parity-deep: #2a292c; --ec-parity-header: #7
 html[data-ec-theme="aurora"] { --ec-parity-deep: #172e56; --ec-parity-header: #60418b; --ec-parity-ink: #283657; --ec-parity-muted: #4e6087; --ec-parity-surface: #f4f6ff; --ec-parity-soft: #e7ecfa; --ec-parity-line: #bdc9eb; --ec-parity-orange: #4c58ad; --ec-parity-bright: #78d5ed; --ec-parity-bg: #dce3f8; --ec-parity-forest: #24335c; }
 html[data-ec-theme="neon-pink"] { --ec-parity-deep: #71003e; --ec-parity-header: #bd086e; --ec-parity-ink: #49102f; --ec-parity-muted: #8d466d; --ec-parity-surface: #fff3fb; --ec-parity-soft: #ffe0f4; --ec-parity-line: #ff9ad4; --ec-parity-orange: #cd087d; --ec-parity-bright: #ff73cf; --ec-parity-bg: #ffd0ed; --ec-parity-forest: #4a1034; }
 html[data-ec-theme="neon"] { --ec-parity-deep: #031f17; --ec-parity-header: #0a4731; --ec-parity-ink: #efffea; --ec-parity-muted: #b6d5aa; --ec-parity-surface: #08392b; --ec-parity-soft: #0b4634; --ec-parity-line: #34794c; --ec-parity-orange: #2b8a1b; --ec-parity-bright: #92ff45; --ec-parity-bg: #062e22; --ec-parity-forest: #b9ff7a; }
+html[data-ec-theme="graphite"] { --ec-parity-deep: #22262c; --ec-parity-header: #3a4048; --ec-parity-ink: #252a31; --ec-parity-muted: #545d68; --ec-parity-surface: #fcfcfd; --ec-parity-soft: #eef0f2; --ec-parity-line: #c9cdd2; --ec-parity-orange: #4a535e; --ec-parity-bright: #a4adb8; --ec-parity-bg: #e3e5e8; --ec-parity-forest: #22262c; }
 html[data-ec-theme="neon"] { --ec-parity-sketch-tint: color-mix(in srgb,var(--ec-parity-bg) 90%,transparent); --ec-parity-orange: #92ff45; --ec-parity-action-ink: #07150d; --ec-parity-hero-cta: #e4ffce; --ec-parity-hero-cta-hover: #caff9e; }
 html[data-ec-theme]:not([data-ec-theme="standard"]) body {
   background: var(--ec-parity-bg) !important;
@@ -669,3 +670,4 @@ html[data-ec-theme="neon"] .ec-top-nav .ec-municipality-nav-trigger { color:var(
 
 /* Nickname colors remain authoritative when explicitly selected. */
 html[data-ec-theme]:not([data-ec-theme="standard"]) body .ec-right-dock.ec-compact-personal-dock > .ec-dock-head > strong :where(span):not([data-ec-nick-color]) { color: inherit !important; }
+
