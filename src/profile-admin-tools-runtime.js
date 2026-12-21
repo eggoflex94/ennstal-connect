@@ -130,7 +130,7 @@ function buildModal(ctx){
   if(canForumLock(ctx))locks.push(toolButton('Forum sperren / freigeben','feature:FORUM_POSTING'));
   if(canMessageLock(ctx))locks.push(toolButton('Nachrichten sperren / freigeben','feature:MESSAGING'));
   if(canFriendLock(ctx))locks.push(toolButton('Freundschaftsanfragen sperren / freigeben','feature:FRIEND_REQUESTS'));
-  if(locks.length)blocks.push(section('⛔','Funktionssperren','Bei Sperren durch andere Admins wird der Hauptadmin automatisch informiert',`<div class="ec-profile-admin-grid">${locks.join('')}</div>`));
+  if(locks.length)blocks.push(section('⛔','Funktionssperren','Forum, Nachrichten und Freundschaftsanfragen verwalten',`<div class="ec-profile-admin-grid">${locks.join('')}</div>`));
 
   if(!ctx.isHead&&canVerify(ctx))blocks.push(section('✓','Verifizierungen','Freigegebene Profilprüfung',`<div class="ec-profile-admin-grid">${toolButton(t.is_verified?'Verifizierung entfernen':'Profil verifizieren','verify')}</div>`));
   if(canPoints(ctx)||canPointHistory(ctx))blocks.push(section('★','Punkte',ctx.hasBasicAdmin?'Admin-Grundfunktion':'Zusätzlich freigegebenes Punkterecht',`<div class="ec-profile-admin-summary"><span>Community-Punkte · aktueller Stand</span><strong>${Number(t.community_points||0).toLocaleString('de-AT')}</strong><span>Kaufpunkte · aktueller Stand</span><strong>${Number(t.purchase_points||0).toLocaleString('de-AT')}</strong></div><div class="ec-profile-admin-grid">${canPoints(ctx)?toolButton('Community-Punkte vergeben / abziehen','points'):''}${canPointHistory(ctx)?toolButton('Punkteverläufe nachvollziehen','point-history'):''}</div>`));

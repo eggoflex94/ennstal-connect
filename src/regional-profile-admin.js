@@ -34,7 +34,7 @@ export async function renderRegionalRightsEditor(ctx,modal,regionId,onBack) {
   if (error) return alert(error.message);
   if (!panel.isConnected) return;
   const current=new Set(data||[]);
-  panel.innerHTML='<section class="ec-profile-admin-section"><button type="button" class="ec-profile-admin-back">← Zurück</button><h3>Profilrechte · '+esc(region.name)+'</h3><p>Nur einzeln freigegebene Rechte sind aktiv. In dieser Community darf der Regional Admin auch andere Mitgliederprofile moderieren. Jeder regionsübergreifende Eingriff wird dir privat gemeldet und protokolliert.</p><div class="ec-profile-permission-list">'+REGIONAL_PROFILE_RIGHTS.map(([key,label])=>'<label><input type="checkbox" data-right="'+esc(key)+'" '+(current.has(key)?'checked':'')+'><span>'+esc(label)+'</span></label>').join('')+'</div><button type="button" class="ec-profile-permissions-save">Rechte speichern</button></section>';
+  panel.innerHTML='<section class="ec-profile-admin-section"><button type="button" class="ec-profile-admin-back">← Zurück</button><h3>Profilrechte · '+esc(region.name)+'</h3><p>Nur einzeln freigegebene Rechte sind aktiv. In dieser Community darf der Regional Admin auch andere Mitgliederprofile moderieren.</p><div class="ec-profile-permission-list">'+REGIONAL_PROFILE_RIGHTS.map(([key,label])=>'<label><input type="checkbox" data-right="'+esc(key)+'" '+(current.has(key)?'checked':'')+'><span>'+esc(label)+'</span></label>').join('')+'</div><button type="button" class="ec-profile-permissions-save">Rechte speichern</button></section>';
   panel.querySelector('.ec-profile-admin-back').onclick=onBack;
   const save=panel.querySelector('.ec-profile-permissions-save');
   save.onclick=async()=>{
@@ -59,7 +59,7 @@ export function renderRegionalProfileTools(ctx,modal,onBack) {
   const allowed=new Set(regional.permissions||[]);
   const target=ctx.target;
   const note=modal.querySelector('.ec-profile-admin-access-note');
-  note.textContent='Regional Admin · '+regional.region_name+(regional.cross_region?' | Profil aus '+regional.target_region_name+' – jede ausgeführte Adminaktion wird dem Betreiber privat gemeldet.':' | Nur ausdrücklich freigegebene Profilrechte.');
+  note.textContent='Regional Admin · '+regional.region_name+(regional.cross_region?' | Profil aus '+regional.target_region_name:'')+' | Nur ausdrücklich freigegebene Profilrechte.';
   const items=[];
   const add=(permission,label,action,attrs='')=>{if(allowed.has(permission))items.push(button(label,action,attrs));};
   add('warn_members','Verwarnung senden','warn');
@@ -114,7 +114,7 @@ export function renderRegionalProfileTools(ctx,modal,onBack) {
     if(!result)return;
     if(action==='point_history')return showHistory(result.data);
     if(action==='reports')return showReports(result.data);
-    alert('Adminaktion erfolgreich. '+(regional.cross_region?'Der Betreiber wurde benachrichtigt.':'Die Aktion wurde protokolliert.'));
+    alert('Adminaktion erfolgreich.');
     onBack();
   });
 }
