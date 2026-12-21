@@ -11,9 +11,11 @@ let startPromise = null;
 let channelSequence = 0;
 let retryTimer = null;
 let generation = 0;
+let retryDelay = 1000;
 
-function scheduleRealtimeRestart(delay = 1000) {
+function scheduleRealtimeRestart(delay = retryDelay) {
   clearTimeout(retryTimer);
+  retryDelay = Math.min(delay * 2, 30_000);
   retryTimer = window.setTimeout(() => {
     if (!document.hidden && userId) void start();
   }, delay);
@@ -53,6 +55,7 @@ function profileStar(profile) {
 }
 
 async function loadVisitProfiles(visits) {
+  const currentGeneration = generation;
   const ids = [...new Set((visits || []).map((row) => row.visitor_id).filter((id) => id && id !== userId))];
   if (!ids.length) return new Map();
   const { data, error } = await supabase
@@ -61,6 +64,7 @@ async function loadVisitProfiles(visits) {
     .in('id', ids);
   if (error) return visitProfiles;
   const scores = await loadMemberScores(ids);
+  if (currentGeneration !== generation) return new Map();
   (data || []).forEach(profile => visitProfiles.set(profile.id, { ...profile, total_score: scores.get(String(profile.id)) ?? Number(profile.points || 0) }));
   return visitProfiles;
 }
@@ -79,16 +83,19 @@ function uniqueRecentVisits(visits, limit = 10) {
 }
 
 async function refreshData() {
-  if (!userId || !document.querySelector('.ec-right-dock')) return;
+  if (!userId || document.hidden || !document.querySelector('.ec-right-dock')) return;
+  const currentGeneration = generation;
   const [visitsResult, updatesResult, actionsResult] = await Promise.all([
     supabase.from('profile_visits').select('visitor_id,visited_at').eq('profile_id',userId).order('visited_at',{ascending:false}).limit(40),
     supabase.from('public_profile_updates').select('profile_id,nickname,activity_type,created_at',{count:'exact'}).order('created_at',{ascending:false}).limit(10),
     supabase.from('profile_activity').select('actor_id,profile_id,target_user_id,activity_type,text,created_at',{count:'exact'}).order('created_at',{ascending:false}).limit(10)
   ]);
 
+  if (currentGeneration !== generation) return;
   if (!visitsResult.error) {
     const visits = uniqueRecentVisits(visitsResult.data || []);
     const profiles = await loadVisitProfiles(visits);
+    if (currentGeneration !== generation) return;
     const visitsPanel = document.querySelector('.ec-dock-detail[data-panel="visits"]');
     setCount('.ec-dock-visits-count', visits.length);
     if (visitsPanel) {
@@ -124,6 +131,7 @@ async function refreshData() {
     const rows = updatesResult.data || [];
     const updateIds=[...new Set(rows.map(row=>row.profile_id).filter(Boolean))];
     const lookup=updateIds.length?await supabase.from('profiles').select('id,market_nickname_color').in('id',updateIds):{data:[]};
+    if (currentGeneration !== generation) return;
     const updatePeople=new Map((lookup.data||[]).map(person=>[person.id,person]));
     updatesPanel.innerHTML = rows.length ? rows.map((row) => `<button type="button" class="ec-dock-detail-row" data-profile-id="${esc(row.profile_id)}"><span><strong${nickColorAttr(updatePeople.get(row.profile_id))}>${esc(row.nickname || 'Mitglied')}</strong><small>${esc(row.activity_type || 'Profil aktualisiert')}</small></span><time>${esc(fmt(row.created_at))}</time></button>`).join('') : '<div class="ec-dock-empty">Noch keine Einträge.</div>';
     bindProfileRows(updatesPanel);
@@ -157,11 +165,11 @@ async function start() {
   // Multiple auth events or reconnect callbacks must never initialize the
   // dashboard channel concurrently.
   if (startPromise) return startPromise;
+  const currentGeneration = generation;
   startPromise = (async () => {
     const { data: { session } } = await supabase.auth.getSession();
     const user = session?.user;
-    if (!user?.id || !session?.access_token) return;
-    const currentGeneration = generation;
+    if (currentGeneration !== generation || !user?.id || !session?.access_token) return;
     userId = user.id;
     clearTimeout(retryTimer);
     await supabase.realtime.setAuth(session.access_token);
@@ -187,6 +195,7 @@ async function start() {
     channel = nextChannel;
     nextChannel.subscribe((status) => {
       if (channel !== nextChannel || currentGeneration !== generation) return;
+      if (status === 'SUBSCRIBED') retryDelay = 1000;
       if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
         channel = null;
         void supabase.removeChannel(nextChannel);
@@ -195,7 +204,7 @@ async function start() {
     });
   })().catch(error => {
     console.warn('Dashboard-Realtime konnte nicht gestartet werden:', error);
-    scheduleRealtimeRestart();
+    if(currentGeneration === generation && userId) scheduleRealtimeRestart();
   }).finally(() => {
     startPromise = null;
   });
@@ -206,7 +215,7 @@ window.addEventListener('ec:dashboard-visits-refresh',()=>queue());
 window.addEventListener('ec:points-updated',()=>queue());
 window.addEventListener('ec:region-change',() => queue());
 window.addEventListener('focus',() => queue(),{passive:true});
-document.addEventListener('visibilitychange',() => { if (!document.hidden) queue(); });
+document.addEventListener('visibilitychange',() => { if (!document.hidden) { queue(); if(userId && !channel) void start(); } });
 let observedDock = null, observedVisitsPanel = null;
 new MutationObserver(() => {
   const dock = document.querySelector('.ec-right-dock');
@@ -217,21 +226,25 @@ new MutationObserver(() => {
   if (dock) queue(120);
 }).observe(document.documentElement,{childList:true,subtree:true});
 
-supabase.auth.onAuthStateChange((_event, session) => {
+supabase.auth.onAuthStateChange((event, session) => {
   const nextId = session?.user?.id || null;
-  if (nextId === userId) return;
-  if (!nextId) {
-    generation += 1;
-    userId = null;
-    clearTimeout(retryTimer);
-    visitProfiles.clear();
-    clearTimeout(timer);
-    if (channel) void supabase.removeChannel(channel);
-    channel = null;
-    return;
-  }
-  // Start outside the auth callback so getSession cannot wait on its own lock.
-  window.setTimeout(() => void start(), 0);
+  if (nextId === userId && event !== 'SIGNED_OUT') return;
+  generation += 1;
+  userId = nextId;
+  retryDelay = 1000;
+  clearTimeout(retryTimer);
+  visitProfiles.clear();
+  clearTimeout(timer);
+  if (channel) void supabase.removeChannel(channel);
+  channel = null;
+  if (!nextId) return;
+  // Wait for any stale initialization to finish and start outside the auth
+  // callback. A new session cannot inherit a channel from the old session.
+  const currentGeneration = generation;
+  window.setTimeout(async () => {
+    await startPromise;
+    if (currentGeneration === generation && userId === nextId && !channel) void start();
+  }, 0);
 });
 
 void start();

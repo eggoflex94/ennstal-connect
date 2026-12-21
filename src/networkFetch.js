@@ -8,7 +8,7 @@
 // that are guaranteed to be read-only. Mutating RPCs are never cached/retried.
 // Any real write immediately clears the cache so read-after-write stays fresh.
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const isTransientNetworkError = (error) => /failed to fetch|networkerror|network request failed|load failed|fetch failed|timeout|aborted/i.test(String(error?.message || error || ''));
+const isTransientNetworkError = (error) => error?.name === 'TimeoutError' || /failed to fetch|networkerror|network request failed|load failed|fetch failed|timeout|aborted/i.test(String(error?.message || error || ''));
 
 function emitNetworkError(url, method, detail = {}) {
   if (/\/rpc\/record_client_error(?:[/?#]|$)/i.test(String(url || ""))) return;
@@ -61,6 +61,11 @@ const READ_ONLY_RPCS = new Set([
   'ec_my_account_approval',
   'ec_account_approval_queue',
   'ec_list_manageable_community_announcements',
+  // Verified STABLE read-only functions in the production database.
+  'ec_municipality_directory',
+  'ec_head_municipality_directory',
+  'ec_active_founding_members',
+  'ec_todays_birthdays',
 ]);
 
 function requestUrl(input) {
@@ -99,6 +104,40 @@ export function createNetworkFetch(fetchImpl, timeoutMs = 12_000, readCacheMs = 
   const inFlightReads = new Map();
   const recentReads = new Map();
   const transientFailures = new Map();
+  let readGeneration = 0;
+  // Limit parallel REST reads per client. Authentication and writes never
+  // wait behind a stalled community read; they keep their existing semantics.
+  const READ_CONCURRENCY = 6;
+  let activeReads = 0;
+  const waitingReads = [];
+  function acquireReadSlot(signal) {
+    if (signal?.aborted) return Promise.reject(signal.reason || new DOMException('Aborted', 'AbortError'));
+    return new Promise((resolve, reject) => {
+      const entry = {
+        grant() {
+          signal?.removeEventListener('abort', cancel);
+          activeReads += 1;
+          let released = false;
+          resolve(() => {
+            if (released) return;
+            released = true;
+            activeReads -= 1;
+            waitingReads.shift()?.grant();
+          });
+        }
+      };
+      const cancel = () => {
+        const index = waitingReads.indexOf(entry);
+        if (index >= 0) waitingReads.splice(index, 1);
+        reject(signal.reason || new DOMException('Aborted', 'AbortError'));
+      };
+      if (activeReads < READ_CONCURRENCY) entry.grant();
+      else {
+        waitingReads.push(entry);
+        signal?.addEventListener('abort', cancel, { once: true });
+      }
+    });
+  }
 
   return async (input, init = {}) => {
     const method = String(init.method || input?.method || 'GET').toUpperCase();
@@ -109,12 +148,24 @@ export function createNetworkFetch(fetchImpl, timeoutMs = 12_000, readCacheMs = 
     const attempts = safeRead ? 2 : 1;
     const isSupabaseRestRead = safeRead && /\/rest\/v1\//i.test(url);
     const isAuthUserRead = safeRead && /\/auth\/v1\/user(?:[/?#]|$)/i.test(url);
-    const dedupeRead = isSupabaseRestRead || isAuthUserRead;
+    const callerSignal = init.signal || input?.signal;
+    // A caller-owned AbortSignal must not cancel another caller's shared read.
+    // Request bodies that cannot be represented exactly are not cacheable.
+    const dedupeRead = (isSupabaseRestRead || isAuthUserRead)
+      && !callerSignal && (init.body == null || typeof init.body === 'string')
+      && !(typeof Request !== 'undefined' && input instanceof Request && input.body);
     const readKey = dedupeRead
-      ? `${method}|${url}|${requestBodyKey(init)}|${requestHeader(input, init, 'authorization')}|${requestHeader(input, init, 'accept-profile')}`
+      ? `${method}|${url}|${requestBodyKey(init)}|${requestHeader(input, init, 'authorization')}|${requestHeader(input, init, 'accept-profile')}|${requestHeader(input, init, 'accept')}|${requestHeader(input, init, 'range')}|${requestHeader(input, init, 'range-unit')}|${requestHeader(input, init, 'prefer')}|${requestHeader(input, init, 'apikey')}`
       : '';
 
-    if (!safeRead) { recentReads.clear(); transientFailures.clear(); }
+    function invalidateReads() {
+      readGeneration += 1;
+      recentReads.clear();
+      transientFailures.clear();
+      inFlightReads.clear();
+    }
+    if (!safeRead) invalidateReads();
+    const generation = readGeneration;
 
     if (readKey) {
       const temporaryFailure = transientFailures.get(readKey);
@@ -138,8 +189,8 @@ export function createNetworkFetch(fetchImpl, timeoutMs = 12_000, readCacheMs = 
     const execute = async () => {
       let lastError = null;
       for (let attempt = 0; attempt < attempts; attempt += 1) {
+        const release = isSupabaseRestRead ? await acquireReadSlot(callerSignal) : () => {};
         const controller = new AbortController();
-        const callerSignal = init.signal || input?.signal;
         const abort = () => controller.abort(callerSignal?.reason);
         if (callerSignal?.aborted) abort();
         else callerSignal?.addEventListener('abort', abort, { once: true });
@@ -154,6 +205,7 @@ export function createNetworkFetch(fetchImpl, timeoutMs = 12_000, readCacheMs = 
           // Retry only verified read-only requests, never writes or unknown RPCs.
           // Delay reduces the chance of repeating a brief PostgREST outage.
           if (safeRead && attempt < attempts - 1 && [502, 503, 504].includes(response.status) && !callerSignal?.aborted) {
+            release();
             await wait(600 + attempt * 400);
             continue;
           }
@@ -179,19 +231,27 @@ export function createNetworkFetch(fetchImpl, timeoutMs = 12_000, readCacheMs = 
             });
             throw error;
           }
+          release();
           await wait(300);
         } finally {
           clearTimeout(timer);
           callerSignal?.removeEventListener('abort', abort);
+          release();
         }
       }
       throw lastError || new Error('Netzwerkanfrage fehlgeschlagen.');
     };
 
-    if (!readKey) return execute();
+    if (!readKey) {
+      // Also invalidate on completion: a read made during a mutation must
+      // not repopulate the cache with pre-commit data.
+      if (!safeRead) return execute().finally(invalidateReads);
+      return execute();
+    }
 
     const pending = execute()
       .then((response) => {
+        if (generation !== readGeneration) return response;
         if (response.status >= 502 && response.status <= 504 && rpc === 'ec_my_account_approval') {
           // Suppress request storms, but never retain an outage for long.
           transientFailures.set(readKey, { response: response.clone(), expiresAt: Date.now() + 3_000 });
@@ -202,10 +262,11 @@ export function createNetworkFetch(fetchImpl, timeoutMs = 12_000, readCacheMs = 
             ? Math.max(readCacheMs, 10_000)
             : readCacheTtl(url, readCacheMs);
           recentReads.set(readKey, { response: response.clone(), expiresAt: Date.now() + ttl });
+          if (recentReads.size > 200) recentReads.delete(recentReads.keys().next().value);
         }
         return response;
       })
-      .finally(() => inFlightReads.delete(readKey));
+      .finally(() => { if (inFlightReads.get(readKey) === pending) inFlightReads.delete(readKey); });
     inFlightReads.set(readKey, pending);
     return (await pending).clone();
   };
