@@ -9,7 +9,7 @@ export function orderTeam(rows,activeRegion) {
 export default function CommunityTeam({activeRegion,guest=false}){
  const [rows,setRows]=useState([]),[status,setStatus]=useState('loading'),[retry,setRetry]=useState(0);
  useEffect(()=>{let alive=true;setStatus('loading');supabase.rpc('ec_public_community_team').then(({data,error})=>{if(!alive)return;if(error){setStatus('error');return;}setRows(data||[]);setStatus('ready');}).catch(()=>{if(alive)setStatus('error');});return()=>{alive=false;};},[activeRegion?.id,retry]);
- return <article className="panel ec-community-team"><h2>Zuständigkeiten</h2><p>Deine Ansprechpartner in {activeRegion?.name||'deiner Region'} und in den anderen Community-Regionen.</p>
+ return <article className="panel ec-community-team"><div role="heading" aria-level="2" className="ec-team-heading" style={{fontWeight:750,fontSize:"1.2rem",marginBottom:8}}>Team &amp; regionale Zuständigkeiten</div><p>Deine Ansprechpartner in {activeRegion?.name||'deiner Region'} und in den anderen Community-Regionen.</p>
  {status==='loading'&&<p role="status">Team wird geladen …</p>}{status==='error'&&<p role="alert">Zuständigkeiten konnten nicht geladen werden. <button className="secondary-button" onClick={()=>setRetry(x=>x+1)}>Erneut versuchen</button></p>}
  {status==='ready'&&(!rows.length?<p>Derzeit sind keine Ansprechpartner eingetragen.</p>:<div className="ec-team-cards">{orderTeam(rows,activeRegion).map(row=>{
  const regional=row.role_label==='Regional Admin';const operator=row.role_label==='Betreiber';const star=operator?operatorStarSrc:regional||row.role_label==='Admin'?'/role-star-admin.svg?v=20261219-orange':'/supporter-star.svg?v=20261219-violet';
