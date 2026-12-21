@@ -47,7 +47,7 @@ test('mount removes stale lower hub shortcuts and renders only the authorized qu
     assert.equal(selector,'[data-ec-admin-central-hub="1"], .ec-admin-central-entry');
     return legacy;
   },appendChild:()=>assert.fail('lower duplicate must not be appended')};
-  const globals={access:{rights:{members:true}},grid:()=>menu,loadAccess:async()=>null,removeCompetingAdminButtons:()=>{},renderQuickAccess:(target,ctx)=>{assert.equal(target,menu);mounted.push(ctx)}};
+  const globals={accessRevision:0,access:{rights:{members:true}},grid:()=>menu,loadAccess:async()=>null,removeCompetingAdminButtons:()=>{},renderQuickAccess:(target,ctx)=>{assert.equal(target,menu);mounted.push(ctx)}};
   const mount=vm.runInNewContext(js.slice(js.indexOf('async function ensureButton('),js.indexOf('function navigateAdmin('))+'\nensureButton',globals);
   assert.equal(await mount(),true);
   assert.equal(await mount(),true);

@@ -1,7 +1,8 @@
 import { supabase } from './supabaseClient';
 
 let access = null;
-let loading = false;
+let pendingAccess = null;
+let accessRevision = 0;
 let refreshTimer = null;
 let mountTimers = [];
 
@@ -58,11 +59,35 @@ function rightsFor({ profile, permissions, regionalAdmin, regionalPermissions, r
 }
 
 async function loadAccess() {
-  if (loading || !supabase) return access;
-  loading = true;
+  if (!supabase) return null;
+  if (pendingAccess) return pendingAccess;
+  const revision = accessRevision;
+  const request = resolveAccess(revision);
+  pendingAccess = request;
+  try {
+    return await request;
+  } finally {
+    if (pendingAccess === request) pendingAccess = null;
+  }
+}
+
+function invalidateAccess() {
+  accessRevision += 1;
+  access = null;
+  pendingAccess = null;
+}
+
+function publishAccess(candidate, revision) {
+  // A stale request must not publish permissions after logout or a region change.
+  if (revision !== accessRevision) return null;
+  access = candidate;
+  return candidate;
+}
+
+async function resolveAccess(revision) {
   try {
     const { data: { user } } = await supabase.auth.getSession().then(({data})=>({data:{user:data?.session?.user}}));
-    if (!user) { access = null; return null; }
+    if (!user) return publishAccess(null, revision);
 
     const [profileResult, permissionResult, regionalResult, moderationResult, regionResult] = await Promise.all([
       supabase.from('profiles').select('id,nickname,role,account_status,forum_moderator,home_region_id,is_primary_head_admin').eq('id', user.id).maybeSingle(),
@@ -73,7 +98,7 @@ async function loadAccess() {
     ]);
 
     const profile = profileResult.data;
-    if (!profile || profile.account_status !== 'ACTIVE') { access = null; return null; }
+    if (!profile || profile.account_status !== 'ACTIVE') return publishAccess(null, revision);
 
     const activeRegionId = selectedRegionId(regionResult.data || [], profile);
     const regionalAdmin = Boolean(activeRegionId && (regionalResult.data || []).some((row) => row.region_id === activeRegionId && row.active !== false));
@@ -83,7 +108,7 @@ async function loadAccess() {
     const verified = !rightsResult.error && rightsResult.data?.region_id === activeRegionId ? rightsResult.data : null;
     const regionalPermissions = verified?.content || [];
     const regionalProfileRights = verified?.profile || [];
-    access = {
+    const candidate = {
       user,
       profile,
       permissions: permissionResult.data || {},
@@ -94,30 +119,27 @@ async function loadAccess() {
       regionName:(regionResult.data || []).find(r=>r.id===activeRegionId)?.name || "Region nicht ausgewählt",
     };
     const { data: accountReviewAllowed } = await supabase.rpc('ec_can_review_accounts');
-    access.accountReviewAllowed = accountReviewAllowed === true;
-    access.rights = rightsFor(access);
+    candidate.accountReviewAllowed = accountReviewAllowed === true;
+    candidate.rights = rightsFor(candidate);
 
-    const permissionValues = Object.entries(access.permissions || {})
+    const permissionValues = Object.entries(candidate.permissions || {})
       .filter(([key]) => key.startsWith('manage_') || key.startsWith('view_') || ["warn_members","suspend_accounts","restore_accounts","edit_member_identity","request_verification","request_profile_photo","lock_forum","lock_messages","lock_friend_requests","view_point_history","award_points","deduct_points"].includes(key))
       .some(([, value]) => value === true);
-    const locallyAuthorized = access.rights.accountApprovals
-      || access.rights.head
-      || access.rights.regionalManagement
-      || (access.rights.global && (Boolean(profile.forum_moderator) || permissionValues));
+    const locallyAuthorized = candidate.rights.accountApprovals
+      || candidate.rights.head
+      || candidate.rights.regionalManagement
+      || (candidate.rights.global && (Boolean(profile.forum_moderator) || permissionValues));
 
     if (!locallyAuthorized) {
       const { data: allowed, error: accessError } = await supabase.rpc('ec_has_admin_central_access', { p_user: user.id });
-      if (accessError || allowed !== true) { access = null; return null; }
+      if (accessError || allowed !== true) return publishAccess(null, revision);
     }
 
-    if (selectedRegionId(regionResult.data || [], profile) !== activeRegionId) { access = null; return null; }
-    return access;
+    if (selectedRegionId(regionResult.data || [], profile) !== activeRegionId) return publishAccess(null, revision);
+    return publishAccess(candidate, revision);
   } catch (error) {
     console.warn('Admin-Zentrale konnte nicht geprüft werden:', error);
-    access = null;
-    return null;
-  } finally {
-    loading = false;
+    return publishAccess(null, revision);
   }
 }
 
@@ -135,7 +157,9 @@ function removeCompetingAdminButtons(keep) {
 }
 
 async function ensureButton() {
+  const revision = accessRevision;
   const ctx = access || await loadAccess();
+  if (revision !== accessRevision) return false;
   const menu = grid();
   if (!menu) return false;
 
@@ -162,7 +186,7 @@ function navigateAdmin(action) {
 function renderQuickAccess(menu,ctx){
   const dock=menu.parentElement;
   let section=dock.querySelector(':scope > .ec-admin-quick-access');
-  if(!ctx){section?.remove();return;}
+  if(!ctx?.rights){section?.remove();return;}
   const r=ctx.rights;
   const items=[
     ['Admin-Zentrale','hub',true],
@@ -175,15 +199,17 @@ function renderQuickAccess(menu,ctx){
     ['Fehlerzentrale','system-errors',r.head],
     ['Admin-Protokoll','admin-log',r.head],
   ].filter(x=>x[2]);
-  const signature=JSON.stringify([ctx.regionName,items]);
+  const signature=JSON.stringify([ctx.user?.id,ctx.activeRegionId,ctx.regionName,items]);
   if(section?.dataset.signature===signature)return;
   if(!section){section=document.createElement('section');section.className='ec-admin-quick-access';menu.insertAdjacentElement('afterend',section);}
   section.dataset.signature=signature;
   section.innerHTML=`<header class="ec-admin-quick-head"><strong>Admin Tools</strong><small>${escapeHtml(ctx.regionName)} · Schnellzugriff</small></header><div class="ec-admin-quick-list">${items.map(([label,action])=>`<button type="button" class="ec-admin-quick-button" data-quick-action="${action}"><span class="ec-admin-quick-label">${escapeHtml(label)}</span><span class="ec-admin-quick-arrow" aria-hidden="true">›</span></button>`).join('')}</div>`;
   section.querySelectorAll('button').forEach(button=>button.onclick=async()=>{
     // Re-check the current region and permissions when a shortcut is used.
+    const revision=accessRevision;
     const next=await loadAccess();
-    if(!next||next.activeRegionId!==ctx.activeRegionId){scheduleRefresh(0);return;}
+    if(revision!==accessRevision)return;
+    if(!next?.rights||next.user?.id!==ctx.user?.id||next.activeRegionId!==ctx.activeRegionId){scheduleRefresh(0);return;}
     const action=button.dataset.quickAction;
     const allowed={hub:true,admin:next.rights.fullAdmin||next.rights.regionalManagement,members:next.rights.members,'account-approvals':next.rights.accountApprovals,reports:next.rights.reports,'admin-forum':next.rights.forum,'system-errors':next.rights.head,'admin-log':next.rights.head};
     if(!allowed[action]){scheduleRefresh(0);return;}
@@ -208,8 +234,10 @@ const hubIcons = {
 };
 
 async function openHub() {
+  const revision = accessRevision;
   const ctx = await loadAccess();
-  if (!ctx) return window.alert('Für dein Konto ist die Admin-Zentrale nicht freigeschaltet.');
+  if (revision !== accessRevision) return;
+  if (!ctx?.rights) return window.alert('Für dein Konto ist die Admin-Zentrale nicht freigeschaltet.');
   document.querySelector('.ec-admin-hub-overlay')?.remove();
   const r = ctx.rights;
   const tiles = [
@@ -310,22 +338,26 @@ function scheduleMountAttempts() {
 
 function scheduleRefresh(delay = 80) {
   clearTimeout(refreshTimer);
+  clearMountTimers();
+  invalidateAccess();
+  const revision = accessRevision;
   refreshTimer = setTimeout(async () => {
-    access = null;
     await loadAccess();
-    scheduleMountAttempts();
+    if (revision === accessRevision) scheduleMountAttempts();
   }, delay);
 }
 
 window.addEventListener('ec:open-admin-central', () => void openHub());
 window.addEventListener('focus', () => scheduleRefresh(30));
 window.addEventListener('ec:navigate', scheduleMountAttempts);
-window.addEventListener('ec:region-change', () => {access=null;document.querySelector('.ec-admin-quick-access')?.remove();scheduleRefresh(30);});
+window.addEventListener('ec:region-change', () => {document.querySelector('.ec-admin-quick-access')?.remove();document.querySelector('.ec-admin-hub-overlay')?.remove();scheduleRefresh(30);});
 window.addEventListener('ec:regional-rights-ready',()=>scheduleRefresh(30));
 supabase?.auth?.onAuthStateChange?.((event) => {
   if (event === 'SIGNED_OUT') {
-    access = null;
+    invalidateAccess();
+    clearTimeout(refreshTimer);
     clearMountTimers();
+    document.querySelector('.ec-admin-hub-overlay')?.remove();
     document.querySelector('[data-ec-admin-central-hub="1"]')?.remove();
     document.querySelector('.ec-admin-quick-access')?.remove();
     return;
