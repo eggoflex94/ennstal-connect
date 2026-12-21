@@ -45,7 +45,6 @@ const AUTH_REGION_CHOICES = [
   { slug: "ennstal", name: "Ennstal", kicker: "Täler · Berge · Gemeinschaft", tone: "ennstal" },
   { slug: "leoben-bruck-muerzzuschlag", name: "Leoben / Eisenerz / Bruck", kicker: "Stadt · Erzberg · Mur", tone: "leoben" },
   { slug: "salzkammergut", name: "Salzkammergut", kicker: "Seen · Berge · Heimat", tone: "salzkammergut" },
-  { slug: "global", name: "Global", kicker: "Alle Regionen gemeinsam", tone: "global", global: true },
 ];
 const GLOBAL_REGION_VIEW = { id: null, slug: "global", name: "Global", short_name: "Global", isGlobal: true };
 const ADMIN_LOG_LABELS = {
@@ -3237,7 +3236,7 @@ function NewAuth({ login, register, loginPending = false, loginFeedback = "", in
     const saved = String(window.localStorage.getItem("ec-active-region") || "ennstal");
     return AUTH_REGION_CHOICES.some((region) => region.slug === saved) ? saved : "ennstal";
   });
-  const [registrationRegion, setRegistrationRegion] = useState(() => selectedRegion === "global" ? "ennstal" : selectedRegion);
+  const [registrationRegion, setRegistrationRegion] = useState(() => selectedRegion);
   const [memberCount, setMemberCount] = useState(null);
 
   const selected = AUTH_REGION_CHOICES.find((region) => region.slug === selectedRegion) || AUTH_REGION_CHOICES[0];
@@ -3259,7 +3258,7 @@ function NewAuth({ login, register, loginPending = false, loginFeedback = "", in
 
   const chooseRegion = (slug) => {
     setSelectedRegion(slug);
-    if (slug !== "global") setRegistrationRegion(slug);
+    setRegistrationRegion(slug);
     window.localStorage.setItem("ec-active-region", slug);
   };
 
@@ -3269,7 +3268,7 @@ function NewAuth({ login, register, loginPending = false, loginFeedback = "", in
   };
 
   const openRegister = () => {
-    setRegistrationRegion(selectedRegion === "global" ? "ennstal" : selectedRegion);
+    setRegistrationRegion(selectedRegion);
     setStage("register");
   };
 
@@ -3298,7 +3297,7 @@ function NewAuth({ login, register, loginPending = false, loginFeedback = "", in
   }
 
   if (stage === "register") {
-    const homeChoice = AUTH_REGION_CHOICES.filter((region) => !region.global).find((region) => region.slug === registrationRegion) || AUTH_REGION_CHOICES[0];
+    const homeChoice = AUTH_REGION_CHOICES.find((region) => region.slug === registrationRegion) || AUTH_REGION_CHOICES[0];
     return <div className="ec-auth-region-form-page">
       <div className="ec-auth-region-form-shell">
         <button type="button" className="ec-auth-back-to-regions" onClick={() => setStage("gate")}>← Zur Regionsauswahl</button>
@@ -3312,7 +3311,7 @@ function NewAuth({ login, register, loginPending = false, loginFeedback = "", in
           <input type="hidden" name="home_region_slug" value={registrationRegion}/>
           {inviter && <div className="auth-referral-note"><strong>Du wurdest eingeladen</strong><span>Ein Mitglied von Ennstal Connect hat dir diesen Registrierungslink geschickt.</span></div>}
           <div className="ec-register-home-region">
-            {AUTH_REGION_CHOICES.filter((region) => !region.global).map((region) => <button
+            {AUTH_REGION_CHOICES.map((region) => <button
               key={region.slug}
               type="button"
               className={registrationRegion === region.slug ? "is-selected" : ""}
@@ -3369,10 +3368,6 @@ function NewAuth({ login, register, loginPending = false, loginFeedback = "", in
         <span className="ec-region-pin" aria-hidden="true">●</span>
         <strong>Leoben / Eisenerz / Bruck</strong>
         <small>Stadt · Erzberg · Mur</small>
-      </button>
-
-      <button type="button" className={`ec-region-global-choice ${selectedRegion === "global" ? "is-selected" : ""}`} onClick={() => chooseRegion("global")} aria-pressed={selectedRegion === "global"}>
-        <span aria-hidden="true">◎</span><strong>Global</strong><small>Alle Regionen gemeinsam</small>
       </button>
     </section>
 
