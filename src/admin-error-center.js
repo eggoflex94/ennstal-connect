@@ -6,6 +6,15 @@ let activeStatus = "OPEN";
 let refreshTimer = null;
 
 const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;" }[c]));
+// Legacy reports resolved a bare API host as a relative website path.
+function displayEndpoint(value) {
+  const raw = String(value || "");
+  try {
+    const url = new URL(raw, location.origin);
+    const legacy = url.origin === location.origin && url.pathname.match(/^\/([a-z0-9-]+\.supabase\.co)(\/(?:rest|auth|storage|realtime)\/v1(?:\/.*)?)$/i);
+    return legacy ? `https://${legacy[1]}${legacy[2]}` : raw;
+  } catch { return raw; }
+}
 const fmt = (value) => value ? new Date(value).toLocaleString("de-AT") : "–";
 
 async function canUse() {
@@ -62,10 +71,10 @@ function renderRow(row) {
       <span>Zuletzt: ${esc(row.last_user_nickname || "Unbekannt")}</span>
       <span>Status: ${esc(row.status)}</span>
     </div>
-    ${row.error_type === "NETWORK" ? `<p class="ec-error-hint">Netzwerkdiagnose: ${esc(row.metadata?.endpoint || row.source || "Endpunkt unbekannt")} · ${esc(row.metadata?.method || "Methode unbekannt")} · ${esc(row.metadata?.kind || "Anfragetyp unbekannt")}${row.metadata?.status ? ` · HTTP ${esc(row.metadata.status)}` : ""}</p>` : ""}
+    ${row.error_type === "NETWORK" ? `<p class="ec-error-hint">Netzwerkdiagnose: ${esc(displayEndpoint(row.metadata?.endpoint || row.source || "Endpunkt unbekannt"))} · ${esc(row.metadata?.method || "Methode unbekannt")} · ${esc(row.metadata?.kind || "Anfragetyp unbekannt")}${row.metadata?.status ? ` · HTTP ${esc(row.metadata.status)}` : ""}</p>` : ""}
     <details>
       <summary>Technische Details</summary>
-      <pre>${esc([row.source && `Quelle: ${row.source}`, row.stack, row.metadata && JSON.stringify(row.metadata, null, 2)].filter(Boolean).join("\n\n"))}</pre>
+      <pre>${esc([row.source && `Quelle: ${row.error_type === "NETWORK" ? displayEndpoint(row.source) : row.source}`, row.stack, row.metadata && JSON.stringify(row.metadata, null, 2)].filter(Boolean).join("\n\n"))}</pre>
     </details>
     <div class="ec-error-actions">
       ${row.status !== "RESOLVED" ? '<button type="button" data-status="RESOLVED">✓ Gelöst</button>' : '<button type="button" data-status="OPEN">↺ Wieder öffnen</button>'}
@@ -201,3 +210,4 @@ supabase?.auth?.onAuthStateChange?.(() => {
   accessCache = { allowed: false, checkedAt: 0 };
   setTimeout(() => void updateAdminTile(), 100);
 });
+

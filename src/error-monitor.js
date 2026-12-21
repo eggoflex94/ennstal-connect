@@ -36,8 +36,19 @@ function fingerprint(parts) {
 
 async function report({ type = "CLIENT", severity = "ERROR", title, message, source = "", stack = "", metadata = {} }) {
   if (!supabase) return;
-  const path = `${location.pathname}${location.search}${location.hash}`.slice(0, 500);
-  const key = fingerprint([type, title, message, source, path]);
+  // This RPC is intentionally authenticated-only: never send unauthenticated reports.
+  try {
+    const { data, error } = await supabase.auth.getSession();
+    if (error || !data?.session?.access_token) return;
+  } catch { return; }
+  if (type === "NETWORK" && (metadata.kind === "timeout" || metadata.kind === "network" || Number(metadata.status) >= 500)) {
+    const burstKey = `${metadata.method}:${source}:${Number(metadata.status) >= 500 ? metadata.status : metadata.kind}`;
+    const lastBurst = recentNetworkBursts.get(burstKey) || 0;
+    if (Date.now() - lastBurst < NETWORK_BURST_COOLDOWN_MS) return;
+    recentNetworkBursts.set(burstKey, Date.now());
+  }
+  const path = location.pathname.slice(0, 500);
+  const key = fingerprint([type, title, message, source, path, metadata.method || ""]);
   const last = recent.get(key) || 0;
   if (Date.now() - last < REPORT_COOLDOWN_MS) return;
   recent.set(key, Date.now());
@@ -95,14 +106,6 @@ window.addEventListener("ec:network-error", (event) => {
   const host = networkHost(d.endpoint);
   const safeEndpoint = networkEndpoint(d.endpoint);
   const method = String(d.method || "GET").toUpperCase().slice(0, 12);
-  if (kind === "timeout" || kind === "network" || Number(d.status) >= 500) {
-    const key = Number(d.status) >= 500
-      ? `${safeEndpoint}:${d.status}`
-      : `${safeEndpoint}:${kind}`;
-    const last = recentNetworkBursts.get(key) || 0;
-    if (Date.now() - last < NETWORK_BURST_COOLDOWN_MS) return;
-    recentNetworkBursts.set(key, Date.now());
-  }
   void report({
     type: "NETWORK",
     severity: Number(d.status) >= 500 ? "ERROR" : "WARN",
@@ -160,3 +163,4 @@ if (document.readyState === "loading") {
 } else {
   scheduleLayoutCheck(900);
 }
+
