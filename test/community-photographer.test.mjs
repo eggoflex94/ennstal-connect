@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { TOP_LINKS } from "../src/community-navigation.js";
 
 const source = async (path) => readFile(new URL(`../${path}`, import.meta.url), "utf8");
 
@@ -14,7 +15,7 @@ test("Community Photographer badge is shown on member cards", async () => {
 test("Event photos live inside the standalone Events page without a separate primary nav item", async () => {
   const shell = await source("src/regional-shell.js");
   const app = await source("src/App.jsx");
-  const topLinks = shell.match(/const TOP_LINKS=\[(.*?)\];/s)?.[1] || "";
+  const topLinks = TOP_LINKS.map(link=>link[1]).join(",");
   assert.match(topLinks, /Events/);
   assert.doesNotMatch(topLinks, /Eventfotos|Fotos/);
   assert.match(app, /events: "events"/);
@@ -68,3 +69,4 @@ test("database migration restricts photographer upload scope and Storage paths",
   assert.match(migration, /storage\.foldername\(name\)/);
   assert.match(migration, /revoke insert on public\.event_photos from authenticated, anon/);
 });
+

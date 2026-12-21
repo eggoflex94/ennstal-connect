@@ -259,7 +259,8 @@ test("primary navigation stays focused and Community groups secondary areas", as
   const shell=await source("src/regional-shell.js");
   const app=await source("src/App.jsx");
   const municipality=await source("src/municipality-module.js");
-  const topLinks=shell.match(/const TOP_LINKS=\[(.*?)\];/s)?.[1]||"";
+  const {TOP_LINKS}=await import("../src/community-navigation.js");
+  const topLinks=TOP_LINKS.map(link=>link[1]).join(",");
   for(const label of ["Startseite","Mitglieder","Gruppen","Events","Community"]) assert.ok(topLinks.includes(label), `missing primary nav item: ${label}`);
   for(const label of ["Fotos","Neuigkeiten","Forum"]) assert.ok(!topLinks.includes(label), `secondary item leaked into primary nav: ${label}`);
   assert.match(app,/className="community-section-links"/);
@@ -1225,7 +1226,7 @@ test("delegated Head Admin never gets legal evidence or primary system head acce
 });
 
 
-test("protected admin member directory only loads after server access confirmation", async()=>{const app=await source("src/App.jsx");assert.match(app,/const canLoadAdminDirectory = p\.is_primary_head_admin \|\| \(\["ADMIN", "HEAD_ADMIN"\]\.includes\(p\.role\) && await readOptional\(supabase\.rpc\("ec_has_admin_central_access"\), false,/);assert.match(app,/if \(canLoadAdminDirectory\) \{\s*tasks\.push\(\s*\{ name: "Admin-Mitglieder", load: \(\) => read\(supabase\.rpc\("admin_full_member_directory"\)\)/);});
+test("protected admin member directory only loads after server access confirmation", async()=>{const app=await source("src/App.jsx");assert.match(app,/const canLoadAdminDirectory = p\.is_primary_head_admin \|\| \(\["ADMIN", "HEAD_ADMIN"\]\.includes\(p\.role\) && await readOptional\(supabase\.rpc\("ec_has_admin_central_access"\), false,/);assert.match(app,/if \(canLoadAdminDirectory\) \{\s*tasks\.push\(\s*\{ name: "Admin-Mitglieder", load: (?:async \(\) => \{const rows=await |\(\) => )read\(supabase\.rpc\("admin_full_member_directory"\)\)/);});
 
 
 test("both operator permission editors use unified rights including forum and account review",async()=>{for(const path of ["src/App.jsx","src/profile-admin-tools-runtime.js"]){const code=await source(path);assert.match(code,/ec_get_complete_admin_permissions/);assert.match(code,/ec_save_complete_admin_permissions/);assert.match(code,/forum_moderator/);assert.match(code,/account_review/);}const approvals=await source("src/AccountApprovals.jsx");assert.match(approvals,/Account-Freigaberecht für Admins/);});
@@ -1299,3 +1300,4 @@ test("unread shortcut survives collapsed, clipped and obscured navigation", asyn
   assert.match(css,/html:not\(\.ec-phone-desktop-view\) body\.ec-regional-ui/);
   assert.match(css,/@media \(prefers-reduced-motion: reduce\) \{[\s\S]*?data-ec-unread\]\[data-ec-unread\][\s\S]*?animation: none !important/);
 });
+

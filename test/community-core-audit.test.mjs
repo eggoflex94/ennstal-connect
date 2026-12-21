@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { TOP_LINKS } from "../src/community-navigation.js";
 
 const source = async (path) => readFile(new URL(`../${path}`, import.meta.url), "utf8");
 
@@ -14,21 +15,14 @@ test("production build stays source-native and avoids build-time source rewritin
 test("all primary top navigation destinations have a React route target", async () => {
   const app = await source("src/App.jsx");
   const shell = await source("src/regional-shell.js");
-  assert.doesNotMatch(shell.match(/const TOP_LINKS=\[(.*?)\];/s)?.[1]||"", /['"]forum['"]/);
+  assert.match(shell, /import \{TOP_LINKS\} from "\.\/community-navigation.js"/);
+  assert.doesNotMatch(TOP_LINKS.map(link=>link[2]).join(","), /forum/);
   assert.match(app, /forum: "home"/);
-  const routePairs = [
-    ["home", "home"],
-    ["members", "members"],
-    ["groups", "groups"],
-    ["events", "events"],
-    ["news", "news"],
-    ["community", "community"],
-  ];
-  for (const [requested, target] of routePairs) {
-    assert.match(shell, new RegExp(`['\"]${escapeRe(requested)}['\"]`));
-    assert.match(app, new RegExp(`${escapeRe(requested)}:\\s*[\"]${escapeRe(target)}[\"]`));
-    assert.match(app, new RegExp(`page === \\\"${escapeRe(target)}\\\"|page === \"${escapeRe(target)}\"`));
+  for (const [, , target] of TOP_LINKS) {
+    assert.match(app, new RegExp(`${escapeRe(target)}:\\s*"${escapeRe(target)}"`));
+    assert.match(app, new RegExp(`page === "${escapeRe(target)}"`));
   }
+  assert.match(app, /news: "news"/);
 });
 
 test("profile links from directory and side surfaces converge on the same profile event", async () => {
@@ -73,3 +67,4 @@ test("the error boundary keeps a visible reload recovery path", async () => {
   assert.match(main, /window\.location\.reload\(\)/);
   assert.match(main, /Technischer Hinweis/);
 });
+
