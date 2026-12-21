@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-labelledby="t d">
+<title id="t">Alpine Bergskizze</title><desc id="d">Monochrome Berglandschaft für die Regionsauswahl.</desc>
+<rect width="1600" height="900" fill="#f7f6f2"/>
+<g fill="none" stroke="#1f1f1f" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M0 520 L120 430 L195 470 L320 345 L430 430 L585 250 L720 395 L860 215 L990 380 L1115 300 L1270 445 L1395 335 L1600 500" stroke-width="3.2" opacity=".72"/>
+  <path d="M0 585 L130 520 L245 545 L350 465 L470 530 L610 405 L750 515 L905 360 L1040 500 L1170 420 L1320 520 L1450 455 L1600 560" stroke-width="2.4" opacity=".46"/>
+  <path d="M0 665 C170 600 285 610 420 640 S720 660 880 620 1200 595 1600 670" stroke-width="2" opacity=".34"/>
+  <path d="M85 515 C220 565 315 535 470 570 650 610 800 520 965 560 1120 600 1295 545 1515 590" stroke-width="2" stroke-dasharray="7 10" opacity=".42"/>
+  <path d="M210 493 C330 455 420 475 545 450" stroke-width="2.2" opacity=".6"/>
+  <path d="M760 470 C900 435 1010 455 1170 430" stroke-width="2.2" opacity=".6"/>
+</g>
+<g fill="#222" opacity=".72">
+  <path d="M80 720 l25-55 25 55h-16l18 42H78l18-42z"/><path d="M145 750 l22-48 22 48h-13l15 34h-48l15-34z"/>
+  <path d="M1380 735 l27-60 27 60h-17l19 43h-58l19-43z"/><path d="M1465 760 l22-48 22 48h-13l15 34h-48l15-34z"/>
+</g>
+<g fill="#fff" stroke="#202020" stroke-width="2">
+  <circle cx="300" cy="485" r="13"/><circle cx="800" cy="470" r="13"/><circle cx="1250" cy="470" r="13"/>
+</g>
+<g fill="#202020">
+  <circle cx="300" cy="485" r="5"/><circle cx="800" cy="470" r="5"/><circle cx="1250" cy="470" r="5"/>
+</g>
+</svg>
