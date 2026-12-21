@@ -163,7 +163,7 @@ export default function NativeMembersDirectory({ members = [], regions = [], act
       if (isGlobalAdmin(member) || isRegionalAdminHere(member)) return 1;
       if (normalized(member?.role) === "MUNICIPALITY") return 3;
       if (isBusiness(member)) return 2;
-      if (normalized(member?.role) === "SUPPORTER") return 4;
+      if (normalized(member?.role) === "SUPPORTER" || isRegionalAdmin(member)) return 4;
       return 5;
     };
     return (showSuspended && canViewSuspended ? suspendedMembers : liveMembers)
@@ -176,7 +176,7 @@ export default function NativeMembersDirectory({ members = [], regions = [], act
         if (memberType === "ADMIN") return isGlobalAdmin(member) || isRegionalAdminHere(member);
         if (memberType === "MUNICIPALITY") return normalized(member?.role) === "MUNICIPALITY";
         if (memberType === "BUSINESS") return isBusiness(member);
-        if (memberType === "SUPPORTER") return normalized(member?.role) === "SUPPORTER" || (isRegionalAdmin(member) && !isRegionalAdminHere(member));
+        if (memberType === "SUPPORTER") return !isGlobalAdmin(member) && !isRegionalAdminHere(member) && (normalized(member?.role) === "SUPPORTER" || isRegionalAdmin(member));
         return normalized(member?.role) === "MEMBER" && !isRegionalAdmin(member) && !isBusiness(member);
       })
       .filter((member) => {
@@ -308,7 +308,7 @@ export default function NativeMembersDirectory({ members = [], regions = [], act
               foundingHighlightUntil={foundingHighlights[member.id]}
               profile={profile}
               friendships={friendships}
-              onOpen={openMember}
+              onOpen={() => openMember(member)}
             />;
       })}
       {!visible.length && <div className="empty-card">Keine Mitglieder für diese Auswahl gefunden.</div>}

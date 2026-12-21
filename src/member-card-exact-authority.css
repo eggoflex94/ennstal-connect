@@ -262,3 +262,12 @@ article.member-card[data-role-theme] img.ec-member-name-verified{
 
 
 /* Betreiber: identisches Standard-Admin-Design; Rolle im normalen Beschriftungsfeld. */
+
+/* Regional assignment is visible even on Community Plus cards outside the admin region. */
+article.member-card[data-regional-admin="true"] .ec-member-responsibility{
+  white-space:normal!important;
+  overflow:visible!important;
+  text-overflow:clip!important;
+}
+article.member-card[data-regional-admin="true"] .ec-card-regional-admin-note{display:block;}
+article.member-card[data-regional-admin="true"] .member-name{gap:2px!important;}

@@ -50,6 +50,7 @@ export default function MemberCardView({ member, profile, friendships, onOpen, i
   const birthDate = member.birth_date || (member.id === profile?.id ? profile?.birth_date : null);
   const age = getAge(birthDate);
   const statusLabel = online ? (String(member?.presence_device || "").toUpperCase() === "MOBILE" ? "Mobil online" : "Online") : "Offline";
+  const regionalAdminLabel = member?.directory_regional_admin_label;
   const responsibilityLabel = isOperatorCard ? "Betreiber" : compactResponsibilityLabel(member?.directory_responsibility_label || (["HEAD_ADMIN","ADMIN","GLOBAL_ADMIN"].includes(baseRole) ? "Admin" : (presentation.key==="member"?"":presentation.label)));
 
   const openProfile = () => {
@@ -62,6 +63,7 @@ export default function MemberCardView({ member, profile, friendships, onOpen, i
       className={`member-card ${presentation.key} role-theme-${presentation.theme} ${foundingFeatured ? "ec-founding-featured" : ""}`}
       data-member-id={member.id}
       data-base-role={baseRole}
+      data-regional-admin={regionalAdminLabel ? "true" : undefined}
       data-operator={isOperatorCard ? "true" : "false"}
       data-home-region-id={member.home_region_id || ""}
       data-role-theme={presentation.theme}
@@ -119,7 +121,7 @@ export default function MemberCardView({ member, profile, friendships, onOpen, i
       <div className="member-meta ec-member-meta">
         <div className="member-name ec-native-member-name">
           <span className="ec-member-realname">{fullName}</span>
-          {responsibilityLabel && <small className="ec-member-responsibility" title={isOperatorCard ? "Betreiber" : responsibilityLabel}>{responsibilityLabel}</small>}
+          {responsibilityLabel && <small className="ec-member-responsibility" title={regionalAdminLabel ? `${responsibilityLabel} · ${regionalAdminLabel}` : responsibilityLabel}>{regionalAdminLabel && presentation.key === "admin" ? regionalAdminLabel : responsibilityLabel}{regionalAdminLabel && presentation.key === "supporter" && <span className="ec-card-regional-admin-note">{regionalAdminLabel}</span>}</small>}
           {age !== null && <small className="ec-member-age">{age} Jahre</small>}
         </div>
       </div>
