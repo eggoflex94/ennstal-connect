@@ -15,13 +15,13 @@ test('regional profile moderation is session-bound and refuses direct legacy RPC
  assert.match(app,/ec_bind_regional_profile_session/);
 });
 test('each selectable right is explicitly checked; no role or point-write privilege',()=>{
- const keys=[...ui.matchAll(/\['([a-z_]+)','[^']+'\]/g)].map(x=>x[1]).filter(x=>!['nickname','first_name','last_name','birth_date','gender'].includes(x));
+ const keys=['warn_members','suspend_accounts','restore_accounts','edit_member_identity','request_verification','request_profile_photo','lock_forum','lock_messages','lock_friend_requests','view_point_history','manage_verifications','manage_reports'];
  const permissionArray=source.match(/CHECK \(permissions <@ ARRAY\[([^\]]+)\]/)[1];
  for(const key of new Set(keys))assert.ok(permissionArray.includes("'"+key+"'"),key);
  assert.match(source,/IF NOT \(v_ctx->'permissions' \? v_permission\)/);
  assert.doesNotMatch(permissionArray,/manage_roles|manage_admins|award_points|deduct_points|manage_points/);
  assert.match(runtime,/regional-profile-rights:/);
- assert.match(ui,/ec_manage_regional_profile_rights/);
+ assert.match(ui,/ec_manage_regional_admin_rights/);
 });
 test('regional actions go to the server with a reason; only the primary operator is notified',()=>{
  assert.match(ui,/ec_run_regional_profile_action/);

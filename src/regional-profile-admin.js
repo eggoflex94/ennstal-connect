@@ -13,7 +13,32 @@ export const REGIONAL_PROFILE_RIGHTS = [
   ['lock_friend_requests','Freundschaftsanfragen sperren / freigeben'],
   ['view_point_history','Community-Punkteverlauf einsehen'],
   ['manage_verifications','Profil-Verifizierungen verwalten'],
-  ['manage_reports','Profilmeldungen einsehen und bearbeiten']
+  ['manage_reports','Profilmeldungen einsehen und bearbeiten'],
+  ['manage_points','Erweiterte Punkteverwaltung (Sammelrecht)'],
+  ['award_points','Community-Pluspunkte vergeben'],
+  ['deduct_points','Community-Punkte abziehen'],
+  ['manage_media','Profilmedien moderieren'],
+  ['view_personal_data','Persönliche Profildaten einsehen'],
+  ['manage_community_photographers','Regionale Community-Fotografen verwalten']
+];
+export const REGIONAL_SESSION_RIGHTS = [
+  ['view_profile_visits','Eigene Profilbesucher einsehen'],
+  ['free_marketplace','Marktplatzartikel kostenlos erwerben'],
+  ['account_review','Neue Accounts der eigenen Region freigeben'],
+  ['manage_messages','Nachrichten verwalten (Kompatibilitätsrecht)'],
+  ['manage_friend_requests','Freundschaftsanfragen verwalten (Kompatibilitätsrecht)']
+];
+export const REGIONAL_CONTENT_RIGHTS = [
+  ['MEMBERS','Mitglieder verwalten (Kompatibilität)'],
+  ['NEWS','Neuigkeiten verwalten'],
+  ['EVENTS','Veranstaltungen verwalten'],
+  ['HOMEPAGE','Startseite verwalten'],
+  ['MARKETPLACE','Marktplatz verwalten (regionale Kompatibilität)'],
+  ['PROPERTIES','Immobilieninserate freigeben'],
+  ['GROUPS','Gruppen verwalten'],
+  ['FORUM','Forum-Moderation'],
+  ['BUSINESSES','Unternehmen verwalten (regionale Kompatibilität)'],
+  ['ANNOUNCEMENTS','Ankündigungen verwalten']
 ];
 const esc = v => String(v ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#039;');
 const alert = text => window.alert(text);
@@ -30,20 +55,22 @@ export async function renderRegionalRightsEditor(ctx,modal,regionId,onBack) {
   const region = ctx.regions.find(r=>r.id===regionId);
   if (!ctx.isHead || !region || !ctx.targetRegionalAdmins.some(a=>a.region_id===regionId)) return;
   const panel=modal.querySelector('.ec-profile-admin-body');
-  const {data,error}=await supabase.rpc('ec_manage_regional_profile_rights',{p_target:ctx.target.id,p_region:regionId,p_permissions:null});
+  const {data,error}=await supabase.rpc('ec_manage_regional_admin_rights',{p_target:ctx.target.id,p_region:regionId,p_profile_rights:null,p_content_rights:null});
   if (error) return alert(error.message);
   if (!panel.isConnected) return;
-  const current=new Set(data||[]);
-  panel.innerHTML='<section class="ec-profile-admin-section"><button type="button" class="ec-profile-admin-back">← Zurück</button><h3>Profilrechte · '+esc(region.name)+'</h3><p>Nur einzeln freigegebene Rechte sind aktiv. In dieser Community darf der Regional Admin auch andere Mitgliederprofile moderieren.</p><div class="ec-profile-permission-list">'+REGIONAL_PROFILE_RIGHTS.map(([key,label])=>'<label><input type="checkbox" data-right="'+esc(key)+'" '+(current.has(key)?'checked':'')+'><span>'+esc(label)+'</span></label>').join('')+'</div><button type="button" class="ec-profile-permissions-save">Rechte speichern</button></section>';
+  const current=new Set([...(data?.profile||[]),...(data?.content||[])]);
+  const checks=rights=>'<div class="ec-profile-permission-list">'+rights.map(([key,label])=>'<label><input type="checkbox" data-right="'+esc(key)+'" '+(current.has(key)?'checked':'')+'><span>'+esc(label)+'</span></label>').join('')+'</div>';
+  panel.innerHTML='<section class="ec-profile-admin-section"><button type="button" class="ec-profile-admin-back">← Zurück</button><h3>Einzelrechte · '+esc(region.name)+'</h3><p>Nur einzeln freigegebene Rechte sind aktiv. Rollenvergabe, Admin-Ernennung und Betreiberfunktionen bleiben dem Betreiber vorbehalten.</p><h4>Profil-Moderation</h4>'+checks(REGIONAL_PROFILE_RIGHTS)+'<h4>Regionale Verwaltung</h4>'+checks(REGIONAL_CONTENT_RIGHTS)+'<h4>Weitere Rechte</h4>'+checks(REGIONAL_SESSION_RIGHTS)+'<button type="button" class="ec-profile-permissions-save">Rechte speichern</button></section>';
   panel.querySelector('.ec-profile-admin-back').onclick=onBack;
   const save=panel.querySelector('.ec-profile-permissions-save');
   save.onclick=async()=>{
     save.disabled=true;
     try {
       const permissions=[...panel.querySelectorAll('[data-right]:checked')].map(node=>node.dataset.right);
-      const result=await supabase.rpc('ec_manage_regional_profile_rights',{p_target:ctx.target.id,p_region:regionId,p_permissions:permissions});
+      const contentKeys=new Set(REGIONAL_CONTENT_RIGHTS.map(([key])=>key));
+      const result=await supabase.rpc('ec_manage_regional_admin_rights',{p_target:ctx.target.id,p_region:regionId,p_profile_rights:permissions.filter(k=>!contentKeys.has(k)),p_content_rights:permissions.filter(k=>contentKeys.has(k))});
       if(result.error) return alert(result.error.message);
-      alert('Regionale Profilrechte gespeichert.');
+      alert('Regionale Einzelrechte gespeichert.');
       onBack();
     } finally {save.disabled=false;}
   };
@@ -73,7 +100,13 @@ export function renderRegionalProfileTools(ctx,modal,onBack) {
   add('manage_verifications',target.is_verified?'Verifizierung entfernen':'Profil verifizieren','verify');
   add('view_point_history','Community-Punkteverlauf einsehen','point_history');
   add('manage_reports','Profilmeldungen einsehen','reports');
-  panel.innerHTML='<section class="ec-profile-admin-section"><h3>Freigegebene Profil-Moderation</h3><p>Rollen, Administratoren, Betreiberfunktionen und Punktebuchungen sind ausgeschlossen.</p><div class="ec-profile-admin-grid">'+(items.join('')||'<p>Für diese Region wurden noch keine individuellen Profilrechte freigegeben.</p>')+'</div></section>';
+  if(allowed.has('manage_points')||allowed.has('award_points'))items.push(button('Community-Punkte vergeben','award_points'));
+  if(allowed.has('manage_points')||allowed.has('deduct_points'))items.push(button('Community-Punkte abziehen','deduct_points'));
+  add('view_personal_data','Persönliche Profildaten einsehen','personal_data');
+  add('manage_community_photographers','Regionale Fotografenfreigabe vergeben','photographer','data-enabled="true"');
+  add('manage_community_photographers','Regionale Fotografenfreigabe entfernen','photographer','data-enabled="false"');
+  for(const [field,label] of [['avatar_url','Profilbild'],['profile_background','Hintergrundfoto'],['bio_image_url','Über-mich-Bild']]) if(String(target[field]||'').startsWith('http'))add('manage_media',label+' entfernen','remove_media','data-field="'+esc(field)+'"');
+  panel.innerHTML='<section class="ec-profile-admin-section"><h3>Freigegebene Profil-Moderation</h3><p>Rollenvergabe, Admin-Ernennung und Betreiberfunktionen sind ausgeschlossen.</p><div class="ec-profile-admin-grid">'+(items.join('')||'<p>Für diese Region wurden noch keine individuellen Profilrechte freigegeben.</p>')+'</div></section>';
   let busy=false;
   async function perform(action,label,args,reason) {
     if(busy)return null;
@@ -109,11 +142,15 @@ export function renderRegionalProfileTools(ctx,modal,onBack) {
     if(action==='request_verification'){const days=window.prompt('Frist in Tagen (1–30)','7');if(days===null)return;args.days=Number(days);if(!Number.isInteger(args.days)||args.days<1||args.days>30)return alert('Ungültige Frist.');}
     if(action.endsWith('_lock'))args.locked=el.dataset.locked==='true';
     if(action==='verify')args.verified=!target.is_verified;
-    if(['suspend','restore','verify','forum_lock','message_lock','friend_lock'].includes(action)&&!window.confirm(label+' bei '+(target.nickname||'diesem Mitglied')+'?'))return;
+    if(action==='award_points'||action==='deduct_points'){const entered=window.prompt('Anzahl Community-Punkte (1–100)','');if(entered===null)return;args.amount=Number(entered);if(!Number.isInteger(args.amount)||args.amount<1||args.amount>100)return alert('Bitte 1 bis 100 Punkte eingeben.');}
+    if(action==='photographer')args.enabled=el.dataset.enabled==='true';
+    if(action==='remove_media')args.field=el.dataset.field;
+    if(['suspend','restore','verify','forum_lock','message_lock','friend_lock','remove_media','photographer','award_points','deduct_points'].includes(action)&&!window.confirm(label+' bei '+(target.nickname||'diesem Mitglied')+'?'))return;
     const result=await perform(action,label,args);
     if(!result)return;
     if(action==='point_history')return showHistory(result.data);
     if(action==='reports')return showReports(result.data);
+    if(action==='personal_data'){const data=result.data||{};panel.innerHTML='<section class="ec-profile-admin-section"><button type="button" class="ec-profile-admin-back">← Zurück</button><h3>Persönliche Profildaten</h3>'+[['nickname','Nickname'],['first_name','Vorname'],['last_name','Nachname'],['birth_date','Geburtsdatum'],['gender','Geschlecht']].map(([key,label])=>'<p><strong>'+esc(label)+':</strong> '+esc(data[key]||'–')+'</p>').join('')+'</section>';panel.querySelector('.ec-profile-admin-back').onclick=onBack;return;}
     alert('Adminaktion erfolgreich.');
     onBack();
   });

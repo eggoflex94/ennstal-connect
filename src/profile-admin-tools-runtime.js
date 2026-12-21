@@ -103,7 +103,7 @@ function buildModal(ctx){
       .map((region) => region.name)
       .join(' · ');
     blocks.push(section('★','Regional Admin',regionalAdminSummary ? `Aktiv für: ${regionalAdminSummary}` : 'Noch keiner Region als Regional Admin zugewiesen',
-      `<label class="ec-profile-admin-region-picker">Region<select class="ec-admin-region-select">${ctx.regions.map(r=>`<option value="${esc(r.slug)}">${esc(r.name)}</option>`).join('')}</select></label><div class="ec-profile-admin-grid">${toolButton('Regional Admin für Region umschalten','regional-admin')}</div><div class="ec-profile-admin-grid">${ctx.regions.filter(r=>targetRegionalAdminIds.has(r.id)).map(r=>toolButton('Profil-Einzelrechte · '+r.name,'regional-profile-rights:'+r.id)).join('')}</div>`,
+      `<label class="ec-profile-admin-region-picker">Region<select class="ec-admin-region-select">${ctx.regions.map(r=>`<option value="${esc(r.slug)}">${esc(r.name)}</option>`).join('')}</select></label><div class="ec-profile-admin-grid">${toolButton('Regional Admin für Region umschalten','regional-admin')}</div><div class="ec-profile-admin-grid">${ctx.regions.filter(r=>targetRegionalAdminIds.has(r.id)).map(r=>toolButton('Einzelrechte · '+r.name,'regional-profile-rights:'+r.id)).join('')}</div>`,
       'head-only'));
   }
 
@@ -135,6 +135,10 @@ function buildModal(ctx){
   if(!ctx.isHead&&canVerify(ctx))blocks.push(section('✓','Verifizierungen','Freigegebene Profilprüfung',`<div class="ec-profile-admin-grid">${toolButton(t.is_verified?'Verifizierung entfernen':'Profil verifizieren','verify')}</div>`));
   if(canPoints(ctx)||canPointHistory(ctx))blocks.push(section('★','Punkte',ctx.hasBasicAdmin?'Admin-Grundfunktion':'Zusätzlich freigegebenes Punkterecht',`<div class="ec-profile-admin-summary"><span>Community-Punkte · aktueller Stand</span><strong>${Number(t.community_points||0).toLocaleString('de-AT')}</strong><span>Kaufpunkte · aktueller Stand</span><strong>${Number(t.purchase_points||0).toLocaleString('de-AT')}</strong></div><div class="ec-profile-admin-grid">${canPoints(ctx)?toolButton('Community-Punkte vergeben / abziehen','points'):''}${canPointHistory(ctx)?toolButton('Punkteverläufe nachvollziehen','point-history'):''}</div>`));
 
+  if(!ctx.isHead && canGlobal(ctx,'manage_media')){
+    const media=[String(t.avatar_url||'').startsWith('http')&&toolButton('Profilbild entfernen','media:avatar_url','danger'),String(t.profile_background||'').startsWith('http')&&toolButton('Hintergrundfoto entfernen','media:profile_background','danger'),String(t.bio_image_url||'').startsWith('http')&&toolButton('Über-mich-Bild entfernen','media:bio_image_url','danger')].filter(Boolean).join('');
+    if(media)blocks.push(section('▣','Profilmedien','Freigegebene Medienmoderation',`<div class="ec-profile-admin-grid">${media}</div>`));
+  }
   if(ctx.isHead){
     const media=[String(t.avatar_url||'').startsWith('http')&&toolButton('Profilbild entfernen','media:avatar_url','danger'),String(t.profile_background||'').startsWith('http')&&toolButton('Hintergrundfoto entfernen','media:profile_background','danger'),String(t.bio_image_url||'').startsWith('http')&&toolButton('Über-mich-Bild entfernen','media:bio_image_url','danger')].filter(Boolean).join('');
     blocks.push(section('♛','Hauptadmin-Werkzeuge','Verifizierung, Kontoart, Direktnachrichten, Testkonto und Profilmedien',`<div class="ec-profile-admin-grid">${toolButton(t.is_verified?'Verifizierung entfernen':'Profil verifizieren','verify')}${toolButton(t.account_badge==='BUSINESS'?'Unternehmenskonto entfernen':'Unternehmenskonto vergeben','business')}${toolButton('✉ Direktnachrichten verwalten','direct-message-policy')}${toolButton(t.is_test_account?'Testkonto wieder sichtbar machen':'Als Testkonto ausblenden','test-account')}${media}</div>`,'head-only'));
@@ -334,7 +338,7 @@ async function handleAction(ctx,action,modal){
   }
   if(action==='test-account'&&ctx.isHead){const enabled=!bool(ctx.target.is_test_account);const ok=await withPreparedAction(`Testkonto ${enabled?'aktivieren':'deaktivieren'}`,ctx.target.id,()=>supabase.rpc('admin_set_test_account',{p_user_id:ctx.target.id,p_is_test:enabled}));if(ok){notify('Testkonto-Status wurde aktualisiert.');openTools(ctx.target.id);}return;}
   if(action==='business'&&ctx.isHead){const enabled=ctx.target.account_badge!=='BUSINESS';let company=null;if(enabled){company=window.prompt('Firmen- oder Vereinsname:','');if(company===null||company.trim().length<2)return;}const ok=await withPreparedAction(`Unternehmenskonto ${enabled?'vergeben':'entfernen'}`,ctx.target.id,()=>supabase.rpc('admin_set_business_account',{p_user_id:ctx.target.id,p_enabled:enabled,p_company_name:company?.trim()||null,p_company_description:null}));if(ok){notify('Unternehmenskonto wurde aktualisiert.');openTools(ctx.target.id);}return;}
-  if(action.startsWith('media:')&&ctx.isHead){const field=action.split(':')[1],labels={avatar_url:'Profilbild',profile_background:'Hintergrundfoto',bio_image_url:'Über-mich-Bild'},label=labels[field]||'Profilmedium';const ok=await withPreparedAction(`${label} bei Regelverstoß entfernen`,ctx.target.id,()=>supabase.rpc('admin_remove_profile_media',{p_user_id:ctx.target.id,p_field:field}));if(ok){notify(`${label} wurde entfernt.`);openTools(ctx.target.id);}}
+  if(action.startsWith('media:')&&canGlobal(ctx,'manage_media')){const field=action.split(':')[1],labels={avatar_url:'Profilbild',profile_background:'Hintergrundfoto',bio_image_url:'Über-mich-Bild'},label=labels[field]||'Profilmedium';const ok=await withPreparedAction(`${label} bei Regelverstoß entfernen`,ctx.target.id,()=>supabase.rpc('admin_remove_profile_media',{p_user_id:ctx.target.id,p_field:field}));if(ok){notify(`${label} wurde entfernt.`);openTools(ctx.target.id);}}
 }
 
 async function openTools(targetId){if(busy)return;busy=true;try{document.querySelector('.ec-profile-admin-overlay')?.remove();const ctx=await loadContext(targetId);if(!ctx)return notify('Für dieses Profil stehen dir keine Admin Tools zur Verfügung.');document.body.insertAdjacentHTML('beforeend',buildModal(ctx));const modal=document.querySelector('.ec-profile-admin-overlay');modal.querySelector('.ec-profile-admin-close').onclick=()=>modal.remove();modal.onclick=e=>{if(e.target===modal)modal.remove();};if(ctx.regionalProfileContext)return renderRegionalProfileTools(ctx,modal,()=>openTools(ctx.target.id));modal.querySelectorAll('[data-admin-action]').forEach(button=>button.onclick=()=>handleAction(ctx,button.dataset.adminAction,modal));}finally{busy=false;}}
@@ -345,11 +349,12 @@ async function openPointHistoryDirect(targetId){
   try{
     document.querySelector('.ec-profile-admin-overlay')?.remove();
     const ctx=await loadContext(targetId);
-    if(!ctx||!canPointHistory(ctx))return notify('Für dieses Profil steht dir keine Punkteliste zur Verfügung.');
+    if(!ctx||(!canPointHistory(ctx)&&!ctx.regionalProfileContext?.permissions?.includes('view_point_history')))return notify('Für dieses Profil steht dir keine Punkteliste zur Verfügung.');
     document.body.insertAdjacentHTML('beforeend',buildModal(ctx));
     const modal=document.querySelector('.ec-profile-admin-overlay');
     modal.querySelector('.ec-profile-admin-close').onclick=()=>modal.remove();
     modal.onclick=e=>{if(e.target===modal)modal.remove();};
+    if(ctx.regionalProfileContext){renderRegionalProfileTools(ctx,modal,()=>openTools(ctx.target.id));modal.querySelector('[data-regional-action="point_history"]')?.click();return;}
     await showPointHistory(ctx,modal);
   }finally{busy=false;}
 }
