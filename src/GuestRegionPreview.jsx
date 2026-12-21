@@ -1,75 +1,54 @@
-import React,{useEffect,useMemo,useState} from "react";
+import React,{useEffect,useMemo,useRef,useState} from "react";
 import {supabase} from "./supabaseClient.js";
+import "./guest-community.css";
 
 const TYPES={APARTMENT:"Wohnung",HOUSE:"Haus",LAND:"Grundstück",COMMERCIAL:"Gewerbe",OTHER:"Sonstiges"};
 const DEFAULT_AVATAR="/community-default-avatar-fast.svg";
+const NAV=[["home","Startseite"],["members","Mitglieder"],["groups","Gruppen"],["events","Events"],["community","Community"],["marketplace","Marktplatz"],["properties","Immobilien"]];
+const formatCount=v=>Number(v||0).toLocaleString("de-AT");
+const displayDate=value=>value?new Date(value).toLocaleString("de-AT",{dateStyle:"medium",timeStyle:"short"}):"";
+const safeImage=value=>typeof value==="string"&&(/^(https:\/\/|\/(?!\/))/.test(value))?value:null;
+const fallbackHero="/hero.jpg";
+const starFor=role=>role==="Betreiber"?"/role-star-red.svg":role==="Regional Admin"||role==="Admin"?"/role-star-admin.svg":role==="Community Plus"?"/role-star-green.svg":role==="Unternehmen"?"/role-star-business.svg":"/role-star-member.svg";
 
-export default function GuestRegionPreview({regionSlug,onBack,onRegister}){
-  const [tab,setTab]=useState("home");
-  const [home,setHome]=useState(null);
-  const [members,setMembers]=useState([]);
-  const [busy,setBusy]=useState(true);
-  const [error,setError]=useState("");
+function GuestAuthSidebar({mode,setMode,regionSlug,regionName,regions,login,register,loginPending,loginFeedback,onPasswordReset,sidebarRef}){
+ const [homeRegion,setHomeRegion]=useState(regionSlug);
+ const inviter=Boolean(new URLSearchParams(location.search).get("ref"));
+ return <aside ref={sidebarRef} className="ec-guest-sidebar" aria-label="Anmelden und registrieren">
+  <div className="ec-guest-sidebox"><span className="ec-guest-kicker">MEIN BEREICH</span><h2>Willkommen in {regionName}</h2><p>Entdecke die Community oder melde dich an, um dabei zu sein.</p>
+   <div className="ec-guest-auth-tabs" aria-label="Kontozugang"><button type="button" className={mode==="login"?"active":""} aria-pressed={mode==="login"} onClick={()=>setMode("login")}>Anmelden</button><button type="button" className={mode==="register"?"active":""} aria-pressed={mode==="register"} onClick={()=>setMode("register")}>Registrieren</button></div>
+   {mode==="login"?<form className="ec-guest-auth-form" onSubmit={login}><input type="hidden" name="selected_region_slug" value={regionSlug}/><label>E-Mail<input name="email" type="email" autoComplete="email" inputMode="email" autoCapitalize="none" spellCheck="false" required placeholder="dein@email.at"/></label><label>Passwort<input name="password" type="password" autoComplete="current-password" required placeholder="Dein Passwort"/></label>{loginFeedback&&<p role="status">{loginFeedback}</p>}<button type="submit" className="ec-guest-primary" disabled={loginPending}>{loginPending?"Anmeldung läuft …":"Anmelden"}</button><button type="button" className="ec-guest-textbutton" onClick={onPasswordReset}>Passwort vergessen?</button></form>
+   :<form className="ec-guest-auth-form" onSubmit={register}><input type="hidden" name="home_region_slug" value={homeRegion}/>{inviter&&<p>Du wurdest zur Community eingeladen.</p>}<label>Heimatregion<select value={homeRegion} onChange={e=>setHomeRegion(e.target.value)}>{regions.map(r=><option key={r.slug} value={r.slug}>{r.name}</option>)}</select></label><label>Nickname<input name="nickname" minLength={3} required autoComplete="nickname"/></label><label>Vorname<input name="first_name" minLength={2} required autoComplete="given-name"/></label><label>Nachname<input name="last_name" minLength={2} required autoComplete="family-name"/></label><label>Geburtsdatum<input name="birth_date" type="date" required/></label><label>Geschlecht<select name="gender" defaultValue="" required><option value="">Bitte auswählen</option><option value="männlich">Männlich</option><option value="weiblich">Weiblich</option><option value="divers">Divers</option></select></label><label>E-Mail<input name="email" type="email" autoComplete="email" required/></label><label>Passwort<input name="password" type="password" autoComplete="new-password" minLength={6} required/></label><p className="ec-guest-small">Vor- und Nachname müssen vollständig und richtig sein. Dein Account wird vor dem Community-Zugang geprüft.</p><label className="ec-guest-check"><input name="acknowledge_inactivity_rule" type="checkbox" required/><span>Ich habe verstanden, dass ein Konto nach 30 Tagen Inaktivität durch einen zuständigen Admin geprüft und gegebenenfalls gesperrt werden kann.</span></label><button className="ec-guest-primary" type="submit">Konto erstellen</button></form>}
+  </div>
+  <div className="ec-guest-sidebox ec-guest-info"><strong>🔒 Du bist als Gast unterwegs</strong><p>Nachrichten, persönliche Profile, Freundschaften und eigene Beiträge stehen nach Anmeldung und Freigabe zur Verfügung.</p></div>
+ </aside>;
+}
 
-  useEffect(()=>{
-    let cancelled=false;
-    setBusy(true);setError("");setHome(null);setMembers([]);
-    Promise.all([
-      supabase.rpc("guest_region_home",{p_region_slug:regionSlug}),
-      supabase.rpc("guest_region_members",{p_region_slug:regionSlug})
-    ]).then(([homeResult,memberResult])=>{
-      if(cancelled)return;
-      if(homeResult.error||memberResult.error){
-        setError(homeResult.error?.message||memberResult.error?.message||"Gastansicht konnte nicht geladen werden.");
-      }else{
-        setHome(homeResult.data||null);
-        setMembers(memberResult.data||[]);
-      }
-    }).catch((err)=>{if(!cancelled)setError(err?.message||"Gastansicht konnte nicht geladen werden.");})
-      .finally(()=>{if(!cancelled)setBusy(false);});
-    return()=>{cancelled=true;};
-  },[regionSlug]);
+function ContentCards({items,kind,onJoin}){
+ return <div className="ec-guest-content-grid">{items.map(item=><article className="ec-guest-content-card" key={item.id||item.sku}>{safeImage(item.image_url)&&<img src={safeImage(item.image_url)} alt="" loading="lazy"/>}<div>{kind==="events"&&<small>{displayDate(item.event_at)}{item.location?" · "+item.location:""}</small>}{kind==="properties"&&<small>{item.offer_type==="RENT"?"Miete":"Kauf"} · {TYPES[item.property_type]||"Immobilie"}</small>}<h3>{item.title||item.name}</h3>{kind==="properties"?<><strong>{item.price==null?"Preis auf Anfrage":Number(item.price).toLocaleString("de-AT",{style:"currency",currency:"EUR"})}</strong><p>📍 {item.location}</p></>:kind==="marketplace"?<p>{item.description}</p>:<p>{item.description||item.content}</p>}<button type="button" className="ec-guest-textbutton" onClick={onJoin}>{kind==="marketplace"?"Anmelden zum Marktplatz":"Anmelden für Details"} →</button></div></article>)}</div>;
+}
 
-  const regionName=home?.region?.name||"Region";
-  const sortedMembers=useMemo(()=>[...members].sort((a,b)=>Number(b.is_operator)-Number(a.is_operator)||String(a.nickname||"").localeCompare(String(b.nickname||""),"de-AT")),[members]);
-
-  return <section className="ec-guest-preview" aria-label={`Gastansicht ${regionName}`}>
-    <header className="ec-guest-preview-head">
-      <button type="button" className="text-button" onClick={onBack}>← Zurück zur Regionsauswahl</button>
-      <div><span className="eyebrow">GASTANSICHT</span><h1>{regionName}</h1><p>Du siehst bewusst nur öffentliche, datensparsame Informationen.</p></div>
-      <div className="ec-guest-preview-tabs">
-        <button type="button" className={tab==="home"?"is-active":""} onClick={()=>setTab("home")}>Startseite</button>
-        <button type="button" className={tab==="members"?"is-active":""} onClick={()=>setTab("members")}>Mitglieder</button>
-      </div>
-    </header>
-
-    <aside className="ec-guest-cta">
-      <strong>Mehr sehen?</strong>
-      <span>Wir freuen uns auf deine Registrierung. Nach der Anmeldung stehen dir Profile, Nachrichten, Gruppen, Community-Funktionen und weitere regionale Inhalte zur Verfügung.</span>
-      <button type="button" className="primary-button" onClick={onRegister}>Jetzt registrieren</button>
-    </aside>
-
-    {busy&&<div className="panel">Öffentliche Vorschau wird geladen …</div>}
-    {error&&<div className="panel" role="alert">{error}</div>}
-
-    {!busy&&!error&&tab==="home"&&<div className="ec-guest-home">
-      <section className="ec-guest-stats">
-        <article><strong>{Number(home?.member_count||0).toLocaleString("de-AT")}</strong><span>Mitglieder</span></article>
-        <article><strong>{Number(home?.business_count||0).toLocaleString("de-AT")}</strong><span>Unternehmen</span></article>
-      </section>
-      {!!home?.sections?.length&&<section className="ec-guest-section-grid">{home.sections.map((item)=><article key={item.id} className="panel">{item.image_url&&<img src={item.image_url} alt="" loading="lazy"/>}<h2>{item.title}</h2><p>{item.content}</p></article>)}</section>}
-      {!!home?.news?.length&&<section className="panel"><span className="eyebrow">NEUIGKEITEN</span><div className="ec-guest-list">{home.news.map((item)=><article key={item.id}><strong>{item.title}</strong><p>{item.content}</p></article>)}</div></section>}
-      {!!home?.events?.length&&<section className="panel"><span className="eyebrow">TERMINE</span><div className="ec-guest-list">{home.events.map((item)=><article key={item.id}><strong>{item.title}</strong><span>{item.event_at?new Date(item.event_at).toLocaleString("de-AT"):""}{item.location?` · ${item.location}`:""}</span><p>{item.description}</p></article>)}</div></section>}
-      {!!home?.groups?.length&&<section className="panel"><span className="eyebrow">COMMUNITY-GRUPPEN</span><div className="ec-guest-list">{home.groups.map((item)=><article key={item.id}><strong>{item.name}</strong><p>{item.description}</p></article>)}</div></section>}
-      {!!home?.properties?.length&&<section className="panel"><span className="eyebrow">IMMOBILIEN</span><div className="ec-guest-property-grid">{home.properties.map((item)=><article key={item.id}>{item.image_url&&<img src={item.image_url} alt="" loading="lazy"/>}<small>{item.offer_type==="RENT"?"Miete":"Kauf"} · {TYPES[item.property_type]||"Immobilie"}</small><strong>{item.title}</strong><span>{Number(item.price||0).toLocaleString("de-AT",{style:"currency",currency:"EUR"})}</span><p>📍 {item.location}</p></article>)}</div></section>}
-    </div>}
-
-    {!busy&&!error&&tab==="members"&&<section className="ec-guest-members">
-      <div className="ec-guest-privacy-note">Öffentlich sichtbar sind hier nur Nickname, freigegebenes Profilbild, öffentliche Rollenanzeige und Region. Keine Klarnamen, Kontaktdaten, Altersangaben, Online-Status oder privaten Profildetails.</div>
-      <div className="ec-guest-member-grid">{sortedMembers.map((member)=><article key={member.id} className={`ec-guest-member-card ${member.account_badge==="BUSINESS"?"is-business":""} ${member.is_operator?"is-operator":""}`}>
-        <img src={member.avatar_url||DEFAULT_AVATAR} alt="" loading="lazy"/>
-        <div><strong>{member.nickname}</strong><span>{member.display_role}</span>{member.company_name&&<small>{member.company_name}</small>}<small>{member.region_name}</small></div>
-      </article>)}</div>
-    </section>}
-  </section>;
+export default function GuestRegionPreview({regionSlug,regions=[],onBack,login,register,loginPending,loginFeedback,onPasswordReset}){
+ const [tab,setTab]=useState("home"),[mode,setMode]=useState("login"),[home,setHome]=useState(null),[members,setMembers]=useState([]),[busy,setBusy]=useState(true),[error,setError]=useState(""),[retry,setRetry]=useState(0),[search,setSearch]=useState("");
+ const sidebarRef=useRef(null);
+ const regionName=home?.region?.name||regions.find(r=>r.slug===regionSlug)?.name||"Region";
+ useEffect(()=>{let cancelled=false;setBusy(true);setError("");setHome(null);setMembers([]);Promise.all([supabase.rpc("guest_region_home",{p_region_slug:regionSlug}),supabase.rpc("guest_region_members",{p_region_slug:regionSlug})]).then(([h,m])=>{if(cancelled)return;if(h.error||m.error)throw(h.error||m.error);setHome(h.data||null);setMembers(m.data||[]);}).catch(e=>{if(!cancelled)setError(e.message||"Community konnte nicht geladen werden.");}).finally(()=>{if(!cancelled)setBusy(false);});return()=>{cancelled=true;};},[regionSlug,retry]);
+ const sortedMembers=useMemo(()=>[...members].filter(m=>[m.nickname,m.company_name,m.region_name].some(v=>String(v||"").toLocaleLowerCase("de-AT").includes(search.toLocaleLowerCase("de-AT")))).sort((a,b)=>Number(b.is_operator)-Number(a.is_operator)||String(a.nickname||"").localeCompare(String(b.nickname||""),"de-AT")),[members,search]);
+ function join(){setMode("login");sidebarRef.current?.scrollIntoView({behavior:"smooth",block:"start"});sidebarRef.current?.querySelector("input[name=email]")?.focus({preventScroll:true});}
+ function navigate(page){setTab(page);setSearch("");window.scrollTo({top:0,behavior:"smooth"});}
+ const magazine=home?.magazine||{}; const hero=safeImage(magazine.heroImage)||fallbackHero;
+ const rows={groups:home?.groups||[],events:home?.events||[],community:home?.news||[],marketplace:home?.marketplace||[],properties:home?.properties||[]};
+ const section=(title,kind,items,more)=> <section className="ec-guest-section"><header><h2>{title}</h2>{more&&<button type="button" className="ec-guest-textbutton" onClick={()=>navigate(more)}>Alle ansehen →</button>}</header>{items.length?<ContentCards items={items} kind={kind} onJoin={join}/>:<div className="ec-guest-empty">Derzeit sind keine öffentlichen Inhalte vorhanden.</div>}</section>;
+ return <div className="ec-guest-community" aria-label={`Community ${regionName} als Gast`}>
+  <header className="ec-guest-header"><div className="ec-guest-header-inner"><button type="button" className="ec-guest-brand" onClick={()=>navigate("home")} aria-label="Startseite"><img src="/ennstal-connect-official.svg" alt="Ennstal Connect"/></button><div className="ec-guest-region"><span className="ec-guest-pin">⌖</span><div><small>AKTIVE COMMUNITY</small><strong>{regionName}</strong></div></div><button type="button" className="ec-guest-switch" onClick={onBack}>Region wechseln</button><button type="button" className="ec-guest-mobile-login" onClick={join}>Anmelden</button></div><nav className="ec-guest-nav" aria-label="Hauptnavigation">{NAV.map(([id,label])=><button type="button" key={id} onClick={()=>navigate(id)} className={tab===id?"active":""} aria-current={tab===id?"page":undefined}>{label}</button>)}</nav></header>
+  <div className="ec-guest-frame"><main className="ec-guest-main">
+   {busy&&<div className="ec-guest-empty" role="status">Die Community wird geladen …</div>}{error&&<div className="ec-guest-empty" role="alert">{error}<button type="button" className="ec-guest-textbutton" onClick={()=>setRetry(x=>x+1)}>Erneut versuchen</button></div>}
+   {!busy&&!error&&tab==="home"&&<><section className="ec-guest-hero" style={{backgroundImage:`linear-gradient(90deg,rgba(8,28,43,.85),rgba(8,28,43,.24)),url("${hero}")`}}><span>{regionName} · Gastansicht</span><h1>{magazine.title||"Gemeinsam in deiner Region mehr erleben."}</h1><p>{magazine.intro||"Menschen, Erlebnisse und Geschichten aus deiner Region."}</p><button className="ec-guest-primary" type="button" onClick={()=>navigate("members")}>Community entdecken</button></section>
+   <section className="ec-guest-overview"><header><h2>{regionName} auf einen Blick</h2></header><div className="ec-guest-stats"><button onClick={()=>navigate("members")}><strong>{formatCount(home?.member_count)}</strong><span>Mitglieder</span></button><button onClick={()=>navigate("groups")}><strong>{formatCount(home?.groups?.length)}</strong><span>Gruppen in der Vorschau</span></button><button onClick={()=>navigate("events")}><strong>{formatCount(home?.events?.length)}</strong><span>Termine in der Vorschau</span></button></div></section>
+   {section("Nächste Veranstaltungen","events",rows.events.slice(0,3),"events")}{!!home?.sections?.length&&section("Aus deiner Region","community",home.sections.filter(s=>!String(s.title||"").startsWith("__ec_")))}{section("Aktuelles aus der Community","community",rows.community.slice(0,3),"community")}{section("Gruppen entdecken","groups",rows.groups.slice(0,3),"groups")}</>}
+   {!busy&&!error&&tab==="members"&&<><div className="ec-guest-page-title"><h1>Mitglieder in {regionName}</h1><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Mitglieder suchen …" aria-label="Mitglieder suchen"/></div><div className="ec-guest-member-grid">{sortedMembers.map(m=><button type="button" onClick={join} key={m.id} className="ec-guest-member-card"><img className="ec-guest-avatar" src={safeImage(m.avatar_url)||DEFAULT_AVATAR} alt="" loading="lazy"/><div><strong>{m.nickname}</strong><span className="ec-guest-role"><img src={starFor(m.display_role)} alt=""/>{m.display_role}</span>{m.company_name&&<small>{m.company_name}</small>}<small>{m.region_name}</small></div></button>)}</div>{!sortedMembers.length&&<p>Keine passenden Mitglieder gefunden.</p>}<p className="ec-guest-small">Aus Datenschutzgründen werden hier nur öffentliche Angaben angezeigt. Persönliche Profile sind nach Freigabe verfügbar.</p></>}
+   {!busy&&!error&&tab!=="home"&&tab!=="members"&&<><div className="ec-guest-page-title"><h1>{NAV.find(n=>n[0]===tab)?.[1]} · {regionName}</h1></div>{section(tab==="community"?"Neuigkeiten":NAV.find(n=>n[0]===tab)?.[1],tab,rows[tab]||[])}{tab==="community"&&<div className="ec-guest-empty"><strong>Schwarzes Brett, Fotos und Beiträge</strong><p>Für die aktive Teilnahme an der Community melde dich an.</p><button className="ec-guest-primary" type="button" onClick={join}>Anmelden</button></div>}</>}
+  </main><GuestAuthSidebar mode={mode} setMode={setMode} regionSlug={regionSlug} regionName={regionName} regions={regions} login={login} register={register} loginPending={loginPending} loginFeedback={loginFeedback} onPasswordReset={onPasswordReset} sidebarRef={sidebarRef}/></div>
+  <footer className="ec-guest-footer">Ennstal Connect · Regional. Echt. Gemeinsam.</footer>
+ </div>;
 }

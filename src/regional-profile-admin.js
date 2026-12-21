@@ -25,19 +25,19 @@ export const REGIONAL_SESSION_RIGHTS = [
   ['view_profile_visits','Eigene Profilbesucher einsehen'],
   ['free_marketplace','Marktplatzartikel kostenlos erwerben'],
   ['account_review','Neue Accounts der eigenen Region freigeben'],
-  ['manage_messages','Nachrichten verwalten (Kompatibilitätsrecht)'],
-  ['manage_friend_requests','Freundschaftsanfragen verwalten (Kompatibilitätsrecht)']
+  ['manage_messages','Nachrichtenempfang und automatische Antwort verwalten'],
+  ['manage_friend_requests','Offene ausgehende Freundschaftsanfragen moderieren']
 ];
 export const REGIONAL_CONTENT_RIGHTS = [
-  ['MEMBERS','Mitglieder verwalten (Kompatibilität)'],
+  ['MEMBERS','Mitgliederverwaltung der eigenen Region öffnen'],
   ['NEWS','Neuigkeiten verwalten'],
   ['EVENTS','Veranstaltungen verwalten'],
   ['HOMEPAGE','Startseite verwalten'],
-  ['MARKETPLACE','Marktplatz verwalten (regionale Kompatibilität)'],
+  ['MARKETPLACE','Regionale Marktplatzpreise verwalten'],
   ['PROPERTIES','Immobilieninserate freigeben'],
   ['GROUPS','Gruppen verwalten'],
   ['FORUM','Forum-Moderation'],
-  ['BUSINESSES','Unternehmen verwalten (regionale Kompatibilität)'],
+  ['BUSINESSES','Regionale Unternehmenseinträge moderieren'],
   ['ANNOUNCEMENTS','Ankündigungen verwalten']
 ];
 const esc = v => String(v ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#039;');
@@ -70,9 +70,13 @@ export async function renderRegionalRightsEditor(ctx,modal,regionId,onBack) {
       const contentKeys=new Set(REGIONAL_CONTENT_RIGHTS.map(([key])=>key));
       const result=await supabase.rpc('ec_manage_regional_admin_rights',{p_target:ctx.target.id,p_region:regionId,p_profile_rights:permissions.filter(k=>!contentKeys.has(k)),p_content_rights:permissions.filter(k=>contentKeys.has(k))});
       if(result.error) return alert(result.error.message);
-      alert('Regionale Einzelrechte gespeichert.');
+      const check=await supabase.rpc('ec_manage_regional_admin_rights',{p_target:ctx.target.id,p_region:regionId,p_profile_rights:null,p_content_rights:null});
+      if(check.error)throw check.error;
+      const saved=new Set([...(check.data?.profile||[]),...(check.data?.content||[])]);
+      if(saved.size!==permissions.length||permissions.some(k=>!saved.has(k)))throw new Error('Die gespeicherten Rechte stimmen nicht mit der Auswahl überein. Bitte erneut prüfen.');
+      alert(`Regionale Einzelrechte für ${region.name} gespeichert (${saved.size} Rechte).`);
       onBack();
-    } finally {save.disabled=false;}
+    } catch(error){alert(error.message||'Die Rechte konnten nicht bestätigt werden.');} finally {save.disabled=false;}
   };
 }
 
@@ -97,6 +101,9 @@ export function renderRegionalProfileTools(ctx,modal,onBack) {
   for(const [permission,label,action] of [['lock_forum','Forum','forum_lock'],['lock_messages','Nachrichten','message_lock'],['lock_friend_requests','Freundschaftsanfragen','friend_lock']]){
     add(permission,label+' sperren',action,'data-locked="true"');add(permission,label+' freigeben',action,'data-locked="false"');
   }
+  add('manage_messages','Nachrichtenempfang deaktivieren','message_policy','data-disabled="true"');
+  add('manage_messages','Nachrichtenempfang wieder aktivieren','message_policy','data-disabled="false"');
+  add('manage_friend_requests','Offene ausgehende Freundschaftsanfragen zurückziehen','cancel_friend_requests');
   add('manage_verifications',target.is_verified?'Verifizierung entfernen':'Profil verifizieren','verify');
   add('view_point_history','Community-Punkteverlauf einsehen','point_history');
   add('manage_reports','Profilmeldungen einsehen','reports');
@@ -143,15 +150,16 @@ export function renderRegionalProfileTools(ctx,modal,onBack) {
     if(action.endsWith('_lock'))args.locked=el.dataset.locked==='true';
     if(action==='verify')args.verified=!target.is_verified;
     if(action==='award_points'||action==='deduct_points'){const entered=window.prompt('Anzahl Community-Punkte (1–100)','');if(entered===null)return;args.amount=Number(entered);if(!Number.isInteger(args.amount)||args.amount<1||args.amount>100)return alert('Bitte 1 bis 100 Punkte eingeben.');}
+    if(action==='message_policy'){args.disabled=el.dataset.disabled==='true';if(args.disabled){const reply=window.prompt('Automatische Antwort an den Absender (10–500 Zeichen)','');if(reply===null)return;args.auto_reply=reply.trim();if(args.auto_reply.length<10||args.auto_reply.length>500)return alert('Bitte 10 bis 500 Zeichen eingeben.');}}
     if(action==='photographer')args.enabled=el.dataset.enabled==='true';
     if(action==='remove_media')args.field=el.dataset.field;
-    if(['suspend','restore','verify','forum_lock','message_lock','friend_lock','remove_media','photographer','award_points','deduct_points'].includes(action)&&!window.confirm(label+' bei '+(target.nickname||'diesem Mitglied')+'?'))return;
+    if(['suspend','restore','verify','forum_lock','message_lock','friend_lock','remove_media','photographer','award_points','deduct_points','message_policy','cancel_friend_requests'].includes(action)&&!window.confirm(label+' bei '+(target.nickname||'diesem Mitglied')+'?'))return;
     const result=await perform(action,label,args);
     if(!result)return;
     if(action==='point_history')return showHistory(result.data);
     if(action==='reports')return showReports(result.data);
     if(action==='personal_data'){const data=result.data||{};panel.innerHTML='<section class="ec-profile-admin-section"><button type="button" class="ec-profile-admin-back">← Zurück</button><h3>Persönliche Profildaten</h3>'+[['nickname','Nickname'],['first_name','Vorname'],['last_name','Nachname'],['birth_date','Geburtsdatum'],['gender','Geschlecht']].map(([key,label])=>'<p><strong>'+esc(label)+':</strong> '+esc(data[key]||'–')+'</p>').join('')+'</section>';panel.querySelector('.ec-profile-admin-back').onclick=onBack;return;}
-    alert('Adminaktion erfolgreich.');
+    if(action==='cancel_friend_requests')alert(`${result.data?.count||0} offene Anfragen zurückgezogen.`);else alert('Adminaktion erfolgreich.');
     onBack();
   });
 }

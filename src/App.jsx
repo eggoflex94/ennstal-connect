@@ -7,6 +7,7 @@ import AdminLogPage from "./AdminLogPage.jsx";
 import RegionalPointsAction from "./RegionalPointsAction.jsx";
 import { isOperatorProfile, operatorStarSrc } from './operator-identity.js';
 import AccountApprovals, { AccountApprovalNotice } from './AccountApprovals.jsx';
+import RegionalAdminHub from './RegionalAdminHub.jsx';
 import { prepareImageUpload } from './prepareImageUpload.js';
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
@@ -233,8 +234,7 @@ export default function App() {
   const [notice, setNotice] = useState("");
   const [loginPending, setLoginPending] = useState(false);
   const [loginFeedback, setLoginFeedback] = useState("");
-  const [guestRegionSlug, setGuestRegionSlug] = useState("");
-  const [guestRegisterRequested, setGuestRegisterRequested] = useState(false);
+  const [guestRegionSlug, setGuestRegionSlug] = useState(()=>{const saved=window.sessionStorage.getItem("ec-guest-region");return AUTH_REGION_CHOICES.some(r=>r.slug===saved)?saved:"";});
   const [sectionStatus, setSectionStatus] = useState({ pending: [], failed: [] });
   const [networkIssue, setNetworkIssue] = useState(() => !globalThis.navigator?.onLine);
   const [messageText, setMessageText] = useState("");
@@ -474,7 +474,7 @@ export default function App() {
       p_target: member.id,
       p_region: regionId,
       p_active: Boolean(active),
-      p_permissions: ["MEMBERS","NEWS","EVENTS","HOMEPAGE","MARKETPLACE","PROPERTIES"]
+      p_permissions: []
     });
     if (error) return showNotice(error.message);
     const { data } = await supabase.from("regional_admin_assignments").select("user_id,region_id,active").eq("active", true);
@@ -554,7 +554,7 @@ export default function App() {
   const hasAnyAdminPermission = Boolean(
     profile?.is_primary_head_admin
     || (profile?.role === "ADMIN" && (profile?.forum_moderator || PERMISSIONS.some(([key]) => key !== "free_marketplace" && myAdminPermissions?.[key])))
-    || (isRegionalAdminHere && !activeRegionIsGlobal)
+    || (isRegionalAdminHere && !activeRegionIsGlobal && regionalRights?.region_id===activeRegionId && Boolean(regionalRights.profile?.length || regionalRights.content?.length))
   );
   const canManageNews = hasAdminPermission("manage_news");
   const canManageEvents = hasAdminPermission("manage_events");
@@ -1989,19 +1989,13 @@ export default function App() {
   </section></div>;
   if (passwordRecovery) return <PasswordReset finishPasswordReset={finishPasswordReset} notice={notice}/>;
   if (!user) {
-    if (guestRegionSlug) return <div className="auth-page ec-guest-auth-page"><GuestRegionPreview
+    if (guestRegionSlug) return <><GuestRegionPreview
       regionSlug={guestRegionSlug}
-      onBack={() => { setGuestRegionSlug(""); setGuestRegisterRequested(false); }}
-      onRegister={() => { setGuestRegionSlug(""); setGuestRegisterRequested(true); }}
-    />{notice && <div className="toast">{notice}</div>}</div>;
-    return <div className="auth-page"><NewAuth
-      login={login}
-      register={register}
-      loginPending={loginPending}
-      loginFeedback={loginFeedback}
-      initialRegister={guestRegisterRequested}
-      onGuest={(slug) => { setGuestRegisterRequested(false); setGuestRegionSlug(slug); window.localStorage.setItem("ec-active-region", slug); }}
-    /><button className="forgot-password-button" onClick={requestPasswordReset}>Passwort vergessen?</button>{notice && <div className="toast">{notice}</div>}</div>;
+      regions={AUTH_REGION_CHOICES}
+      onBack={() => {window.sessionStorage.removeItem("ec-guest-region");setGuestRegionSlug("");}}
+      login={login} register={register} loginPending={loginPending} loginFeedback={loginFeedback} onPasswordReset={requestPasswordReset}
+    />{notice && <div className="toast">{notice}</div>}</>;
+    return <div className="auth-page"><NewAuth onGuest={(slug)=>{window.sessionStorage.setItem("ec-guest-region",slug);window.localStorage.setItem("ec-active-region",slug);setGuestRegionSlug(slug);}}/>{notice && <div className="toast">{notice}</div>}</div>;
   }
 
   if(approvalGate?.userId!==user.id || !["APPROVED","LEGACY_ACTIVE"].includes(approvalGate.status)) return <div className="auth-page"><section className="panel" style={{maxWidth:540,margin:"10vh auto",padding:24,textAlign:"center"}}><div role="status"><h1>{approvalGate?.status==="ERROR" ? "Freigabe konnte nicht geprüft werden" : approvalGate?.userId===user.id ? "Dein Account wartet auf Freigabe" : "Dein Account wird geprüft …"}</h1><p>Die Community ist erst nach der ausdrücklichen Account-Freigabe verfügbar.</p></div><AccountApprovalNotice key={user.id} userId={user.id} onUpdated={()=>void loadAll()}/><button type="button" className="primary-button" onClick={()=>void loadAll()}>Freigabestatus aktualisieren</button><p><button type="button" className="secondary-button" onClick={leaveSuspendedAccount}>Abmelden</button></p></section></div>;
@@ -2075,7 +2069,8 @@ export default function App() {
         {page === "reports" && (profile?.is_primary_head_admin || hasAdminPermission("manage_reports")) && <Reports reports={reports} memberById={memberById} resolveReport={resolveReport}/>} 
         {page === "fake-accounts" && profile?.is_primary_head_admin && profile?.account_status === "ACTIVE" && <section className="fake-account-page head-admin-tools-page"><div className="page-heading"><div><span className="eyebrow">NUR HEAD ADMIN</span><h1>Fake-Erkennung</h1></div></div></section>}
         {page === "admin-log" && profile?.is_primary_head_admin && profile?.account_status === "ACTIVE" && <section className="admin-log-page head-admin-tools-page ec-audit-page"><AdminLogPage adminLog={adminLog} members={adminMembers.length ? adminMembers : members} onRefresh={loadAll}/></section>}
-        {page === "admin" && hasAnyAdminPermission && <AdminPanel members={adminMembers.length ? adminMembers : members} memberEmails={memberEmails} adminLog={adminLog} activationDashboard={activationDashboard} onRefreshActivation={loadActivationDashboard} forumPosts={forumPosts} forumReplies={forumReplies} communityEvents={communityEvents} eventRsvps={eventRsvps} memberPhotos={memberPhotos} photoComments={photoComments} profile={profile} user={user} permissions={myAdminPermissions} canViewPersonalData={canViewPersonalData} onOpen={openMember} updateMemberRole={updateMemberRole} toggleSuspension={toggleSuspension} setBusinessAccount={setBusinessAccount} editingMember={editingMember} setEditingMember={setEditingMember} saveMemberData={saveMemberData} adminTarget={adminTarget} loadPermissions={loadPermissions} permissionDraft={permissionDraft} setPermissionDraft={setPermissionDraft} savePermissions={savePermissions} savingPermissions={savingPermissions} openAccountReview={openAccountReview} regions={regions} regionalAssignments={regionalAssignments} setRegionalAdmin={setRegionalAdmin} onRegionsChanged={loadAll} showNotice={showNotice}/>} 
+        {page === "admin" && hasAnyAdminPermission && isRegionalAdminHere && !profile?.is_primary_head_admin && profile?.role!=="ADMIN" && <RegionalAdminHub region={activeRegion} rights={regionalRights} onOpen={openMember}/>}
+        {page === "admin" && hasAnyAdminPermission && (!isRegionalAdminHere || profile?.is_primary_head_admin || profile?.role==="ADMIN") && <AdminPanel members={adminMembers.length ? adminMembers : members} memberEmails={memberEmails} adminLog={adminLog} activationDashboard={activationDashboard} onRefreshActivation={loadActivationDashboard} forumPosts={forumPosts} forumReplies={forumReplies} communityEvents={communityEvents} eventRsvps={eventRsvps} memberPhotos={memberPhotos} photoComments={photoComments} profile={profile} user={user} permissions={myAdminPermissions} canViewPersonalData={canViewPersonalData} onOpen={openMember} updateMemberRole={updateMemberRole} toggleSuspension={toggleSuspension} setBusinessAccount={setBusinessAccount} editingMember={editingMember} setEditingMember={setEditingMember} saveMemberData={saveMemberData} adminTarget={adminTarget} loadPermissions={loadPermissions} permissionDraft={permissionDraft} setPermissionDraft={setPermissionDraft} savePermissions={savePermissions} savingPermissions={savingPermissions} openAccountReview={openAccountReview} regions={regions} regionalAssignments={regionalAssignments} setRegionalAdmin={setRegionalAdmin} onRegionsChanged={loadAll} showNotice={showNotice}/>} 
         {page === "account-approvals" && canReviewAccounts && <AccountApprovals isHeadAdmin={profile?.role === "HEAD_ADMIN"} canConfigureMail={profile?.is_primary_head_admin === true} onBack={() => window.dispatchEvent(new CustomEvent("ec:open-admin-central"))}/>}
         {page === "admin-account-review" && hasAdminPermission("manage_verifications") && <AccountReview queue={accountReviewQueue} members={members} canReview={hasAdminPermission("manage_verifications")} onBack={() => setPage("admin")} onOpen={openMember} onReview={reviewProfileVerification}/>}
         {page === "impressum" && <LegalPage type="impressum"/>}
@@ -3295,158 +3290,16 @@ function MemberProfile({ member, friends, groups = [], photos = [], onOpenGroup,
 
 function PublicProfileUpdatesPreview() { const [updates, setUpdates] = useState([]); useEffect(() => { if (!supabase) return; supabase.from("public_profile_updates").select("nickname, role, is_verified, avatar_url, activity_type, created_at").order("created_at", { ascending: false }).limit(5).then(({ data }) => setUpdates(data || [])); }, []); if (!updates.length) return null; return <section className="public-auth-updates"><span className="eyebrow">ÖFFENTLICHE AKTUALISIERUNGEN</span><h2>Aus der Community</h2>{updates.map((entry, index) => <div className={`hub-row ${roleClass(entry.role)}`} key={`${entry.nickname}-${entry.created_at}-${index}`}><img src={entry.avatar_url || DEFAULT_AVATAR} alt=""/><div><strong><RoleStar member={entry}/> {entry.nickname}{entry.is_verified ? " ✓" : ""}</strong><span>{entry.activity_type}</span></div></div>)}</section>; }
 function PasswordReset({ finishPasswordReset, notice }) { return <div className="auth-page"><div className="auth-welcome ec-auth-welcome"><section className="auth-intro ec-auth-intro"><img className="ec-auth-logo" src="/ennstal-connect-wordmark.svg" alt="Ennstal Connect"/><span className="eyebrow">KONTO-SICHERHEIT</span><h1>Neues Passwort festlegen.</h1><p>Wähle ein sicheres neues Passwort für dein Ennstal-Connect-Konto.</p></section><div className="auth-box ec-auth-box"><form className="panel" onSubmit={finishPasswordReset}><h2>Passwort zurücksetzen</h2><input name="password" type="password" minLength={6} placeholder="Neues Passwort (mindestens 6 Zeichen)" required/><input name="confirm_password" type="password" minLength={6} placeholder="Passwort wiederholen" required/><button className="primary-button">Passwort speichern</button></form></div></div>{notice && <div className="toast">{notice}</div>}</div>; }
-function NewAuth({ login, register, loginPending = false, loginFeedback = "", initialRegister = false, onGuest }) {
-  const inviter = String(new URLSearchParams(location.search).get("ref") || "").trim();
-  const [stage, setStage] = useState(initialRegister || inviter ? "gate" : "gate");
-  const [selectedRegion, setSelectedRegion] = useState(() => {
-    const saved = String(window.localStorage.getItem("ec-active-region") || "ennstal");
-    return AUTH_REGION_CHOICES.some((region) => region.slug === saved) ? saved : "ennstal";
-  });
-  const [registrationRegion, setRegistrationRegion] = useState(() => selectedRegion);
-  const [memberCount, setMemberCount] = useState(null);
-
-  const selected = AUTH_REGION_CHOICES.find((region) => region.slug === selectedRegion) || AUTH_REGION_CHOICES[0];
-  const selectedLabel = selected.name;
-
-  useEffect(() => {
-    let active = true;
-    setMemberCount(null);
-    if (!supabase) return () => { active = false; };
-    supabase.rpc("guest_region_home", { p_region_slug: selectedRegion })
-      .then(({ data, error }) => {
-        if (!active) return;
-        if (error) return setMemberCount(null);
-        setMemberCount(Number(data?.member_count || 0));
-      })
-      .catch(() => { if (active) setMemberCount(null); });
-    return () => { active = false; };
-  }, [selectedRegion]);
-
-  const chooseRegion = (slug) => {
-    setSelectedRegion(slug);
-    setRegistrationRegion(slug);
-    window.localStorage.setItem("ec-active-region", slug);
-  };
-
-  const openLogin = () => {
-    window.localStorage.setItem("ec-active-region", selectedRegion);
-    setStage("login");
-  };
-
-  const openRegister = () => {
-    setRegistrationRegion(selectedRegion);
-    setStage("register");
-  };
-
-  if (stage === "login") {
-    return <div className="ec-auth-region-form-page">
-      <div className="ec-auth-region-form-shell">
-        <button type="button" className="ec-auth-back-to-regions" onClick={() => setStage("gate")}>← Andere Region wählen</button>
-        <div className={`ec-auth-form-region-banner region-${selected.tone}`}>
-          <img src="/ennstal-connect-official.svg" alt="Ennstal Connect"/>
-          <span>ANMELDUNG · {selectedLabel.toUpperCase()}</span>
-          <h1>Willkommen in {selectedLabel}</h1>
-          <p>Du öffnest jetzt die Community dieser Region. Wechseln kannst du erst wieder über diese Einstiegsseite.</p>
-          {memberCount !== null && <strong>{memberCount.toLocaleString("de-AT")} registrierte Mitglieder</strong>}
-        </div>
-        <form className="panel ec-auth-region-form" onSubmit={login}>
-          <input type="hidden" name="selected_region_slug" value={selectedRegion}/>
-          <h2>Anmelden</h2>
-          <input name="email" type="email" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck="false" autoComplete="email" placeholder="E-Mail *" required/>
-          <input name="password" type="password" autoCapitalize="none" autoCorrect="off" spellCheck="false" autoComplete="current-password" placeholder="Passwort *" required/>
-          {loginFeedback && <p className="auth-login-feedback" role="status" aria-live="polite">{loginFeedback}</p>}
-          <button className="primary-button" type="submit" disabled={loginPending}>{loginPending ? "Anmeldung läuft …" : `In ${selectedLabel} anmelden`}</button>
-          <button type="button" className="text-button" disabled={loginPending} onClick={openRegister}>Noch kein Konto? Jetzt registrieren</button>
-        </form>
-      </div>
-    </div>;
-  }
-
-  if (stage === "register") {
-    const homeChoice = AUTH_REGION_CHOICES.find((region) => region.slug === registrationRegion) || AUTH_REGION_CHOICES[0];
-    return <div className="ec-auth-region-form-page">
-      <div className="ec-auth-region-form-shell">
-        <button type="button" className="ec-auth-back-to-regions" onClick={() => setStage("gate")}>← Zur Regionsauswahl</button>
-        <div className={`ec-auth-form-region-banner region-${homeChoice.tone}`}>
-          <img src="/ennstal-connect-official.svg" alt="Ennstal Connect"/>
-          <span>REGISTRIERUNG</span>
-          <h1>Wähle deine Heimatregion</h1>
-          <p>Deine Heimatregion gehört zu deinem Profil und kann später von dir geändert werden.</p>
-        </div>
-        <form className="panel ec-auth-region-form" onSubmit={register}>
-          <input type="hidden" name="home_region_slug" value={registrationRegion}/>
-          {inviter && <div className="auth-referral-note"><strong>Du wurdest eingeladen</strong><span>Ein Mitglied von Ennstal Connect hat dir diesen Registrierungslink geschickt.</span></div>}
-          <div className="ec-register-home-region">
-            {AUTH_REGION_CHOICES.map((region) => <button
-              key={region.slug}
-              type="button"
-              className={registrationRegion === region.slug ? "is-selected" : ""}
-              onClick={() => setRegistrationRegion(region.slug)}
-            ><strong>{region.name}</strong><small>{region.kicker}</small></button>)}
-          </div>
-          <h2>Konto erstellen</h2>
-          <p className="auth-form-note">Dein Nickname ist sichtbar. Vor- und Nachname müssen gemäß Community-Regeln vollständig und richtig angegeben werden.</p>
-          <input name="nickname" placeholder="Nickname *" required/>
-          <input name="first_name" placeholder="Vorname *" minLength={2} required/>
-          <input name="last_name" placeholder="Nachname *" minLength={2} required/>
-          <label className="registration-birth-date-field">Geburtsdatum *<input name="birth_date" type="date" aria-label="Geburtsdatum" required/></label>
-          <select name="gender" defaultValue="" required><option value="">Geschlecht auswählen *</option><option value="männlich">Männlich</option><option value="weiblich">Weiblich</option><option value="divers">Divers</option></select>
-          <input name="email" type="email" autoComplete="email" placeholder="E-Mail *" required/>
-          <input name="password" type="password" autoComplete="new-password" minLength={6} placeholder="Passwort *" required/>
-          <div className="registration-inactivity-warning" role="note"><strong>Wichtig: 30-Tage-Inaktivitätsregel</strong><p>Wenn du länger als 30 Tage nicht aktiv bist, kann dein Konto nach Prüfung durch einen Head Admin gesperrt werden.</p></div>
-          <label className="registration-inactivity-consent"><input type="checkbox" name="acknowledge_inactivity_rule" required/> <span>Ich habe die Inaktivitätsregel verstanden.</span></label>
-          <button className="primary-button">Konto für {homeChoice.name} erstellen</button>
-          <button type="button" className="text-button" onClick={() => setStage("login")}>Bereits registriert? Anmelden</button>
-        </form>
-      </div>
-    </div>;
-  }
-
+function NewAuth({onGuest}) {
+  const chooseRegion=slug=>{window.localStorage.setItem("ec-active-region",slug);onGuest?.(slug);};
   return <div className="ec-region-landing">
     <div className="ec-region-landscape" aria-hidden="true"/>
-    <header className="ec-region-brand">
-      <img src="/ennstal-connect-official.svg" alt="Ennstal Connect"/>
-      <span>Regional. Echt. Gemeinsam.</span>
-    </header>
-
-    <section className="ec-region-hero">
-      <span className="ec-region-mountain-mark" aria-hidden="true">⌃⌃⌃</span>
-      <h1>Wähle deine Region</h1>
-      <p>Eine Community. Drei Regionen. Entdecke deine regionale Startseite als Gast oder melde dich an.</p>
-    </section>
-
-    <section className="ec-region-map" aria-label="Region auswählen">
-      <div className="ec-region-map-mountains" aria-hidden="true"><i/><i/><i/></div>
-
-      <button type="button" className={`ec-region-map-zone zone-salzkammergut ${selectedRegion === "salzkammergut" ? "is-selected" : ""}`} onClick={() => chooseRegion("salzkammergut")} aria-pressed={selectedRegion === "salzkammergut"}>
-        <span className="ec-region-pin" aria-hidden="true">●</span>
-        <strong>Salzkammergut</strong>
-        <small>Seen · Berge · Heimat</small>
-      </button>
-
-      <button type="button" className={`ec-region-map-zone zone-ennstal ${selectedRegion === "ennstal" ? "is-selected" : ""}`} onClick={() => chooseRegion("ennstal")} aria-pressed={selectedRegion === "ennstal"}>
-        <span className="ec-region-pin" aria-hidden="true">●</span>
-        <strong>Ennstal</strong>
-        <small>Täler · Berge · Gemeinschaft</small>
-      </button>
-
-      <button type="button" className={`ec-region-map-zone zone-leoben ${selectedRegion === "leoben-bruck-muerzzuschlag" ? "is-selected" : ""}`} onClick={() => chooseRegion("leoben-bruck-muerzzuschlag")} aria-pressed={selectedRegion === "leoben-bruck-muerzzuschlag"}>
-        <span className="ec-region-pin" aria-hidden="true">●</span>
-        <strong>Leoben / Eisenerz / Bruck</strong>
-        <small>Stadt · Erzberg · Mur</small>
-      </button>
-    </section>
-
-    <section className="ec-region-actions">
-      <div className="ec-region-selected-summary">
-        <span>Ausgewählt</span>
-        <strong>{selectedLabel}</strong>
-        {memberCount !== null && <small>{memberCount.toLocaleString("de-AT")} registrierte Mitglieder</small>}
-      </div>
-      <button type="button" className="ec-region-action-primary" onClick={() => onGuest?.(selectedRegion)}><span>♙</span><strong>Als Gast entdecken</strong><b>›</b></button>
-      <button type="button" className="ec-region-action-secondary" onClick={openLogin}><span>↪</span><strong>Anmelden</strong><b>›</b></button>
-      <button type="button" className="ec-region-action-secondary" onClick={openRegister}><span>＋</span><strong>Registrieren</strong><b>›</b></button>
-      <p>Mehr sehen? Wir freuen uns auf deine Registrierung.</p>
+    <header className="ec-region-brand"><img src="/ennstal-connect-official.svg" alt="Ennstal Connect"/><span>Regional. Echt. Gemeinsam.</span></header>
+    <section className="ec-region-hero"><span className="ec-region-mountain-mark" aria-hidden="true">⌃⌃⌃</span><h1>Wähle deine Region</h1><p>Eine Community. Drei Regionen. Öffne direkt die Community deiner Wahl.</p></section>
+    <section className="ec-region-map" aria-label="Region auswählen"><div className="ec-region-map-mountains" aria-hidden="true"><i/><i/><i/></div>
+      <button type="button" className="ec-region-map-zone zone-salzkammergut" onClick={()=>chooseRegion("salzkammergut")}><span className="ec-region-pin" aria-hidden="true">●</span><strong>Salzkammergut</strong><small>Seen · Berge · Heimat</small></button>
+      <button type="button" className="ec-region-map-zone zone-ennstal" onClick={()=>chooseRegion("ennstal")}><span className="ec-region-pin" aria-hidden="true">●</span><strong>Ennstal</strong><small>Täler · Berge · Gemeinschaft</small></button>
+      <button type="button" className="ec-region-map-zone zone-leoben" onClick={()=>chooseRegion("leoben-bruck-muerzzuschlag")}><span className="ec-region-pin" aria-hidden="true">●</span><strong>Leoben / Eisenerz / Bruck</strong><small>Stadt · Erzberg · Mur</small></button>
     </section>
   </div>;
 }
