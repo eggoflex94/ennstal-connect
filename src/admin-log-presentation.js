@@ -1,4 +1,5 @@
 const ACTIONS={
+ REGIONAL_PROFILE_CROSS_REGION:["Regionsübergreifende Profilaktion","SECURITY"],REGIONAL_PROFILE_ACTION:["Regionale Profilaktion","MODERATION"],REGIONAL_PROFILE_RIGHTS:["Regionale Profilrechte geändert","ROLES"],
  OPERATOR_ACCOUNT_ERASURE:["Mitgliedskonto endgültig gelöscht","SECURITY"],
  ACCOUNT_ERASURE_EMAIL_ACCEPTED:["Löschbestätigung an Maildienst übergeben","SECURITY"],ACCOUNT_ERASURE_EMAIL_FAILED:["Versand der Löschbestätigung fehlgeschlagen","SECURITY"],ACCOUNT_ERASURE_EMAIL_QUEUED:["Löschbestätigung zum Versand vorgemerkt","SECURITY"],
  ACCOUNT_APPROVAL_DECISION:["Konto-Freigabe bearbeitet","MODERATION"],
@@ -56,7 +57,7 @@ export function presentEntry(entry){
  if(!title&&areas.length===1&&AREAS[areas[0]])title=AREAS[areas[0]][0]+" "+operationLabel(op);
  if(!title&&areas.length>1)title="Verwaltungsänderung in mehreren Bereichen";
  if(!title)title=/DELETE/.test(key)?"Eintrag gelöscht":/INSERT/.test(key)?"Eintrag erstellt":/UPDATE/.test(key)?"Eintrag geändert":"Verwaltungsvorgang";
- const important=Boolean(denied||suspended||key==="OPERATOR_ACCOUNT_ERASURE"||!routine&&(["ROLES","POINTS","SECURITY"].includes(category)||category==="MODERATION"&&(/SUSPEND|BLOCK|REPORT|DELETE|REMOVE|VERIFY|ACCOUNT|FAKE|FEATURE/.test(key)||fields.some(f=>/verification|suspend|status|role|feature/.test(f)))||/BUSINESS|VERIFICATION|FEATURE|PRIVILEGED|ACCOUNT_|DELETION/.test(key)));
+ const important=Boolean(denied||suspended||key==="OPERATOR_ACCOUNT_ERASURE"||key==="REGIONAL_PROFILE_ACTION"||!routine&&(["ROLES","POINTS","SECURITY"].includes(category)||category==="MODERATION"&&(/SUSPEND|BLOCK|REPORT|DELETE|REMOVE|VERIFY|ACCOUNT|FAKE|FEATURE/.test(key)||fields.some(f=>/verification|suspend|status|role|feature/.test(f)))||/BUSINESS|VERIFICATION|FEATURE|PRIVILEGED|ACCOUNT_|DELETION/.test(key)));
  let description="";
  if(key==="OPERATOR_ACCOUNT_ERASURE")description="Die Löschung des Kontos und seiner zugeordneten aktiven Daten wurde serverseitig abgeschlossen. Das betroffene Konto wird im Logbuch nicht namentlich geführt.";
  else if(named&&named!==title)description=named;

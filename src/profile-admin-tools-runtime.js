@@ -1,5 +1,6 @@
 import { canEraseProfile, previewProfileErasure, commitProfileErasure, validErasurePlan, ERASURE_CONFIRMATION } from './profile-account-erasure.js';
 import { preparePrivilegedAction, supabase } from './supabaseClient';
+import { renderRegionalRightsEditor, renderRegionalProfileTools } from './regional-profile-admin.js';
 import { renderPurchasePointOverview, wirePointListTabs } from './purchase-point-history.js';
 import { pointScoreBreakdownMarkup, pointCategoryLabel } from './point-score-breakdown.js';
 import { activityTimestamp } from './community-calendar.js';
@@ -58,9 +59,15 @@ async function loadContext(targetId){
   const targetRegionalPermissions=new Set(regionalMods.filter(x=>x.active!==false&&x.region_id===target.home_region_id).flatMap(x=>Array.isArray(x.permissions)?x.permissions:[]).map(x=>String(x).toUpperCase()));
   const hasBasicAdmin=isHead;
   const hasExtraProfileTool=isGlobalAdmin&&(bool(viewer.forum_moderator)||Object.values(permissions).some(v=>v===true));
-  if(!hasBasicAdmin&&!hasExtraProfileTool)return null;
+  let regionalProfileContext=null;
+  if(!isHead&&!isGlobalAdmin&&viewerRegionalAdmins.length){
+    const slug=window.localStorage.getItem('ec-active-region')||'global';
+    const binding=await supabase.rpc('ec_bind_regional_profile_session',{p_region_slug:slug});
+    if(!binding.error){const result=await supabase.rpc('ec_regional_profile_context',{p_target:targetId});if(!result.error)regionalProfileContext=result.data;}
+  }
+  if(!hasBasicAdmin&&!hasExtraProfileTool&&!regionalProfileContext)return null;
   let targetPermissions={};if(isHead){const {data}=await supabase.rpc('admin_get_permissions',{target_user:targetId});targetPermissions=data||{};}
-  return {viewer,target,isHead,isGlobalAdmin,isRegionalAdminForTarget,hasBasicAdmin,permissions,targetRegionalPermissions,targetPermissions,regions:regionsResult.data||[],targetRegionalAdmins,targetRegionalMods:targetRegionalModResult.data||[],photographerAssignments:(photographerAssignmentsResult.data||[]).filter(x=>x.active!==false),targetCanManagePhotographers:bool(targetPermissionResult.data?.manage_community_photographers)};
+  return {viewer,target,isHead,isGlobalAdmin,isRegionalAdminForTarget,regionalProfileContext,hasBasicAdmin,permissions,targetRegionalPermissions,targetPermissions,regions:regionsResult.data||[],targetRegionalAdmins,targetRegionalMods:targetRegionalModResult.data||[],photographerAssignments:(photographerAssignmentsResult.data||[]).filter(x=>x.active!==false),targetCanManagePhotographers:bool(targetPermissionResult.data?.manage_community_photographers)};
 }
 
 const canGlobal=(ctx,key)=>ctx.isHead||(ctx.isGlobalAdmin&&bool(ctx.permissions?.[key]));
@@ -96,7 +103,7 @@ function buildModal(ctx){
       .map((region) => region.name)
       .join(' · ');
     blocks.push(section('★','Regional Admin',regionalAdminSummary ? `Aktiv für: ${regionalAdminSummary}` : 'Noch keiner Region als Regional Admin zugewiesen',
-      `<label class="ec-profile-admin-region-picker">Region<select class="ec-admin-region-select">${ctx.regions.map(r=>`<option value="${esc(r.slug)}">${esc(r.name)}</option>`).join('')}</select></label><div class="ec-profile-admin-grid">${toolButton('Regional Admin für Region umschalten','regional-admin')}</div>`,
+      `<label class="ec-profile-admin-region-picker">Region<select class="ec-admin-region-select">${ctx.regions.map(r=>`<option value="${esc(r.slug)}">${esc(r.name)}</option>`).join('')}</select></label><div class="ec-profile-admin-grid">${toolButton('Regional Admin für Region umschalten','regional-admin')}</div><div class="ec-profile-admin-grid">${ctx.regions.filter(r=>targetRegionalAdminIds.has(r.id)).map(r=>toolButton('Profil-Einzelrechte · '+r.name,'regional-profile-rights:'+r.id)).join('')}</div>`,
       'head-only'));
   }
 
@@ -248,6 +255,7 @@ async function handleAction(ctx,action,modal){
   if(action==='identity-edit'&&canEditIdentity(ctx))return manageIdentity(ctx,modal);
   if(action.startsWith('role:')&&ctx.isHead){const next=action.split(':')[1];const label=next==='MEMBER'?'Rolle entfernen':`Rolle auf ${roleLabel(next)} ändern`;let result;if(next==='HEAD_ADMIN'){result=await supabase.rpc('head_admin_set_role',{target_user:ctx.target.id,new_role:next});}else{const ok=await withPreparedAction(label,ctx.target.id,()=>supabase.rpc('admin_set_role',{target_user:ctx.target.id,new_role:next}));if(!ok)return;result={error:null};}if(result?.error)return notify(result.error.message||'Rollenänderung konnte nicht durchgeführt werden.');notify('Rolle wurde aktualisiert.');location.reload();return;}
   if(action==='permissions'&&ctx.isHead)return managePermissions(ctx,modal);
+  if(action.startsWith('regional-profile-rights:')&&ctx.isHead)return renderRegionalRightsEditor(ctx,modal,action.split(':')[1],()=>openTools(ctx.target.id));
   if(action==='forum-moderator'&&ctx.isHead){const enabled=!bool(ctx.target.forum_moderator);const ok=await withPreparedAction(`Forum-Moderation ${enabled?'vergeben':'entfernen'}`,ctx.target.id,()=>supabase.rpc('admin_set_forum_moderator',{p_target_user:ctx.target.id,p_enabled:enabled}));if(ok){notify('Forum-Moderationsrolle wurde aktualisiert.');openTools(ctx.target.id);}return;}
   if(action==='group-moderator'&&ctx.isHead){const current=bool(ctx.targetPermissions?.manage_groups)||(ctx.target.admin_responsibilities||[]).some(x=>/gruppen verwalten/i.test(String(x)));const enabled=!current;if(enabled&&role(ctx.target.role)!=='SUPPORTER'){const roleOk=await withPreparedAction('Community Plus-Rolle für Gruppenmoderation vergeben',ctx.target.id,()=>supabase.rpc('admin_set_role',{target_user:ctx.target.id,new_role:'SUPPORTER'}));if(!roleOk)return;}const {data,error}=await supabase.rpc('admin_get_permissions',{target_user:ctx.target.id});if(error)return notify(error.message);const ok=await withPreparedAction(`Gruppenmoderation ${enabled?'vergeben':'entfernen'}`,ctx.target.id,()=>savePermissionSet(ctx.target.id,{...(data||{}),manage_groups:enabled}));if(ok){notify(enabled?'Gruppenmoderation wurde vergeben.':'Gruppenmoderation wurde entfernt.');openTools(ctx.target.id);}return;}
   if((action==='regional-admin'||action==='regional-moderator')&&ctx.isHead){const slug=modal.querySelector('.ec-admin-region-select')?.value,region=ctx.regions.find(r=>r.slug===slug);if(!region)return notify('Bitte eine Region auswählen.');if(action==='regional-admin'){const enabled=!ctx.targetRegionalAdmins.some(x=>x.region_id===region.id);const ok=await withPreparedAction(`Regionaladmin ${enabled?'vergeben':'entfernen'} – ${region.name}`,ctx.target.id,()=>supabase.rpc('head_admin_set_regional_admin',{p_target:ctx.target.id,p_region:region.id,p_active:enabled,p_permissions:['MEMBERS','NEWS','EVENTS','HOMEPAGE','MARKETPLACE','PROPERTIES']}));if(ok){notify(enabled?`Regional Admin für ${region.name} wurde vergeben.`:`Regional Admin für ${region.name} wurde entfernt.`);openTools(ctx.target.id);}}else{const enabled=!(ctx.targetRegionalMods||[]).some(x=>x.active!==false&&x.region_id===region.id);const permissions=enabled?['FORUM','GROUPS','EVENTS','NEWS','HOMEPAGE','MEMBERS','BUSINESSES','ANNOUNCEMENTS']:[];const ok=await withPreparedAction(`Regionale Moderation ${enabled?'vergeben':'entfernen'} – ${region.name}`,ctx.target.id,()=>supabase.rpc('ec_set_regional_moderator',{p_target:ctx.target.id,p_region_slug:region.slug,p_permissions:permissions,p_enabled:enabled}));if(ok){notify('Regionale Moderationsrolle wurde aktualisiert.');openTools(ctx.target.id);}}return;}
@@ -329,7 +337,7 @@ async function handleAction(ctx,action,modal){
   if(action.startsWith('media:')&&ctx.isHead){const field=action.split(':')[1],labels={avatar_url:'Profilbild',profile_background:'Hintergrundfoto',bio_image_url:'Über-mich-Bild'},label=labels[field]||'Profilmedium';const ok=await withPreparedAction(`${label} bei Regelverstoß entfernen`,ctx.target.id,()=>supabase.rpc('admin_remove_profile_media',{p_user_id:ctx.target.id,p_field:field}));if(ok){notify(`${label} wurde entfernt.`);openTools(ctx.target.id);}}
 }
 
-async function openTools(targetId){if(busy)return;busy=true;try{document.querySelector('.ec-profile-admin-overlay')?.remove();const ctx=await loadContext(targetId);if(!ctx)return notify('Für dieses Profil stehen dir keine Admin Tools zur Verfügung.');document.body.insertAdjacentHTML('beforeend',buildModal(ctx));const modal=document.querySelector('.ec-profile-admin-overlay');modal.querySelector('.ec-profile-admin-close').onclick=()=>modal.remove();modal.onclick=e=>{if(e.target===modal)modal.remove();};modal.querySelectorAll('[data-admin-action]').forEach(button=>button.onclick=()=>handleAction(ctx,button.dataset.adminAction,modal));}finally{busy=false;}}
+async function openTools(targetId){if(busy)return;busy=true;try{document.querySelector('.ec-profile-admin-overlay')?.remove();const ctx=await loadContext(targetId);if(!ctx)return notify('Für dieses Profil stehen dir keine Admin Tools zur Verfügung.');document.body.insertAdjacentHTML('beforeend',buildModal(ctx));const modal=document.querySelector('.ec-profile-admin-overlay');modal.querySelector('.ec-profile-admin-close').onclick=()=>modal.remove();modal.onclick=e=>{if(e.target===modal)modal.remove();};if(ctx.regionalProfileContext)return renderRegionalProfileTools(ctx,modal,()=>openTools(ctx.target.id));modal.querySelectorAll('[data-admin-action]').forEach(button=>button.onclick=()=>handleAction(ctx,button.dataset.adminAction,modal));}finally{busy=false;}}
 
 async function openPointHistoryDirect(targetId){
   if(busy)return;

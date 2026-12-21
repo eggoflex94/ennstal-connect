@@ -521,6 +521,11 @@ export default function App() {
   const regionFilter = (entries) => activeRegionId ? entries.filter((entry) => entry.region_id === activeRegionId || entry.region_id == null) : entries;
   const regionalMembers = activeRegionId ? visibleMembers.filter((member) => member.home_region_id === activeRegionId || String(member.role || "").toUpperCase() === "HEAD_ADMIN" || member.is_primary_head_admin) : visibleMembers;
   const isRegionalAdminHere = regionalAssignments.some((assignment) => assignment.user_id === profile?.id && assignment.region_id === activeRegionId && assignment.active);
+  // Bind the chosen community to the authenticated session, not to profile targets.
+  useEffect(() => {
+    if (!user?.id || !activeRegion?.slug || !regionalAssignments.some(a=>a.user_id===user.id && a.active)) return;
+    void supabase.rpc("ec_bind_regional_profile_session",{p_region_slug:activeRegion.slug}).then(({error})=>{if(error)console.warn("Regionale Admin-Sitzung nicht verfügbar:",error.message);});
+  },[user?.id,activeRegion?.slug,regionalAssignments]);
   const regionalPermissionMap = {
     manage_members: "MEMBERS",
     warn_members: "MEMBERS",
@@ -1021,6 +1026,7 @@ export default function App() {
 
       // Switch away from the login screen immediately after Auth succeeds.
       // Profile/community reads happen separately and must never block login.
+      void supabase.rpc("ec_bind_regional_profile_session",{p_region_slug:selectedRegionSlug}).then(({error})=>{if(error)console.warn("Regionale Admin-Sitzung nicht verfügbar:",error.message);});
       setLoginFeedback("Anmeldung erfolgreich. Community wird geladen …");
       setUser(signedInUser);
       void loadAll();
@@ -3149,6 +3155,7 @@ function MemberProfile({ member, friends, groups = [], photos = [], onOpenGroup,
   const sent = friendship?.status === "PENDING" && friendship.requester_id === user.id;
   const accepted = friendship?.status === "ACCEPTED";
   const viewerIsPrimaryHead = Boolean(viewerProfile?.is_primary_head_admin);
+  const regionalProfileToolsAvailable = Boolean(activeRegion?.id && !activeRegion?.isGlobal && regionalAssignments.some(a=>a.user_id===viewerProfile?.id && a.region_id===activeRegion.id && a.active) && !member.is_primary_head_admin && !["HEAD_ADMIN","ADMIN","GLOBAL_ADMIN"].includes(String(member.role||"").toUpperCase()) && !regionalAssignments.some(a=>a.user_id===member.id && a.active));
   const profileIdentity = profileRoleIdentity(member, { regions, regionalAssignments });
   const protectedHeadTarget = member.role === "HEAD_ADMIN";
   const canModerate = (viewerIsPrimaryHead || (viewerProfile?.role === "ADMIN" && (viewerPermissions.manage_members || viewerPermissions.manage_reports || viewerProfile.forum_moderator))) && member.id !== user.id && (!protectedHeadTarget || viewerIsPrimaryHead);
@@ -3217,7 +3224,7 @@ function MemberProfile({ member, friends, groups = [], photos = [], onOpenGroup,
     <div className="member-profile-actions">
       <button className="primary-button" onClick={() => openChat(member)}>💬 Nachricht</button>
       {accepted ? <button className="secondary-button" onClick={() => removeFriend(member)}>♥ Befreundet · entfernen</button> : incoming ? <><button className="primary-button" onClick={() => respond(friendship, true)}>✓ Anfrage annehmen</button><button className="danger-button" onClick={() => respond(friendship, false)}>Ablehnen</button></> : <button className="secondary-button" onClick={() => requestFriend(member)}>{sent ? "⏳ Anfrage gesendet" : "🤝 Freundschaftsanfrage"}</button>}
-      {member.id !== user.id && (viewerIsPrimaryHead || (viewerProfile?.role === "ADMIN" && (viewerProfile.forum_moderator || Object.values(viewerPermissions).some(v=>v===true)))) && <button className="primary-button ec-profile-admin-open" onClick={openUnifiedAdminTools}>⚙ Admin Tools</button>}
+      {member.id !== user.id && (viewerIsPrimaryHead || regionalProfileToolsAvailable || (viewerProfile?.role === "ADMIN" && (viewerProfile.forum_moderator || Object.values(viewerPermissions).some(v=>v===true)))) && <button className="primary-button ec-profile-admin-open" onClick={openUnifiedAdminTools}>⚙ Admin Tools</button>}
       {(viewerIsPrimaryHead || viewerPermissions?.view_point_history) && member.id !== user.id && !member.is_primary_head_admin && <button className="secondary-button ec-profile-point-history-open" onClick={openUnifiedPointHistory}>★ Punkteliste</button>}
       {!isAdmin(member.role) && <button className="secondary-button" onClick={() => blockUser(member)}>🚫 Blockieren</button>}
       <button className="danger-button" onClick={() => reportUser(member)}>🚩 Nutzer melden</button>

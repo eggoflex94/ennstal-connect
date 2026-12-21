@@ -9,7 +9,7 @@ const categoryIcons={ROLES:Users,POINTS:Coins,MODERATION:Gavel,SECURITY:ShieldCh
 const memberName=(member)=>member?.nickname||[member?.first_name,member?.last_name].filter(Boolean).join(" ")||"Mitglied";
 function Person({member,recordedRole,missing="Nicht mehr verfügbares Mitglied"}){
  const role=recordedRole||member?.role;
- const star=member&&isOperatorProfile(member)?operatorStarSrc:role==="HEAD_ADMIN"||role==="ADMIN"?"/role-star-admin.svg":role==="SUPPORTER"?"/supporter-star.svg":role==="MUNICIPALITY"?"/role-star-green.svg":null;
+ const star=member&&isOperatorProfile(member)?operatorStarSrc:role==="HEAD_ADMIN"||role==="ADMIN"||role==="REGIONAL_ADMIN"?"/role-star-admin.svg":role==="SUPPORTER"?"/supporter-star.svg":role==="MUNICIPALITY"?"/role-star-green.svg":null;
  return <span className="ec-audit-person">{star&&<img src={star} alt="" aria-hidden="true"/>}<span className="ec-audit-name">{member?memberName(member):missing}</span>{roleText(role)&&<span className="ec-audit-role">{roleText(role)}</span>}</span>;
 }
 function EntryCard({item}){
@@ -37,6 +37,8 @@ function EntryCard({item}){
     {(view.oldStatus||view.newStatus)&&<div><dt>Statusänderung</dt><dd>{statusText(view.oldStatus)||"Nicht hinterlegt"} → {statusText(view.newStatus)||"Nicht hinterlegt"}</dd></div>}
     {view.delta!==null&&<div><dt>Punkte</dt><dd>{view.delta>0?"+":""}{view.delta.toLocaleString("de-AT")}</dd></div>}
     <div><dt>{view.suspended?"Sperrgrund":"Begründung"}</dt><dd>{view.reason||"Nicht im Protokoll hinterlegt."}</dd></div>
+    {d.admin_region&&<div><dt>Adminregion</dt><dd>{d.admin_region}</dd></div>}
+    {d.target_region&&<div><dt>Betroffene Region</dt><dd>{d.target_region}{d.cross_region?" · Regionsübergreifend":""}</dd></div>}
     {view.error&&<div><dt>Grund der Ablehnung</dt><dd>{view.error}</dd></div>}
     {view.description&&<div><dt>Beschreibung</dt><dd>{view.description}</dd></div>}
     {view.key==="OPERATOR_ACCOUNT_ERASURE"&&<div><dt>Löschbestätigung per E-Mail</dt><dd>{d.email_status==="queued"?"Zum Versand vorgemerkt":d.email_status==="not_available"?"Keine E-Mail-Adresse verfügbar":"Nicht im Protokoll hinterlegt."}</dd></div>}
@@ -52,7 +54,7 @@ export default function AdminLogPage({adminLog=[],members=[],onRefresh}){
  const items=useMemo(()=>{const memberMap=new Map(members.map(m=>[m.id,m]));return adminLog.map(entry=>({entry,view:presentEntry(entry),actor:memberMap.get(entry.actor_id),target:memberMap.get(entry.target_id)}));},[adminLog,members]);
  const counts={IMPORTANT:items.filter(i=>i.view.important).length,DENIED:items.filter(i=>i.view.denied).length,TODAY:items.filter(i=>dateKey(i.entry.created_at)===today).length,ALL:items.length};
  const needle=search.trim().toLocaleLowerCase("de-AT");
- const rows=items.filter(i=>filter==="ALL"||filter==="IMPORTANT"&&i.view.important||filter==="DENIED"&&i.view.denied||filter==="TODAY"&&dateKey(i.entry.created_at)===today||i.view.category===filter).filter(i=>!needle||[i.view.title,i.view.key,i.actor&&memberName(i.actor),i.target&&memberName(i.target),i.view.reason,i.view.description,i.entry.details?.action_name,...i.view.areaLabels,...i.view.fieldLabels].some(v=>String(v||"").toLocaleLowerCase("de-AT").includes(needle))).sort((a,b)=>sort==="OLDEST"?new Date(a.entry.created_at)-new Date(b.entry.created_at):new Date(b.entry.created_at)-new Date(a.entry.created_at));
+ const rows=items.filter(i=>filter==="ALL"||filter==="IMPORTANT"&&i.view.important||filter==="DENIED"&&i.view.denied||filter==="TODAY"&&dateKey(i.entry.created_at)===today||i.view.category===filter).filter(i=>!needle||[i.view.title,i.view.key,i.actor&&memberName(i.actor),i.target&&memberName(i.target),i.view.reason,i.view.description,i.entry.details?.action_name,i.entry.details?.admin_region,i.entry.details?.target_region,...i.view.areaLabels,...i.view.fieldLabels].some(v=>String(v||"").toLocaleLowerCase("de-AT").includes(needle))).sort((a,b)=>sort==="OLDEST"?new Date(a.entry.created_at)-new Date(b.entry.created_at):new Date(b.entry.created_at)-new Date(a.entry.created_at));
  const groups=[];for(const item of rows.slice(0,limit)){const key=dateKey(item.entry.created_at);const last=groups[groups.length-1];if(last?.key===key)last.items.push(item);else groups.push({key,date:item.entry.created_at,items:[item]});}
  const choose=value=>{setFilter(value);setLimit(30);};
  return <section className="ec-audit-shell">
